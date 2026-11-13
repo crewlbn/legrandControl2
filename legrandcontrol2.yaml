@@ -23,6 +23,23 @@ wifi:
   ssid: !secret wifi_ssid
   password: !secret wifi_password
 
+substitutions:
+  total_groups: "3" # Łączna liczba grup (0, 1, 2)
+
 packages:
   hardware: !include legrandcontrol2/hardware.yaml
-  ui: !include legrandcontrol2/ui.yaml
+  ui_base:  !include legrandcontrol2/ui_base.yaml
+
+    # ================= GRUPA 0: ŚWIATŁO (2 encje) =================
+  grp_0: !include { file: templates/group_card.yaml,    vars: { grp: "0", name: "ŚWIATŁO",    count: "2" } }
+  g0_e0: !include { file: templates/action_toggle.yaml, vars: { grp: "0", idx: "0", group_name: "ŚWIATŁO", title: "LAMPA SALON",  entity: "light.swiatlo_salon" } }
+  g0_e1: !include { file: templates/arc_slider.yaml,    vars: { grp: "0", idx: "1", group_name: "ŚWIATŁO", title: "ŚCIEMNIACZ",   entity: "light.sciemniacz_salon", mode: "light", attr: "brightness" } }
+
+  # ================= GRUPA 1: OGRZEWANIE (2 encje) ==============
+  grp_1: !include { file: templates/group_card.yaml,    vars: { grp: "1", name: "OGRZEWANIE", count: "2" } }
+  g1_e0: !include { file: templates/status_tile.yaml,   vars: { grp: "1", idx: "0", group_name: "OGRZEWANIE", title: "TEMP SALON",     entity: "sensor.temperatura_salon", unit: "°C" } }
+  g1_e1: !include { file: templates/status_tile.yaml,   vars: { grp: "1", idx: "1", group_name: "OGRZEWANIE", title: "TEMP SYPIALNIA", entity: "sensor.temperatura_sypialnia", unit: "°C" } }
+
+  # ================= GRUPA 2: ROLETY (1 encja) ==================
+  grp_2: !include { file: templates/group_card.yaml,    vars: { grp: "2", name: "ROLETY",     count: "1" } }
+  g2_e0: !include { file: templates/arc_slider.yaml,    vars: { grp: "2", idx: "0", group_name: "ROLETY", title: "ROLETA OKNO",  entity: "cover.rolety_salon", mode: "cover", attr: "current_position" } }

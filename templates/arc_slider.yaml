@@ -1,0 +1,143 @@
+lvgl:
+  pages:
+    - id: page_g${grp}_e${idx}
+      bg_color: 0x000000
+      widgets:
+        - arc:
+            id: arc_g${grp}_e${idx}
+            align: CENTER
+            width: 310
+            height: 310
+            start_angle: 135
+            end_angle: 45
+            min_value: 0
+            max_value: 100
+            value: 0
+            arc_width: 18
+            bg_color: 0x222222
+            indicator:
+              arc_color: 0x00A8FF
+        - label:
+            align: CENTER
+            y: -85
+            text: "${group_name}"
+            text_color: 0x00A8FF
+        - label:
+            align: CENTER
+            y: -45
+            text: "${title}"
+            text_color: 0x888888
+        - label:
+            id: pct_g${grp}_e${idx}
+            align: CENTER
+            y: 15
+            text: "0%"
+            text_color: 0xFFFFFF
+
+sensor:
+  - platform: homeassistant
+    id: ha_num_g${grp}_e${idx}
+    entity_id: ${entity}
+    attribute: ${attr}
+    on_value:
+      - lambda: |-
+          float pct = (std::string("${mode}") == "light") ? (x / 2.55f) : x;
+          if (pct < 0) pct = 0;
+          if (pct > 100) pct = 100;
+          lv_arc_set_value(id(arc_g${grp}_e${idx}), (int)round(pct));
+          lv_label_set_text(id(pct_g${grp}_e${idx}), str_sprintf("%.0f%%", pct).c_str());
+          if (id(nav_level) == 2 && id(cur_group) == ${grp} && id(cur_item) == ${idx} && abs(id(rotary_counter).state - pct) >= 1.0) {
+            id(rotary_counter).set_value(round(pct));
+          }
+
+script:
+  - id: send_ha_g${grp}_e${idx}
+    mode: restart
+    parameters:
+      target_pct: int
+    then:
+      - delay: 250ms
+      - if:
+          condition:
+            lambda: 'return std::string("${mode}") == "cover";'
+          then:
+            - homeassistant.service:
+                service: cover.set_cover_position
+                data:
+                  entity_id: ${entity}
+                  position: !lambda return target_pct;
+          else:
+            - homeassistant.service:
+                service: light.turn_on
+                data:
+                  entity_id: ${entity}
+                  brightness_pct: !lambda return target_pct;
+
+  - id: !extend show_current_screen
+    then:
+      - if:
+          condition:
+            lambda: 'return id(nav_level) >= 1 && id(cur_group) == ${grp} && id(cur_item) == ${idx};'
+          then:
+            - lvgl.page.show:
+                id: page_g${grp}_e${idx}
+                animation: NONE
+
+  - id: !extend dispatch_enter
+    then:
+      - if:
+          condition:
+            lambda: 'return id(cur_group) == ${grp} && id(cur_item) == ${idx};'
+          then:
+            - if:
+                condition:
+                  lambda: 'return id(nav_level) == 1;'
+                then:
+                  # Wejście w Poziom 2 (Edycja wartości)
+                  - lambda: |-
+                      id(nav_level) = 2;
+                      int cur = lv_arc_get_value(id(arc_g${grp}_e${idx}));
+                      id(last_enc_val) = cur;
+                      id(rotary_counter).set_value(cur);
+                  - lvgl.widget.update:
+                      id: arc_g${grp}_e${idx}
+                      indicator:
+                        arc_color: 0xFF9900
+                else:
+                  - if:
+                      condition:
+                        lambda: 'return id(nav_level) == 2;'
+                      then:
+                        # Wyjście z Poziomu 2 -> Poziom 1
+                        - lambda: 'id(nav_level) = 1;'
+                        - lvgl.widget.update:
+                            id: arc_g${grp}_e${idx}
+                            indicator:
+                              arc_color: 0x00A8FF
+
+  - id: !extend dispatch_back
+    then:
+      - if:
+          condition:
+            lambda: 'return id(cur_group) == ${grp} && id(cur_item) == ${idx};'
+          then:
+            - lvgl.widget.update:
+                id: arc_g${grp}_e${idx}
+                indicator:
+                  arc_color: 0x00A8FF
+
+  - id: !extend dispatch_slider_change
+    then:
+      - if:
+          condition:
+            lambda: 'return id(nav_level) == 2 && id(cur_group) == ${grp} && id(cur_item) == ${idx};'
+          then:
+            - lvgl.arc.update:
+                id: arc_g${grp}_e${idx}
+                value: !lambda return val;
+            - lvgl.label.update:
+                id: pct_g${grp}_e${idx}
+                text: !lambda 'return str_sprintf("%d%%", val);'
+            - script.execute:
+                id: send_ha_g${grp}_e${idx}
+                target_pct: !lambda return val;

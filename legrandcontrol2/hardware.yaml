@@ -1,9 +1,7 @@
-# Magistrala SPI ekranu (PIN_SCL = 12, PIN_SDA = 11)
 spi:
   clk_pin: GPIO12
   mosi_pin: GPIO11
 
-# Podświetlenie PWM (PIN_BL = 7)
 output:
   - platform: ledc
     pin: GPIO7
@@ -17,7 +15,6 @@ light:
     id: display_backlight
     restore_mode: ALWAYS_ON
 
-# Wyświetlacz 2.1" GC9B72 (360x360)
 display:
   - platform: mipi_spi
     id: main_display
@@ -29,7 +26,7 @@ display:
     cs_pin: GPIO6
     dc_pin: GPIO5
     reset_pin: GPIO4
-    data_rate: 40MHz
+    data_rate: 80MHz
     color_depth: 16
     color_order: bgr
     invert_colors: true
@@ -98,51 +95,147 @@ display:
       - delay 120ms
       - [0x29]
 
-# Enkoder obrotowy (CLK=19, DT=20)
+globals:
+  - id: nav_level
+    type: int
+    restore_value: no
+    initial_value: '0'
+  - id: cur_group
+    type: int
+    restore_value: no
+    initial_value: '0'
+  - id: cur_item
+    type: int
+    restore_value: no
+    initial_value: '0'
+  - id: group_sizes
+    type: int[${total_groups}]
+    restore_value: no
+  - id: last_enc_val
+    type: int
+    restore_value: no
+    initial_value: '0'
+  - id: last_nav_ms
+    type: uint32_t
+    restore_value: no
+    initial_value: '0'
+
+# Skrypty rozszerzane przez szablony
+script:
+  - id: show_current_screen
+    mode: restart   # Przerywa poprzednią animację zamiast je kolejkować!
+    then:
+      - logger.log:
+          format: "Ekran -> Poziom:%d Grupa:%d Encja:%d"
+          args: [ 'id(nav_level)', 'id(cur_group)', 'id(cur_item)' ]
+
+  - id: dispatch_enter
+    then:
+      - if:
+          condition:
+            lambda: 'return id(nav_level) == 0;'
+          then:
+            # Wejście z Poziomu 0 (Grupa) do Poziomu 1 (pierwsza encja w grupie)
+            - lambda: |-
+                if (id(group_sizes)[id(cur_group)] > 0) {
+                  id(nav_level) = 1;
+                  id(cur_item) = 0;
+                }
+            - script.execute: show_current_screen
+
+  - id: dispatch_back
+    then:
+      - if:
+          condition:
+            lambda: 'return id(nav_level) == 2;'
+          then:
+            # Wyjście z trybu edycji suwaka (Poziom 2 -> Poziom 1)
+            - lambda: 'id(nav_level) = 1;'
+            - script.execute: show_current_screen
+          else:
+            - if:
+                condition:
+                  lambda: 'return id(nav_level) == 1;'
+                then:
+                  # Powrót z listy encji do wyboru grupy (Poziom 1 -> Poziom 0)
+                  - lambda: 'id(nav_level) = 0;'
+                  - script.execute: show_current_screen
+
+  - id: dispatch_slider_change
+    parameters:
+      val: int
+    then:
+      - logger.log:
+          level: VERBOSE
+          format: "Suwak: %d"
+          args: [ 'val' ]
+
 sensor:
   - platform: rotary_encoder
     name: "Knob Encoder"
     id: rotary_counter
     pin_a:
       number: GPIO19
-      mode:
-        input: true
-        pullup: true
+      mode: { input: true, pullup: true }
     pin_b:
       number: GPIO20
-      mode:
-        input: true
-        pullup: true
-    min_value: 0
-    max_value: 100
-    resolution: 4  # Zmień na 2 lub 1, jeśli jeden "klik" zmienia wartość o więcej niż 1
+      mode: { input: true, pullup: true }
+    resolution: 4
+    filters:
+      - throttle: 100ms
     on_value:
-      - lvgl.arc.update:
-          id: main_arc
-          value: !lambda return x;
-      - lvgl.label.update:
-          id: value_label
-          text: !lambda |-
-            char buf[8];
-            snprintf(buf, sizeof(buf), "%.0f%%", x);
-            return buf;
+      - lambda: |-
+          int current = (int)x;
+          int diff = current - id(last_enc_val);
+          id(last_enc_val) = current;
+          if (diff == 0) return;
 
-# Przycisk enkodera (SW=21)
+          if (id(nav_level) == 2) {
+            // POZIOM 2 (Edycja suwaka): płynna regulacja bez opóźnień, z limitem 0..100
+            int clamped = current;
+            if (clamped < 0) { clamped = 0; id(rotary_counter).set_value(0); id(last_enc_val) = 0; }
+            if (clamped > 100) { clamped = 100; id(rotary_counter).set_value(100); id(last_enc_val) = 100; }
+            id(dispatch_slider_change).execute(clamped);
+            return;
+          }
+
+          // POZIOM 0 i 1 (Nawigacja): debouncing 150ms, aby 1 "klik" = dokładnie 1 ekran
+          uint32_t now = millis();
+          if (now - id(last_nav_ms) < 150) return;
+          id(last_nav_ms) = now;
+
+          int dir = (diff > 0) ? 1 : -1;
+
+          if (id(nav_level) == 0) {
+            id(cur_group) = (id(cur_group) + dir + ${total_groups}) % ${total_groups};
+            id(show_current_screen).execute();
+          } else if (id(nav_level) == 1) {
+            int cnt = id(group_sizes)[id(cur_group)];
+            if (cnt > 0) {
+              id(cur_item) = (id(cur_item) + dir + cnt) % cnt;
+              id(show_current_screen).execute();
+            }
+          }
+
+
 binary_sensor:
   - platform: gpio
     pin:
       number: GPIO21
-      mode:
-        input: true
-        pullup: true
+      mode: { input: true, pullup: true }
       inverted: true
     name: "Knob Button"
     filters:
       - delayed_on: 20ms
-    on_click:
-      min_length: 50ms
-      max_length: 400ms
-      then:
-        - lvgl.page.next:
-            animation: OVER_LEFT
-            time: 300ms
+    on_multi_click:
+      # Krótkie kliknięcie (< 800 ms) -> ENTER
+      - timing:
+          - ON for at most 800ms
+          - OFF for at least 50ms
+        then:
+          - script.execute: dispatch_enter
+      # Długie przytrzymanie (>= 1000 ms) -> BACK
+      - timing:
+          - ON for at least 1000ms
+        then:
+          - script.execute: dispatch_back

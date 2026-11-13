@@ -1,0 +1,4 @@
+lvgl:
+  displays:
+    - main_display
+  buffer_size: 12%
