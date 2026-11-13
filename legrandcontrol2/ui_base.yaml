@@ -1,4 +1,22 @@
+font:
+  # Mniejsza czcionka do nagłówków grup i podtytułów
+  - file: "fonts/Dongle-Regular.ttf"
+    id: font_small
+    size: 30
+    bpp: 4
+    glyphs: '!"%()+,-./0123456789:°?ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyzĄĆĘŁŃÓŚŹŻąćęłńóśźż• '
+
+  # Większa czcionka do głównych tytułów i wartości (np. 22.5 °C, 65%)
+  - file: "fonts/Dongle-Bold.ttf"
+    id: font_large
+    size: 60
+    bpp: 4
+    glyphs: '!"%()+,-./0123456789:°?ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyzĄĆĘŁŃÓŚŹŻąćęłńóśźż• '
+
 lvgl:
   displays:
     - main_display
-  buffer_size: 12%
+  buffer_size: 100%
+  theme:
+    label:
+      text_font: font_small
