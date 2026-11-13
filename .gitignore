@@ -1,2 +1,4 @@
 WaveShare-Knob-Esp32S3
 .DS_Store
+secrets.yaml
+.esphome
