@@ -1,83 +1,146 @@
 # legrandControl2 (POC)
 
-Konfiguracja ESPHome (z interfejsem graficznym LVGL) dla kontrolera obrotowego opartego na układzie **ESP32-S3-N16R8**, okrągłym wyświetlaczu **2.1" GC9B72 (360×360 px)** oraz enkoderze impulsowym z przyciskiem.
+Konfiguracja **ESPHome** (z interfejsem graficznym **LVGL**) dla bezdotykowego kontrolera obrotowego opartego na płytce **ESP32-S3-N16R8**, okrągłym wyświetlaczu **360×360 px** (z możliwością wyboru sterownika **2.1" GC9B72** lub **1.8" BOE ST77916**) oraz enkoderze impulsowym z przyciskiem.
 
-Projekt bazuje na architekturze repozytorium [KrX3D/WaveShare-Knob-Esp32S3](https://github.com), zaadaptowanej pod zewnętrzny sterownik ekranu GC9B72 oraz nawigację bezdotykową (obsługiwaną wyłącznie pokrętłem i przyciskiem).
+Projekt integruje się natywnie z **Home Assistant** (przez API ESPHome) i wykorzystuje architekturę szablonów wielokrotnego użytku (`templates/`), pozwalającą definiować kolejne grupy i encje po jednej linijce w pliku głównym.
 
 ---
 
 ## 1. Schemat połączeń (Pinout)
 
-### Wyświetlacz 2.1" GC9B72 (magistrala 4-SPI)
+> ⚠️ **Ważne:** Piny **GPIO35, GPIO36, GPIO37** są zarezerwowane przez pamięć Octal PSRAM płytki N16R8, a **GPIO19, GPIO20** to linie natywnego USB (`USB_D-` / `USB_D+`). Nie należy ich używać do enkodera ani wyświetlacza.
+
+### Wariant A: Wyświetlacz 2.1" GC9B72 (magistrala 4-SPI)
+*Aktywowany przez `display_driver: "display_gc9b72"` w pliku `legrandcontrol2.yaml`.*
 
 | Pin wyświetlacza | Pin ESP32-S3 | Funkcja |
 | :--- | :--- | :--- |
 | **VCC** | `3V3` | Zasilanie 3.3V |
 | **GND** | `GND` | Masa |
-| **SCL / SCK** | `GPIO12` | Zegar magistrali SPI (`PIN_SCL`) |
-| **SDA / MOSI** | `GPIO11` | Dane magistrali SPI (`PIN_SDA`) |
-| **RST** | `GPIO4` | Reset sprzętowy ekranu (`PIN_RST`) |
-| **DC** | `GPIO5` | Wybór Data / Command (`PIN_DC`) |
-| **CS** | `GPIO6` | Chip Select (`PIN_CS`) |
-| **BL / BLK** | `GPIO7` | Podświetlenie PWM (`PIN_BL`) |
-| **TE** | `GPIO8` | Tearing Effect (obecnie nieużywany przez LVGL) |
+| **SCL / SCK** | `GPIO12` | Zegar magistrali SPI (`clk_pin`) |
+| **SDA / MOSI** | `GPIO11` | Dane magistrali SPI (`mosi_pin`) |
+| **RST** | `GPIO4` | Reset sprzętowy ekranu (`reset_pin`) |
+| **DC** | `GPIO5` | Wybór Data / Command (`dc_pin`) |
+| **CS** | `GPIO6` | Chip Select (`cs_pin`) |
+| **BL / BLK** | `GPIO7` | Podświetlenie PWM (`backlight_pwm`) |
+| **TE** | *(niepodłączony)* | Tearing Effect (nieużywany przez LVGL) |
 
-### Enkoder obrotowy z przyciskiem
+### Wariant B: Wyświetlacz 1.8" BOE ST77916 `TI1LG1` (magistrala Quad SPI / QSPI)
+*Aktywowany przez `display_driver: "boe180"` (lub `"display_st77916"`) w pliku `legrandcontrol2.yaml`.*
+
+| Pin wyświetlacza | Pin ESP32-S3 | Funkcja |
+| :--- | :--- | :--- |
+| **VCC** | `3V3` | Zasilanie 3.3V |
+| **GND** | `GND` | Masa |
+| **SCL** | `GPIO12` | Zegar magistrali QSPI (`clk_pin`) |
+| **IO0 (SDA)** | `GPIO15` | Linia danych D0 (`data_pins`) |
+| **IO1** | `GPIO16` | Linia danych D1 (`data_pins`) |
+| **IO2** | `GPIO17` | Linia danych D2 (`data_pins`) |
+| **IO3** | `GPIO18` | Linia danych D3 (`data_pins`) |
+| **RST** | `GPIO4` | Reset sprzętowy ekranu (`reset_pin`) |
+| **CS** | `GPIO6` | Chip Select (`cs_pin`) |
+| **BL** | `GPIO7` | Podświetlenie PWM (`backlight_pwm`) |
+| **TE** | *(niepodłączony)* | Tearing Effect (nieużywany przez LVGL) |
+
+### Enkoder obrotowy z przyciskiem (wspólny dla obu wariantów)
 
 | Pin enkodera | Pin ESP32-S3 | Funkcja |
 | :--- | :--- | :--- |
-| **CLK (A)** | `GPIO19` | Kanał A enkodera (`PIN_ENC_CLK`) |
-| **DT (B)** | `GPIO20` | Kanał B enkodera (`PIN_ENC_DT`) |
-| **SW** | `GPIO21` | Przycisk enkodera, zwierany do GND (`PIN_ENC_SW`) |
-| **+** | `3V3` | Zasilanie (jeśli moduł posiada rezystory podciągające) |
+| **CLK (A)** | `GPIO1` (lub `GPIO9`) | Kanał A enkodera (`pin_a`) |
+| **DT (B)** | `GPIO2` (lub `GPIO10`) | Kanał B enkodera (`pin_b`) |
+| **SW** | `GPIO21` | Przycisk enkodera, zwierany do GND |
+| **+** | `3V3` | Zasilanie (dla modułów z rezystorami pull-up) |
 | **GND** | `GND` | Masa |
+
+*Wskazówka sprzętowa: W przypadku tanich modułów enkoderów (np. KY-040) zaleca się wlutowanie dwóch kondensatorów ceramicznych **100 nF** (oznaczenie **`104`**) pomiędzy `CLK–GND` oraz `DT–GND` w celu sprzętowej filtracji drgań styków.*
 
 ---
 
 ## 2. Struktura plików projektu
 
-Aby kompilacja przebiegła poprawnie, zachowaj następującą strukturę katalogów:
-
 ```text
-legrandcontrol2_poc/
-├── components/
-│   └── rotary_encoder_custom/   # Skopiowany z repozytorium bazowego
+LegrandControl2/
+├── fonts/
+│   └── Montserrat-Medium.ttf       # Czcionka z zestawem polskich znaków (UTF-8)
 ├── legrandcontrol2/
-│   ├── hardware.yaml            # Konfiguracja SPI, ekranu GC9B72, podświetlenia i enkodera
-│   └── ui.yaml                  # Interfejs graficzny LVGL (ekrany i widżety)
-├── legrandcontrol2.yaml         # Główny plik konfiguracyjny urządzenia
-├── secrets.yaml                 # Dane dostępowe do sieci Wi-Fi
-└── README.md                    # Ten plik
+│   ├── display/
+│   │   ├── display_gc9b72.yaml     # Konfiguracja ekranu 2.1" GC9B72 (SPI)
+│   │   └── boe180.yaml             # Konfiguracja ekranu 1.8" BOE ST77916 (QSPI)
+│   ├── hardware.yaml               # Obsługa enkodera, przycisku i maszyny stanów nawigacji
+│   └── ui_base.yaml                # Bazowe ustawienia LVGL (bufor w PSRAM) i czcionki
+├── templates/
+│   ├── group_card.yaml             # Szablon ekranu grupy (Poziom 0)
+│   ├── status_tile.yaml            # Szablon czujnika tylko do odczytu (Poziom 1)
+│   ├── action_toggle.yaml          # Szablon przełącznika ON/OFF typu bool (Poziom 1)
+│   └── arc_slider.yaml             # Szablon suwaka kołowego 0–100% (Poziom 1 i 2)
+├── legrandcontrol2.yaml            # Główny plik: wybór ekranu oraz lista grup i encji
+├── secrets.yaml                    # Dane dostępowe do sieci Wi-Fi
+└── README.md                       # Ten plik
 ```
 
 ---
 
-## 3. Przygotowanie i uruchomienie
+## 3. Konfiguracja i dodawanie własnych encji
 
-### Krok 1: Konfiguracja Wi-Fi (`secrets.yaml`)
-Upewnij się, że plik `secrets.yaml` zawiera poprawne dane Twojej sieci 2.4 GHz:
+Całą konfigurację wykonujesz wyłącznie w pliku **`legrandcontrol2.yaml`**:
+
+1. **Wybór ekranu i liczby grup (`substitutions:`):**
+   ```yaml
+   substitutions:
+     total_groups: "3"
+     display_driver: "boe180" # lub "display_gc9b72"
+   ```
+2. **Definicja grup i encji (`packages:`):**
+   Każda grupa zaczyna się od karty `group_card.yaml` (z numerem `grp` od `0` wzwyż i liczbą elementów `count`), a pod nią wypisujesz kolejne encje (`idx` od `0` wzwyż):
+    * `templates/status_tile.yaml` – odczyt sensora (np. temperatura, wilgotność). Wymaga `unit`.
+    * `templates/action_toggle.yaml` – przełącznik dwustanowy (`light`, `switch`, `input_boolean`).
+    * `templates/arc_slider.yaml` – sterowanie płynne 0–100%. Wymaga `mode: "cover"` (`attr: "current_position"`) lub `mode: "light"` (`attr: "brightness"`).
+
+---
+
+## 4. Kompilacja i wgrywanie
+
+### Krok 1: Dane sieciowe (`secrets.yaml`)
+Upewnij się, że plik `secrets.yaml` zawiera dane Twojej sieci Wi-Fi 2.4 GHz:
 ```yaml
 wifi_ssid: "Twoja_Nazwa_WiFi"
 wifi_password: "Twoje_Haslo_WiFi"
 ```
 
-### Krok 2: Pierwsze wgranie przez USB
-Podłącz płytkę ESP32-S3-N16R8 do komputera (port USB-UART lub natywny USB-OTG) i uruchom kompilację w terminalu:
-
+### Krok 2: Pierwsze wgranie przez USB (macOS / Linux)
+Sprawdź port podłączonej płytki (`ls /dev/cu.*`) i uruchom kompilację:
 ```bash
-esphome run legrandcontrol2.yaml
+esphome run legrandcontrol2.yaml --device /dev/cu.usbmodemXXXX
 ```
-*Pierwsza kompilacja z frameworkiem `esp-idf` oraz biblioteką `lvgl` może potrwać kilka minut.*
+*(Jeśli płytka nie reaguje na automatyczny reset, przytrzymaj **BOOT**, kliknij krótko **RESET** i puść **BOOT**).*
 
-### Krok 3: Kolejne aktualizacje (OTA)
-Po pierwszym uruchomieniu urządzenie połączy się z Wi-Fi. Kolejne zmiany w kodzie możesz wgrywać bezprzewodowo (Over-The-Air) za pomocą tej samej komendy.
+### Krok 3: Integracja z Home Assistant i aktualizacje OTA
+Po pierwszym starcie dodaj urządzenie **legrandControl2** w Home Assistant (*Ustawienia → Urządzenia i usługi → ESPHome*), aby zezwolić na dwukierunkową wymianę stanów encji. Kolejne zmiany w YAML możesz wgrywać bezprzewodowo komendą `esphome run legrandcontrol2.yaml`.
 
 ---
 
-## 4. Obsługa interfejsu (POC)
-* **Obrót w prawo / lewo:** Zmienia wartość na okrągłym wskaźniku (`0% – 100%`).
-* **Krótkie kliknięcie przycisku:** Przełącza widok pomiędzy głównym ekranem sterowania a ekranem informacyjnym.
+## 5. Obsługa interfejsu (Nawigacja 2D)
 
-## 5. Rozwiązywanie problemów
-* **Odwrócone lub przekłamane kolory na ekranie:** W pliku `legrandcontrol2/hardware.yaml` zmień wartość `invert_colors` (`true` / `false`) lub `color_order` (`bgr` / `rgb`).
-* **Odwrotny kierunek zliczania enkodera:** Zamień miejscami numery pinów `pin_a` (`GPIO19`) i `pin_b` (`GPIO20`) w pliku `hardware.yaml`.
+Interfejs działa w trzech poziomach głębokości:
+
+* **Poziom 0 — Wybór Grupy (oś pozioma):**
+    * **Obrót (CW / CCW):** Przełącza pomiędzy grupami (np. *Światło*, *Ogrzewanie*, *Rolety*).
+    * **Krótkie kliknięcie (`ENTER`, < 800 ms):** Wchodzi do wybranej grupy.
+* **Poziom 1 — Wybór Encji w Grupie (oś pionowa):**
+    * **Obrót (CW / CCW):** Przełącza encje wewnątrz bieżącej grupy.
+    * **Krótkie kliknięcie (`ENTER`):**
+        * Na kafelku `action_toggle` → natychmiast przełącza stan (`ON` ↔ `OFF`) w Home Assistant.
+        * Na kafelku `arc_slider` → wchodzi w **Poziom 2 (Tryb Edycji)**.
+    * **Długie przytrzymanie (`BACK`, ≥ 1000 ms):** Wraca do wyboru grup (Poziom 0).
+* **Poziom 2 — Edycja Wartości (dla `arc_slider`):**
+    * Łuk zmienia kolor na pomarańczowy.
+    * **Obrót (CW / CCW):** Zmienia wartość (`0–100%`) i wysyła ją do Home Assistanta po 250 ms od zatrzymania pokrętła.
+    * **Krótkie kliknięcie (`ENTER`) lub długie (`BACK`):** Zatwierdza i wraca do Poziomu 1.
+
+---
+
+## 6. Rozwiązywanie problemów
+
+* **Odwrotny kierunek obrotu enkodera:** Zamień miejscami numery pinów `pin_a` i `pin_b` w pliku `legrandcontrol2/hardware.yaml`.
+* **Odwrócone lub przekłamane kolory ekranu:** Zmień wartości `invert_colors` (`true` / `false`) lub `color_order` (`bgr` / `rgb`) w odpowiednim pliku `legrandcontrol2/display/*.yaml`.
+* **Brak polskich znaków (prostokąty):** Upewnij się, że plik `fonts/Montserrat-Medium.ttf` istnieje i zawiera pełny zestaw znaków UTF-8.

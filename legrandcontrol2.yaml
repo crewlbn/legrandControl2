@@ -13,6 +13,7 @@ psram:
 
 logger:
   level: DEBUG
+  hardware_uart: UART0
 
 api:
 
@@ -27,6 +28,7 @@ substitutions:
   total_groups: "3" # Łączna liczba grup (0, 1, 2)
 
 packages:
+  display: !include legrandcontrol2/display/boe180.yaml # gc9b72.yaml
   hardware: !include legrandcontrol2/hardware.yaml
   ui_base:  !include legrandcontrol2/ui_base.yaml
 

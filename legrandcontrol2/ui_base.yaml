@@ -16,7 +16,7 @@ font:
 lvgl:
   displays:
     - main_display
-  buffer_size: 100%
+  buffer_size: 12%
   theme:
     label:
       text_font: font_small
