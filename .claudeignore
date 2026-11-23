@@ -1,0 +1,12 @@
+.esphome/
+build/
+deps/
+.git/
+.idea/
+WaveShare-Knob-Esp32S3/
+*.db
+*.db-shm
+*.db-wal
+*.log
+*.bin
+*.elf
