@@ -46,9 +46,9 @@ Projekt integruje się natywnie z **Home Assistant** (przez API ESPHome) i wykor
 
 | Pin enkodera | Pin ESP32-S3 | Funkcja |
 | :--- | :--- | :--- |
-| **CLK (A)** | `GPIO1` (lub `GPIO9`) | Kanał A enkodera (`pin_a`) |
-| **DT (B)** | `GPIO2` (lub `GPIO10`) | Kanał B enkodera (`pin_b`) |
-| **SW** | `GPIO21` | Przycisk enkodera, zwierany do GND |
+| **CLK (A)** | `GPI10` | Kanał A enkodera (`pin_a`) |
+| **DT (B)** | `GPI11` | Kanał B enkodera (`pin_b`) |
+| **SW** | `GPIO9` | Przycisk enkodera, zwierany do GND |
 | **+** | `3V3` | Zasilanie (dla modułów z rezystorami pull-up) |
 | **GND** | `GND` | Masa |
 

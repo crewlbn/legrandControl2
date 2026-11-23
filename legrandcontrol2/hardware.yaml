@@ -78,10 +78,10 @@ sensor:
     name: "Knob Encoder"
     id: rotary_counter
     pin_a:
-      number: GPIO19
+      number: GPIO10
       mode: { input: true, pullup: true }
     pin_b:
-      number: GPIO20
+      number: GPIO11
       mode: { input: true, pullup: true }
     resolution: 4
     filters:
@@ -124,7 +124,7 @@ sensor:
 binary_sensor:
   - platform: gpio
     pin:
-      number: GPIO21
+      number: GPIO9
       mode: { input: true, pullup: true }
       inverted: true
     name: "Knob Button"
