@@ -10,7 +10,7 @@
 // Przy zmianach unieważniamy dotknięte grupy po 2 kubełki (15 stopni, max 24 prostokąty;
 // LVGL ma 32 miejsca na obszary i po przekroczeniu odświeża cały ekran).
 // Koszt jest proporcjonalny do pola cienkiego pierścienia, nie do całego ekranu.
-// Kolory i grubości są interpolowane razem z geometrią (brak czarnych przerw przy zwijaniu).
+// Kolory i grubości są interpolowane razem z geometrią; łuki znikające zachowują kolor, pojawiające się mają od razu docelowy.
 #pragma once
 #include <cmath>
 #include "lvgl.h"
@@ -20,9 +20,7 @@
 namespace ring {
 
 static const int N = 23;     // 0-15 grupy i kropki, 16-21 encje, 22 marker powrotu (jedna grupa)
-static const int NB = 48;    // kubełki rysowania (7,5 stopnia)
-static const int NG = NB / 2;  // grupy unieważniania (15 stopni)
-static const float BW = 360.0f / NB;
+static const int NB_MAX = 48;
 typedef uint64_t Mask;
 
 struct Seg {
@@ -33,12 +31,14 @@ struct Seg {
 };
 
 struct State {
+  int nb = 12, grp = 1;      // liczba kubełków rysowania i kubełków na jeden prostokąt unieważniania
   Seg cur[N], from[N], to[N];
   lv_obj_t *obj = nullptr;
   bool busy = false, inited = false, perf = false, perf_hooked = false, rendered = false;
   uint32_t anim_t0 = 0, ticks = 0, refr_t0 = 0, rend_t0 = 0, refr_us = 0, rend_us = 0, refr_n = 0;
 };
 inline State S;
+inline float BW() { return 360.0f / S.nb; }
 
 inline uint32_t mix(uint32_t a, uint32_t b, float t) {
   uint32_t out = 0;
@@ -57,12 +57,12 @@ inline float norm(float a) {
 // Maska kubełków, których dotyka łuk (z zapasem na zaokrąglenia i antyaliasing).
 inline Mask mask_for(float a0, float len) {
   if (len <= 0.0f) return 0;
-  if (len >= 358.0f) return (((Mask) 1) << NB) - 1;
+  if (len >= 358.0f) return (((Mask) 1) << S.nb) - 1;
   float s = norm(a0) - 2.0f, e = s + len + 4.0f;
   Mask m = 0;
-  for (int b = 0; b < NB; b++) {
+  for (int b = 0; b < S.nb; b++) {
     for (int k = -1; k <= 1; k++) {
-      float l = b * BW + 360.0f * k, h = (b + 1) * BW + 360.0f * k;
+      float l = b * BW() + 360.0f * k, h = (b + 1) * BW() + 360.0f * k;
       if (s < h && e > l) m |= ((Mask) 1) << b;
     }
   }
@@ -95,14 +95,16 @@ inline void span_area(float a, float b, lv_area_t *out) {
   int e = ((int) ceilf(b) % 360 + 360) % 360;
   lv_draw_arc_get_area(cx, cy, r, s, e, 10, false, out);
 }
-inline void bucket_area(int b, lv_area_t *a) { span_area(b * BW - 2.0f, (b + 1) * BW + 2.0f, a); }
+inline void bucket_area(int b, lv_area_t *a) { span_area(b * BW() - 2.0f, (b + 1) * BW() + 2.0f, a); }
 
 inline void invalidate(Mask m) {
   if (S.obj == nullptr || m == 0) return;
-  for (int g = 0; g < NG; g++) {
-    if (!(m & ((((Mask) 1) << (2 * g)) | (((Mask) 1) << (2 * g + 1))))) continue;
+  for (int g = 0; g * S.grp < S.nb; g++) {
+    Mask gm = 0;
+    for (int k = 0; k < S.grp; k++) gm |= ((Mask) 1) << (g * S.grp + k);
+    if (!(m & gm)) continue;
     lv_area_t a;
-    span_area(g * 2 * BW - 2.0f, (g + 1) * 2 * BW + 2.0f, &a);
+    span_area(g * S.grp * BW() - 2.0f, (g + 1) * S.grp * BW() + 2.0f, &a);
     lv_obj_invalidate_area(S.obj, &a);
   }
 }
@@ -113,11 +115,11 @@ inline void draw_cb(lv_event_t *e) {
   int cx, cy, r;
   geometry(&cx, &cy, &r);
   const lv_area_t saved = layer->_clip_area;
-  for (int b = 0; b < NB; b++) {
+  for (int b = 0; b < S.nb; b++) {
     lv_area_t ba, clip;
     bucket_area(b, &ba);
     if (!intersect(&clip, &saved, &ba)) continue;
-    const float lo = b * BW - 1.0f, hi = (b + 1) * BW + 1.0f;    // 1 stopień zakładki: brak szwów
+    const float lo = b * BW() - 1.0f, hi = (b + 1) * BW() + 1.0f;    // 1 stopień zakładki: brak szwów
     for (int i = 0; i < N; i++) {
       const Seg &g = S.cur[i];
       if (!g.vis || g.len < 0.4f) continue;
@@ -157,8 +159,22 @@ inline void perf_refr_ready(lv_event_t *) {
   }
 }
 
-inline void init(lv_obj_t *obj, bool perf) {
+// nb = liczba kubełków rysowania (<= 48), grp = ile kubełków na jeden prostokąt unieważniania (nb % grp == 0).
+// Prostokątów unieważniania musi być mniej niż 32 (LVGL: LV_INV_BUF_SIZE), inaczej odświeża cały ekran.
+inline void configure(int nb, int grp) {
+  if (nb < 3) nb = 3;
+  if (nb > NB_MAX) nb = NB_MAX;
+  if (grp < 1 || nb % grp != 0) grp = 1;
+  if (S.obj) invalidate((((Mask) 1) << S.nb) - 1);   // stary podział: odmaluj wszystko
+  S.nb = nb;
+  S.grp = grp;
+  if (S.obj) invalidate((((Mask) 1) << S.nb) - 1);
+}
+
+inline void init(lv_obj_t *obj, bool perf, int nb, int grp) {
   S.obj = obj;
+  S.nb = (nb >= 3 && nb <= NB_MAX) ? nb : 12;
+  S.grp = (grp >= 1 && S.nb % grp == 0) ? grp : 1;
   S.perf = perf;
   lv_obj_add_event_cb(obj, draw_cb, LV_EVENT_DRAW_MAIN, nullptr);
   if (perf && !S.perf_hooked) {
@@ -275,6 +291,10 @@ inline void apply(const float *a0, const float *len, const int *vis, const uint3
     Seg &c = S.cur[i];
     float a = a0[i];
     a -= 360.0f * roundf((a - c.a0) / 360.0f);    // najkrótsza droga kątowa
+    if (!c.vis && vis[i]) {                       // pojawiający się łuk: od razu docelowy kolor i grubość
+      c.color = color[i];
+      c.width = width[i];
+    }
     S.from[i] = c;
     S.to[i].a0 = a;
     S.to[i].len = len[i];
