@@ -522,7 +522,9 @@ script:
                 tc[i] = col(c);
                 tw[i] = gf ? ${grp_w_focus} : ${grp_w};
               }
+              for (int j = 0; j < n && j < 6; j++) { tc[16 + j] = col(C_ACC); tw[16 + j] = ${grp_w_focus}; }   // segmenty encji zlewają się z łukiem grupy
             } else {
+              tc[g] = col(C_ACC); tw[g] = ${grp_w_focus};                // zaparkowany łuk grupy (pojawi się po wyjściu)
               for (int i = 0; i < G; i++) {
                 if (i == g) continue;
                 int al = group_alert(i);

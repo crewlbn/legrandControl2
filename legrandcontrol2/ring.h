@@ -5,10 +5,12 @@
 // jak (liczba widocznych łuków) x (obszar przerysowania). Pomiar na ESP32-S3: ~17 ms na łuk
 // przy pełnym ekranie, wejście/wyjście z grupy 90-120 ms na klatkę.
 //
-// Tutaj: pierścień dzielimy na 12 "kubełków" po 30 stopni. Każdy kubełek ma ciasny prostokąt
-// (lv_draw_arc_get_area). Przy rysowaniu przycinamy obszar rysowania do tego prostokąta,
-// a przy zmianach unieważniamy tylko dotknięte kubełki. Koszt jest proporcjonalny do pola
-// cienkiego pierścienia, nie do całego ekranu.
+// Tutaj: pierścień dzielimy na 48 "kubełków" po 7,5 stopnia. Każdy kubełek ma ciasny prostokąt
+// (lv_draw_arc_get_area). Przy rysowaniu przycinamy obszar rysowania do tego prostokąta.
+// Przy zmianach unieważniamy dotknięte grupy po 2 kubełki (15 stopni, max 24 prostokąty;
+// LVGL ma 32 miejsca na obszary i po przekroczeniu odświeża cały ekran).
+// Koszt jest proporcjonalny do pola cienkiego pierścienia, nie do całego ekranu.
+// Kolory i grubości są interpolowane razem z geometrią (brak czarnych przerw przy zwijaniu).
 #pragma once
 #include <cmath>
 #include "lvgl.h"
@@ -18,8 +20,10 @@
 namespace ring {
 
 static const int N = 23;     // 0-15 grupy i kropki, 16-21 encje, 22 marker powrotu (jedna grupa)
-static const int NB = 12;    // liczba kubełków
+static const int NB = 48;    // kubełki rysowania (7,5 stopnia)
+static const int NG = NB / 2;  // grupy unieważniania (15 stopni)
 static const float BW = 360.0f / NB;
+typedef uint64_t Mask;
 
 struct Seg {
   float a0 = 0, len = 0;     // kąt początkowy (stopnie, bez zawijania) i długość
@@ -36,26 +40,35 @@ struct State {
 };
 inline State S;
 
+inline uint32_t mix(uint32_t a, uint32_t b, float t) {
+  uint32_t out = 0;
+  for (int sh = 0; sh <= 16; sh += 8) {
+    float ca = (a >> sh) & 0xFF, cb = (b >> sh) & 0xFF;
+    out |= ((uint32_t) lroundf(ca + (cb - ca) * t) & 0xFF) << sh;
+  }
+  return out;
+}
+
 inline float norm(float a) {
   a = fmodf(a, 360.0f);
   return a < 0 ? a + 360.0f : a;
 }
 
 // Maska kubełków, których dotyka łuk (z zapasem na zaokrąglenia i antyaliasing).
-inline uint16_t mask_for(float a0, float len) {
+inline Mask mask_for(float a0, float len) {
   if (len <= 0.0f) return 0;
-  if (len >= 358.0f) return (1u << NB) - 1;
+  if (len >= 358.0f) return (((Mask) 1) << NB) - 1;
   float s = norm(a0) - 2.0f, e = s + len + 4.0f;
-  uint16_t m = 0;
+  Mask m = 0;
   for (int b = 0; b < NB; b++) {
     for (int k = -1; k <= 1; k++) {
       float l = b * BW + 360.0f * k, h = (b + 1) * BW + 360.0f * k;
-      if (s < h && e > l) m |= (uint16_t) (1u << b);
+      if (s < h && e > l) m |= ((Mask) 1) << b;
     }
   }
   return m;
 }
-inline uint16_t mask_seg(const Seg &g) { return g.vis ? mask_for(g.a0, g.len) : 0; }
+inline Mask mask_seg(const Seg &g) { return g.vis ? mask_for(g.a0, g.len) : 0; }
 
 inline bool intersect(lv_area_t *res, const lv_area_t *a, const lv_area_t *b) {
   res->x1 = a->x1 > b->x1 ? a->x1 : b->x1;
@@ -74,20 +87,22 @@ inline void geometry(int *cx, int *cy, int *r) {
   *r = w / 2;
 }
 
-inline void bucket_area(int b, lv_area_t *a) {
+// Prostokąt otaczający kątów [a, b] stopni (obie wartości mogą wychodzić poza 0-360).
+inline void span_area(float a, float b, lv_area_t *out) {
   int cx, cy, r;
   geometry(&cx, &cy, &r);
-  int s = ((int) (b * BW) - 2 + 360) % 360;
-  int e = ((int) ((b + 1) * BW) + 2) % 360;
-  lv_draw_arc_get_area(cx, cy, r, s, e, 10, false, a);
+  int s = ((int) floorf(a) % 360 + 360) % 360;
+  int e = ((int) ceilf(b) % 360 + 360) % 360;
+  lv_draw_arc_get_area(cx, cy, r, s, e, 10, false, out);
 }
+inline void bucket_area(int b, lv_area_t *a) { span_area(b * BW - 2.0f, (b + 1) * BW + 2.0f, a); }
 
-inline void invalidate(uint16_t m) {
+inline void invalidate(Mask m) {
   if (S.obj == nullptr || m == 0) return;
-  for (int b = 0; b < NB; b++) {
-    if (!(m & (1u << b))) continue;
+  for (int g = 0; g < NG; g++) {
+    if (!(m & ((((Mask) 1) << (2 * g)) | (((Mask) 1) << (2 * g + 1))))) continue;
     lv_area_t a;
-    bucket_area(b, &a);
+    span_area(g * 2 * BW - 2.0f, (g + 1) * 2 * BW + 2.0f, &a);
     lv_obj_invalidate_area(S.obj, &a);
   }
 }
@@ -158,16 +173,20 @@ inline void init(lv_obj_t *obj, bool perf) {
 
 inline void anim_exec(void *, int32_t v) {
   float t = v / 1000.0f;
-  uint16_t m = 0;
+  Mask m = 0;
   S.ticks++;
   for (int i = 0; i < N; i++) {
     Seg &c = S.cur[i];
     const Seg &f = S.from[i], &g = S.to[i];
     float a0 = f.a0 + (g.a0 - f.a0) * t, l = f.len + (g.len - f.len) * t;
-    if (fabsf(a0 - c.a0) < 0.01f && fabsf(l - c.len) < 0.01f) continue;
+    uint32_t col = mix(f.color, g.color, t);
+    int w = (int) lroundf(f.width + (g.width - f.width) * t);
+    if (fabsf(a0 - c.a0) < 0.01f && fabsf(l - c.len) < 0.01f && col == c.color && w == c.width) continue;
     m |= mask_seg(c);
     c.a0 = a0;
     c.len = l;
+    c.color = col;
+    c.width = w;
     m |= mask_seg(c);
   }
   invalidate(m);
@@ -175,7 +194,7 @@ inline void anim_exec(void *, int32_t v) {
 
 inline void anim_done(lv_anim_t *) {
   S.busy = false;
-  uint16_t m = 0;
+  Mask m = 0;
   for (int i = 0; i < N; i++) {
     Seg &c = S.cur[i];
     const Seg &g = S.to[i];
@@ -183,6 +202,8 @@ inline void anim_done(lv_anim_t *) {
     c.a0 = g.a0;
     c.len = g.len;
     c.vis = g.vis;
+    c.color = g.color;
+    c.width = g.width;
     m |= mask_seg(c);
   }
   invalidate(m);
@@ -198,16 +219,7 @@ inline void anim_done(lv_anim_t *) {
 // zoomed = stan docelowy to poziom 1/2 (widoczność ustawiana od razu), inaczej na końcu animacji.
 inline void apply(const float *a0, const float *len, const int *vis, const uint32_t *color, const int *width,
                   bool zoomed, int anim_ms) {
-  uint16_t m = 0;
-  // kolor i grubość: natychmiast
-  for (int i = 0; i < N; i++) {
-    Seg &c = S.cur[i];
-    if (c.color != color[i] || c.width != width[i]) {
-      m |= mask_seg(c) | mask_for(a0[i], len[i]);
-      c.color = S.to[i].color = color[i];
-      c.width = S.to[i].width = width[i];
-    }
-  }
+  Mask m = 0;
   bool changed = !S.inited;
   for (int i = 0; i < N && !changed; i++) {
     float d = fmodf(fabsf(a0[i] - S.to[i].a0), 360.0f);
@@ -215,6 +227,18 @@ inline void apply(const float *a0, const float *len, const int *vis, const uint3
     if (d > 0.2f || fabsf(len[i] - S.to[i].len) > 0.2f) changed = true;
   }
   if (!changed) {
+    for (int i = 0; i < N; i++) {                    // kolor i grubość bez zmiany geometrii
+      Seg &c = S.cur[i];
+      if (S.busy) {                                  // w trakcie animacji zmieniamy tylko cel
+        S.to[i].color = color[i];
+        S.to[i].width = width[i];
+      } else if (c.color != color[i] || c.width != width[i]) {
+        m |= mask_seg(c);
+        c.color = S.to[i].color = color[i];
+        c.width = S.to[i].width = width[i];
+        m |= mask_seg(c);
+      }
+    }
     if (!S.busy) {
       for (int i = 0; i < N; i++) {
         if (S.cur[i].vis != vis[i]) {
@@ -235,6 +259,8 @@ inline void apply(const float *a0, const float *len, const int *vis, const uint3
       c.a0 = a0[i];
       c.len = len[i];
       c.vis = vis[i];
+      c.color = color[i];
+      c.width = width[i];
       S.to[i] = c;
       m |= mask_seg(c);
     }
@@ -253,6 +279,8 @@ inline void apply(const float *a0, const float *len, const int *vis, const uint3
     S.to[i].a0 = a;
     S.to[i].len = len[i];
     S.to[i].vis = vis[i];
+    S.to[i].color = color[i];                     // kolor i grubość płynnie (from = bieżące)
+    S.to[i].width = width[i];
     int vd = zoomed ? vis[i] : c.vis;             // wejście: stan docelowy od razu, wyjście: stary do końca
     if (vd != c.vis) {
       m |= mask_seg(c);
