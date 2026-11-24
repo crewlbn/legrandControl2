@@ -34,7 +34,7 @@ packages:
 
     # ================= GRUPA 0: ŚWIATŁO (2 encje) =================
   grp_0: !include { file: templates/group_card.yaml,    vars: { grp: "0", name: "ŚWIATŁO",    count: "2" } }
-  g0_e0: !include { file: templates/action_toggle.yaml, vars: { grp: "0", idx: "0", group_name: "ŚWIATŁO", title: "LAMPA SALON",  entity: "light.swiatlo_salon" } }
+  g0_e0: !include { file: templates/switch.yaml, vars: { grp: "0", idx: "0", group_name: "ŚWIATŁO", title: "LAMPA SALON",  entity: "light.swiatlo_salon" } }
   g0_e1: !include { file: templates/arc_slider.yaml,    vars: { grp: "0", idx: "1", group_name: "ŚWIATŁO", title: "ŚCIEMNIACZ",   entity: "light.sciemniacz_salon", mode: "light", attr: "brightness" } }
 
   # ================= GRUPA 1: OGRZEWANIE (2 encje) ==============

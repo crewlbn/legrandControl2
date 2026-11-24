@@ -7,27 +7,27 @@ esphome:
 lvgl:
   pages:
     - id: page_grp_${grp}
-      bg_color: 0x081018
+      bg_color: 0x000000
       widgets:
         - obj:
             align: CENTER
             width: 260
             height: 260
             radius: 130
-            bg_color: 0x142230
-            border_width: 2
-            border_color: 0x00A8FF
+            bg_color: 0x1E293B
             widgets:
               - label:
                   align: CENTER
                   y: -15
                   text: "${name}"
                   text_color: 0xFFFFFF
+                  text_font: font_large
               - label:
                   align: CENTER
                   y: 25
                   text: "Elementów: ${count}"
-                  text_color: 0x00A8FF
+                  text_color: 0x888888
+                  text_font: font_small
 
 script:
   - id: !extend show_current_screen

@@ -17,17 +17,20 @@ lvgl:
                   y: -55
                   text: "${group_name}"
                   text_color: 0x888888
+                  text_font: font_small
               - label:
                   align: CENTER
                   y: -15
                   text: "${title}"
                   text_color: 0xFFFFFF
+                  text_font: font_small
               - label:
                   id: state_lbl_g${grp}_e${idx}
                   align: CENTER
                   y: 30
                   text: "WYŁĄCZONE"
                   text_color: 0xCCCCCC
+                  text_font: font_small
 
 binary_sensor:
   - platform: homeassistant

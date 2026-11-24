@@ -8,17 +8,20 @@ lvgl:
             y: -85
             text: "${group_name}"
             text_color: 0x00A8FF
+            text_font: font_small
         - label:
             align: CENTER
             y: -45
             text: "${title}"
             text_color: 0x888888
+            text_font: font_small
         - label:
             id: val_g${grp}_e${idx}
             align: CENTER
             y: 15
             text: "-- ${unit}"
             text_color: 0xFFFFFF
+            text_font: font_large
 
 sensor:
   - platform: homeassistant
