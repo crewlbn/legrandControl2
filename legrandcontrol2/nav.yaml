@@ -26,32 +26,13 @@ globals:
   - { id: ent_name,  type: 'std::string[96]', restore_value: no }
   - { id: ent_unit,  type: 'std::string[96]', restore_value: no }
   - { id: ent_icon,  type: 'std::string[96]', restore_value: no }
-  # Animacja układu zoom: geometria łuków (kąt początkowy, długość) 0-15 grupy, 16-21 encje, 22 marker powrotu
-  - { id: zoom_pool,     type: 'lv_obj_t*[24]', restore_value: no }
-  - { id: zoom_drawn_a0, type: 'float[24]', restore_value: no }
-  - { id: zoom_drawn_len,type: 'float[24]', restore_value: no }
-  - { id: zoom_from_a0,  type: 'float[24]', restore_value: no }
-  - { id: zoom_from_len, type: 'float[24]', restore_value: no }
-  - { id: zoom_to_a0,    type: 'float[24]', restore_value: no }
-  - { id: zoom_to_len,   type: 'float[24]', restore_value: no }
-  - { id: zoom_to_vis,   type: 'int[24]', restore_value: no }
-  - { id: zoom_vis,      type: 'int[24]', restore_value: no }
-  - { id: perf_inited,   type: bool, restore_value: no, initial_value: 'false' }
-  - { id: perf_rendered, type: bool, restore_value: no, initial_value: 'false' }
-  - { id: perf_refr_t0,  type: uint32_t, restore_value: no, initial_value: '0' }
-  - { id: perf_rend_t0,  type: uint32_t, restore_value: no, initial_value: '0' }
-  - { id: perf_refr_us,  type: uint32_t, restore_value: no, initial_value: '0' }
-  - { id: perf_rend_us,  type: uint32_t, restore_value: no, initial_value: '0' }
-  - { id: perf_refr_n,   type: uint32_t, restore_value: no, initial_value: '0' }
-  - { id: perf_ticks,    type: uint32_t, restore_value: no, initial_value: '0' }
-  - { id: perf_anim_t0,  type: uint32_t, restore_value: no, initial_value: '0' }
-  - { id: zoom_busy,     type: bool, restore_value: no, initial_value: 'false' }
-  - { id: zoom_inited,   type: bool, restore_value: no, initial_value: 'false' }
   - { id: edit_val,  type: float, restore_value: no, initial_value: '0' }
   - { id: ha_online, type: bool, restore_value: no, initial_value: 'false' }
   - { id: wifi_ok,   type: bool, restore_value: no, initial_value: 'false' }
 
 esphome:
+  includes:
+    - legrandcontrol2/ring.h
   on_boot:
     - priority: -200
       then:
@@ -487,21 +468,19 @@ script:
             lv_obj_set_style_arc_width(id(seg_back), back ? ${ring_w_focus} : ${ring_w}, LV_PART_MAIN);
             lv_obj_remove_flag(id(seg_back), LV_OBJ_FLAG_HIDDEN);
           }
-          // ===== Układ zoom: jeden pierścień, segment aktywnej grupy rośnie i dzieli się na encje =====
+          // ===== Układ zoom: jeden pierścień rysowany przez ring.h (animacja, przycinanie do kubełków 30°) =====
           if (ZOOM) {
+            lv_obj_remove_flag(id(ring_canvas), LV_OBJ_FLAG_HIDDEN);
+            if (ring::S.obj == nullptr) ring::init(id(ring_canvas), ${zoom_perf} == 1);
             const int G = ${total_groups};
             const float gap = ${ring_gap};
             const float span = 360.0f / G;
             const float slot_len = span - gap;
             auto slot_a0 = [&](int i) -> float { return 270.0f + i * span + gap / 2.0f; };
-            lv_obj_t *pool[23] = { id(gseg_0), id(gseg_1), id(gseg_2), id(gseg_3), id(gseg_4), id(gseg_5), id(gseg_6), id(gseg_7),
-                                   id(gseg_8), id(gseg_9), id(gseg_10), id(gseg_11), id(gseg_12), id(gseg_13), id(gseg_14), id(gseg_15),
-                                   id(seg_0), id(seg_1), id(seg_2), id(seg_3), id(seg_4), id(seg_5), id(seg_back) };
-            for (int i = 0; i < 23; i++) id(zoom_pool)[i] = pool[i];
             const bool zoomed = (lvl >= 1);
 
             // --- Geometria docelowa: poziom 0 (równe segmenty grup) albo poziom 1/2 (duży łuk + kropki) ---
-            float ta0[23], tl[23]; int tv[23];
+            float ta0[23], tl[23]; int tv[23], tw[23]; uint32_t tc[23];
             for (int i = 0; i < 16; i++) { ta0[i] = slot_a0(i); tl[i] = slot_len; tv[i] = (i < G) ? 1 : 0; }
             for (int j = 0; j < 6; j++) { ta0[16 + j] = slot_a0(g) + j * slot_len / n; tl[16 + j] = (j < n) ? slot_len / n : 0.0f; tv[16 + j] = 0; }
             ta0[22] = 264.0f; tl[22] = 12.0f; tv[22] = 0;
@@ -528,94 +507,10 @@ script:
               if (D == 0) { ta0[22] = gc - 6.0f; tl[22] = 12.0f; tv[22] = 1; }
             }
 
-            // --- Czy geometria się zmieniła względem ostatniego celu? ---
-            bool changed = !id(zoom_inited);
-            for (int i = 0; i < 23 && !changed; i++) {
-              float d = fmodf(fabsf(ta0[i] - id(zoom_to_a0)[i]), 360.0f);
-              if (d > 180.0f) d = 360.0f - d;
-              if (d > 0.2f || fabsf(tl[i] - id(zoom_to_len)[i]) > 0.2f) changed = true;
-            }
-            auto put = [&](int i, float a0, float l) {
-              int s0 = ((int) roundf(fmodf(a0, 360.0f)) + 360) % 360;
-              int e0 = ((int) roundf(fmodf(a0 + l, 360.0f)) + 360) % 360;
-              lv_arc_set_bg_angles(pool[i], s0, e0);
-            };
-            auto show = [&](int i, int v) { if (v) lv_obj_remove_flag(pool[i], LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(pool[i], LV_OBJ_FLAG_HIDDEN); };
-            if (changed) {
-              if (!id(zoom_inited) || ${zoom_anim_ms} <= 0) {
-                lv_anim_delete((void *) &id(zoom_busy), nullptr);
-                for (int i = 0; i < 23; i++) {
-                  id(zoom_drawn_a0)[i] = id(zoom_to_a0)[i] = ta0[i]; id(zoom_drawn_len)[i] = id(zoom_to_len)[i] = tl[i];
-                  put(i, ta0[i], tl[i]); show(i, tv[i]); id(zoom_vis)[i] = id(zoom_to_vis)[i] = tv[i];
-                }
-                id(zoom_inited) = true; id(zoom_busy) = false;
-              } else {
-                for (int i = 0; i < 23; i++) {
-                  float d = ta0[i] - id(zoom_drawn_a0)[i];
-                  ta0[i] -= 360.0f * roundf(d / 360.0f);                 // najkrótsza droga kątowa
-                  id(zoom_from_a0)[i] = id(zoom_drawn_a0)[i]; id(zoom_from_len)[i] = id(zoom_drawn_len)[i];
-                  id(zoom_to_a0)[i] = ta0[i]; id(zoom_to_len)[i] = tl[i]; id(zoom_to_vis)[i] = tv[i];
-                  int vd = zoomed ? tv[i] : id(zoom_vis)[i];            // wejście: stan docelowy od razu, wyjście: stary do końca
-                  show(i, vd); id(zoom_vis)[i] = vd;
-                }
-                if (${zoom_perf}) {
-                  if (!id(perf_inited)) {   // pomiar: czas samego renderowania i całego odświeżenia (render + flush)
-                    id(perf_inited) = true;
-                    lv_display_t *pd = lv_display_get_default();
-                    lv_display_add_event_cb(pd, [](lv_event_t *) { id(perf_refr_t0) = micros(); id(perf_rendered) = false; }, LV_EVENT_REFR_START, nullptr);
-                    lv_display_add_event_cb(pd, [](lv_event_t *) { id(perf_rend_t0) = micros(); id(perf_rendered) = true; }, LV_EVENT_RENDER_START, nullptr);
-                    lv_display_add_event_cb(pd, [](lv_event_t *) { id(perf_rend_us) += micros() - id(perf_rend_t0); }, LV_EVENT_RENDER_READY, nullptr);
-                    lv_display_add_event_cb(pd, [](lv_event_t *) {
-                      if (id(perf_rendered)) { id(perf_refr_us) += micros() - id(perf_refr_t0); id(perf_refr_n)++; }
-                    }, LV_EVENT_REFR_READY, nullptr);
-                  }
-                  id(perf_refr_us) = 0; id(perf_rend_us) = 0; id(perf_refr_n) = 0; id(perf_ticks) = 0; id(perf_anim_t0) = millis();
-                }
-                lv_anim_t an;
-                lv_anim_init(&an);
-                lv_anim_set_var(&an, (void *) &id(zoom_busy));
-                lv_anim_set_values(&an, 0, 1000);
-                lv_anim_set_duration(&an, ${zoom_anim_ms});
-                lv_anim_set_path_cb(&an, lv_anim_path_ease_out);
-                lv_anim_set_exec_cb(&an, [](void *, int32_t v) {
-                  float t = v / 1000.0f;
-                  id(perf_ticks)++;
-                  for (int i = 0; i < 23; i++) {
-                    lv_obj_t *o = id(zoom_pool)[i];
-                    if (o == nullptr) continue;
-                    float a0 = id(zoom_from_a0)[i] + (id(zoom_to_a0)[i] - id(zoom_from_a0)[i]) * t;
-                    float l = id(zoom_from_len)[i] + (id(zoom_to_len)[i] - id(zoom_from_len)[i]) * t;
-                    id(zoom_drawn_a0)[i] = a0; id(zoom_drawn_len)[i] = l;
-                    int s0 = ((int) roundf(fmodf(a0, 360.0f)) + 360) % 360;
-                    int e0 = ((int) roundf(fmodf(a0 + l, 360.0f)) + 360) % 360;
-                    lv_arc_set_bg_angles(o, s0, e0);
-                  }
-                });
-                lv_anim_set_completed_cb(&an, [](lv_anim_t *) {
-                  id(zoom_busy) = false;
-                  if (${zoom_perf}) {
-                    uint32_t ms = millis() - id(perf_anim_t0), n = id(perf_refr_n);
-                    ESP_LOGD("zoom", "animacja %ums: %u odswiezen (%.1f fps), srednio %.1f ms/odswiezenie (render %.1f ms), %u krokow animacji",
-                             (unsigned) ms, (unsigned) n, n * 1000.0f / (ms ? ms : 1), n ? id(perf_refr_us) / 1000.0f / n : 0.0f,
-                             n ? id(perf_rend_us) / 1000.0f / n : 0.0f, (unsigned) id(perf_ticks));
-                  }
-                  for (int i = 0; i < 23; i++) {
-                    lv_obj_t *o = id(zoom_pool)[i];
-                    if (o == nullptr) continue;
-                    id(zoom_drawn_a0)[i] = id(zoom_to_a0)[i]; id(zoom_drawn_len)[i] = id(zoom_to_len)[i];
-                    id(zoom_vis)[i] = id(zoom_to_vis)[i];
-                    if (id(zoom_to_vis)[i]) lv_obj_remove_flag(o, LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
-                  }
-                });
-                lv_anim_start(&an);
-                id(zoom_busy) = true;
-              }
-            } else if (!id(zoom_busy)) {
-              for (int i = 0; i < 23; i++) { show(i, tv[i]); id(zoom_vis)[i] = tv[i]; }
-            }
-
-            // --- Kolory i grubości (bez animacji) ---
+            // --- Kolory i grubości (stosowane od razu) ---
+            auto col = [&](lv_color_t c) -> uint32_t { return lv_color_to_u32(c) & 0xFFFFFF; };
             const lv_color_t C_DOT = lv_color_mix(C_T3, BLACK, 140);
+            for (int i = 0; i < 23; i++) { tc[i] = col(C_IDLE); tw[i] = ${ring_w}; }
             if (!zoomed) {
               for (int i = 0; i < G; i++) {
                 int al = group_alert(i);
@@ -624,16 +519,16 @@ script:
                 if (al == 1) c = gf ? C_WARN : lv_color_mix(C_WARN, BLACK, 150);
                 else if (al == 2) c = gf ? C_ERR : lv_color_mix(C_ERR, BLACK, 150);
                 else if (gf) c = C_ACC;
-                lv_obj_set_style_arc_color(pool[i], c, LV_PART_MAIN);
-                lv_obj_set_style_arc_width(pool[i], gf ? ${grp_w_focus} : ${grp_w}, LV_PART_MAIN);
+                tc[i] = col(c);
+                tw[i] = gf ? ${grp_w_focus} : ${grp_w};
               }
             } else {
               for (int i = 0; i < G; i++) {
                 if (i == g) continue;
                 int al = group_alert(i);
                 lv_color_t c = (al == 1) ? C_WARN : ((al == 2) ? C_ERR : (back ? C_T2 : C_DOT));
-                lv_obj_set_style_arc_color(pool[i], c, LV_PART_MAIN);
-                lv_obj_set_style_arc_width(pool[i], back ? ${ring_w_focus} - 2 : ${ring_w}, LV_PART_MAIN);
+                tc[i] = col(c);
+                tw[i] = back ? ${ring_w_focus} - 2 : ${ring_w};
               }
               for (int j = 0; j < n && j < 6; j++) {
                 bool focus = (j == it);
@@ -642,10 +537,13 @@ script:
                 if (al == 1) c = focus ? C_WARN : lv_color_mix(C_WARN, BLACK, 150);
                 else if (al == 2) c = focus ? C_ERR : lv_color_mix(C_ERR, BLACK, 150);
                 else if (focus) c = edit ? C_ACC_HI : C_ACC;
-                lv_obj_set_style_arc_color(pool[16 + j], c, LV_PART_MAIN);
-                lv_obj_set_style_arc_width(pool[16 + j], focus ? ${ring_w_focus} : ${ring_w}, LV_PART_MAIN);
+                tc[16 + j] = col(c);
+                tw[16 + j] = focus ? ${ring_w_focus} : ${ring_w};
               }
-              lv_obj_set_style_arc_color(pool[22], back ? C_T2 : C_IDLE, LV_PART_MAIN);
-              lv_obj_set_style_arc_width(pool[22], back ? ${ring_w_focus} : ${ring_w}, LV_PART_MAIN);
+              tc[22] = col(back ? C_T2 : C_IDLE);
+              tw[22] = back ? ${ring_w_focus} : ${ring_w};
             }
+            ring::apply(ta0, tl, tv, tc, tw, zoomed, ${zoom_anim_ms});
+          } else {
+            lv_obj_add_flag(id(ring_canvas), LV_OBJ_FLAG_HIDDEN);
           }

@@ -19,6 +19,19 @@ lvgl:
       pad_all: 0
       border_width: 0
       widgets:
+        # Pierścień układu zoom rysowany przez ring.h (patrz komentarz w tym pliku)
+        - obj:
+            id: ring_canvas
+            align: CENTER
+            width: ${ent_ring_d}
+            height: ${ent_ring_d}
+            hidden: true
+            clickable: false
+            bg_opa: TRANSP
+            border_width: 0
+            pad_all: 0
+            scrollable: false
+            scrollbar_mode: "OFF"
         - arc:
             id: gseg_0
             align: CENTER

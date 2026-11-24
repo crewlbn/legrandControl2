@@ -1,0 +1,280 @@
+// Pierścień segmentowy układu "zoom" rysowany własnym kodem zamiast ~23 widżetów lv_arc.
+//
+// Dlaczego: lv_draw_sw_arc maluje maski (kąt + dwa promienie) po CAŁYM przecięciu obszaru
+// przerysowania z kwadratem 356x356, niezależnie od długości łuku. Koszt klatki rośnie więc
+// jak (liczba widocznych łuków) x (obszar przerysowania). Pomiar na ESP32-S3: ~17 ms na łuk
+// przy pełnym ekranie, wejście/wyjście z grupy 90-120 ms na klatkę.
+//
+// Tutaj: pierścień dzielimy na 12 "kubełków" po 30 stopni. Każdy kubełek ma ciasny prostokąt
+// (lv_draw_arc_get_area). Przy rysowaniu przycinamy obszar rysowania do tego prostokąta,
+// a przy zmianach unieważniamy tylko dotknięte kubełki. Koszt jest proporcjonalny do pola
+// cienkiego pierścienia, nie do całego ekranu.
+#pragma once
+#include <cmath>
+#include "lvgl.h"
+#include "esphome/core/hal.h"
+#include "esphome/core/log.h"
+
+namespace ring {
+
+static const int N = 23;     // 0-15 grupy i kropki, 16-21 encje, 22 marker powrotu (jedna grupa)
+static const int NB = 12;    // liczba kubełków
+static const float BW = 360.0f / NB;
+
+struct Seg {
+  float a0 = 0, len = 0;     // kąt początkowy (stopnie, bez zawijania) i długość
+  int vis = 0;
+  uint32_t color = 0x1E2736;
+  int width = 4;
+};
+
+struct State {
+  Seg cur[N], from[N], to[N];
+  lv_obj_t *obj = nullptr;
+  bool busy = false, inited = false, perf = false, perf_hooked = false, rendered = false;
+  uint32_t anim_t0 = 0, ticks = 0, refr_t0 = 0, rend_t0 = 0, refr_us = 0, rend_us = 0, refr_n = 0;
+};
+inline State S;
+
+inline float norm(float a) {
+  a = fmodf(a, 360.0f);
+  return a < 0 ? a + 360.0f : a;
+}
+
+// Maska kubełków, których dotyka łuk (z zapasem na zaokrąglenia i antyaliasing).
+inline uint16_t mask_for(float a0, float len) {
+  if (len <= 0.0f) return 0;
+  if (len >= 358.0f) return (1u << NB) - 1;
+  float s = norm(a0) - 2.0f, e = s + len + 4.0f;
+  uint16_t m = 0;
+  for (int b = 0; b < NB; b++) {
+    for (int k = -1; k <= 1; k++) {
+      float l = b * BW + 360.0f * k, h = (b + 1) * BW + 360.0f * k;
+      if (s < h && e > l) m |= (uint16_t) (1u << b);
+    }
+  }
+  return m;
+}
+inline uint16_t mask_seg(const Seg &g) { return g.vis ? mask_for(g.a0, g.len) : 0; }
+
+inline bool intersect(lv_area_t *res, const lv_area_t *a, const lv_area_t *b) {
+  res->x1 = a->x1 > b->x1 ? a->x1 : b->x1;
+  res->y1 = a->y1 > b->y1 ? a->y1 : b->y1;
+  res->x2 = a->x2 < b->x2 ? a->x2 : b->x2;
+  res->y2 = a->y2 < b->y2 ? a->y2 : b->y2;
+  return res->x1 <= res->x2 && res->y1 <= res->y2;
+}
+
+inline void geometry(int *cx, int *cy, int *r) {
+  lv_area_t oc;
+  lv_obj_get_coords(S.obj, &oc);
+  int w = lv_area_get_width(&oc);
+  *cx = oc.x1 + w / 2;
+  *cy = oc.y1 + lv_area_get_height(&oc) / 2;
+  *r = w / 2;
+}
+
+inline void bucket_area(int b, lv_area_t *a) {
+  int cx, cy, r;
+  geometry(&cx, &cy, &r);
+  int s = ((int) (b * BW) - 2 + 360) % 360;
+  int e = ((int) ((b + 1) * BW) + 2) % 360;
+  lv_draw_arc_get_area(cx, cy, r, s, e, 10, false, a);
+}
+
+inline void invalidate(uint16_t m) {
+  if (S.obj == nullptr || m == 0) return;
+  for (int b = 0; b < NB; b++) {
+    if (!(m & (1u << b))) continue;
+    lv_area_t a;
+    bucket_area(b, &a);
+    lv_obj_invalidate_area(S.obj, &a);
+  }
+}
+
+// Rysowanie: kubełek po kubełku, każdy łuk przycięty do prostokąta kubełka.
+inline void draw_cb(lv_event_t *e) {
+  lv_layer_t *layer = lv_event_get_layer(e);
+  int cx, cy, r;
+  geometry(&cx, &cy, &r);
+  const lv_area_t saved = layer->_clip_area;
+  for (int b = 0; b < NB; b++) {
+    lv_area_t ba, clip;
+    bucket_area(b, &ba);
+    if (!intersect(&clip, &saved, &ba)) continue;
+    const float lo = b * BW - 1.0f, hi = (b + 1) * BW + 1.0f;    // 1 stopień zakładki: brak szwów
+    for (int i = 0; i < N; i++) {
+      const Seg &g = S.cur[i];
+      if (!g.vis || g.len < 0.4f) continue;
+      float s0 = norm(g.a0), e0 = s0 + g.len;
+      for (int k = -1; k <= 1; k++) {                            // zawinięcie przez 360
+        float ps = fmaxf(s0 + 360.0f * k, lo), pe = fminf(e0 + 360.0f * k, hi);
+        if (pe - ps < 0.3f) continue;
+        lv_draw_arc_dsc_t d;
+        lv_draw_arc_dsc_init(&d);
+        d.color = lv_color_hex(g.color);
+        d.width = g.width;
+        d.center.x = cx;
+        d.center.y = cy;
+        d.radius = r;
+        d.opa = LV_OPA_COVER;
+        d.rounded = 0;
+        d.start_angle = (lv_value_precise_t) (((int) roundf(ps)) % 360 + (ps < 0 ? 360 : 0));
+        d.end_angle = (lv_value_precise_t) (((int) roundf(pe)) % 360);
+        if (d.start_angle == d.end_angle) continue;
+        layer->_clip_area = clip;
+        lv_draw_arc(layer, &d);
+        layer->_clip_area = saved;
+      }
+    }
+  }
+  layer->_clip_area = saved;
+}
+
+// ---- pomiar wydajności (log "zoom") ----
+inline void perf_refr_start(lv_event_t *) { S.refr_t0 = micros(); S.rendered = false; }
+inline void perf_rend_start(lv_event_t *) { S.rend_t0 = micros(); S.rendered = true; }
+inline void perf_rend_ready(lv_event_t *) { S.rend_us += micros() - S.rend_t0; }
+inline void perf_refr_ready(lv_event_t *) {
+  if (S.rendered) {
+    S.refr_us += micros() - S.refr_t0;
+    S.refr_n++;
+  }
+}
+
+inline void init(lv_obj_t *obj, bool perf) {
+  S.obj = obj;
+  S.perf = perf;
+  lv_obj_add_event_cb(obj, draw_cb, LV_EVENT_DRAW_MAIN, nullptr);
+  if (perf && !S.perf_hooked) {
+    S.perf_hooked = true;
+    lv_display_t *d = lv_display_get_default();
+    lv_display_add_event_cb(d, perf_refr_start, LV_EVENT_REFR_START, nullptr);
+    lv_display_add_event_cb(d, perf_rend_start, LV_EVENT_RENDER_START, nullptr);
+    lv_display_add_event_cb(d, perf_rend_ready, LV_EVENT_RENDER_READY, nullptr);
+    lv_display_add_event_cb(d, perf_refr_ready, LV_EVENT_REFR_READY, nullptr);
+  }
+}
+
+inline void anim_exec(void *, int32_t v) {
+  float t = v / 1000.0f;
+  uint16_t m = 0;
+  S.ticks++;
+  for (int i = 0; i < N; i++) {
+    Seg &c = S.cur[i];
+    const Seg &f = S.from[i], &g = S.to[i];
+    float a0 = f.a0 + (g.a0 - f.a0) * t, l = f.len + (g.len - f.len) * t;
+    if (fabsf(a0 - c.a0) < 0.01f && fabsf(l - c.len) < 0.01f) continue;
+    m |= mask_seg(c);
+    c.a0 = a0;
+    c.len = l;
+    m |= mask_seg(c);
+  }
+  invalidate(m);
+}
+
+inline void anim_done(lv_anim_t *) {
+  S.busy = false;
+  uint16_t m = 0;
+  for (int i = 0; i < N; i++) {
+    Seg &c = S.cur[i];
+    const Seg &g = S.to[i];
+    m |= mask_seg(c);
+    c.a0 = g.a0;
+    c.len = g.len;
+    c.vis = g.vis;
+    m |= mask_seg(c);
+  }
+  invalidate(m);
+  if (S.perf) {
+    uint32_t ms = millis() - S.anim_t0, n = S.refr_n;
+    ESP_LOGD("zoom", "animacja %ums: %u odswiezen (%.1f fps), srednio %.1f ms/odswiezenie (render %.1f ms), %u krokow animacji",
+             (unsigned) ms, (unsigned) n, n * 1000.0f / (ms ? ms : 1), n ? S.refr_us / 1000.0f / n : 0.0f,
+             n ? S.rend_us / 1000.0f / n : 0.0f, (unsigned) S.ticks);
+  }
+}
+
+// Ustawia cel: geometria (a0, len), widoczność, kolor i grubość każdego z N segmentów.
+// zoomed = stan docelowy to poziom 1/2 (widoczność ustawiana od razu), inaczej na końcu animacji.
+inline void apply(const float *a0, const float *len, const int *vis, const uint32_t *color, const int *width,
+                  bool zoomed, int anim_ms) {
+  uint16_t m = 0;
+  // kolor i grubość: natychmiast
+  for (int i = 0; i < N; i++) {
+    Seg &c = S.cur[i];
+    if (c.color != color[i] || c.width != width[i]) {
+      m |= mask_seg(c) | mask_for(a0[i], len[i]);
+      c.color = S.to[i].color = color[i];
+      c.width = S.to[i].width = width[i];
+    }
+  }
+  bool changed = !S.inited;
+  for (int i = 0; i < N && !changed; i++) {
+    float d = fmodf(fabsf(a0[i] - S.to[i].a0), 360.0f);
+    if (d > 180.0f) d = 360.0f - d;
+    if (d > 0.2f || fabsf(len[i] - S.to[i].len) > 0.2f) changed = true;
+  }
+  if (!changed) {
+    if (!S.busy) {
+      for (int i = 0; i < N; i++) {
+        if (S.cur[i].vis != vis[i]) {
+          m |= mask_seg(S.cur[i]);
+          S.cur[i].vis = S.to[i].vis = vis[i];
+          m |= mask_seg(S.cur[i]);
+        }
+      }
+    }
+    invalidate(m);
+    return;
+  }
+  if (!S.inited || anim_ms <= 0) {
+    lv_anim_delete(&S, anim_exec);
+    for (int i = 0; i < N; i++) {
+      m |= mask_seg(S.cur[i]);
+      Seg &c = S.cur[i];
+      c.a0 = a0[i];
+      c.len = len[i];
+      c.vis = vis[i];
+      S.to[i] = c;
+      m |= mask_seg(c);
+    }
+    S.inited = true;
+    S.busy = false;
+    invalidate(m);
+    return;
+  }
+  // animacja od aktualnego stanu do celu (przerwana animacja startuje z bieżącej pozycji)
+  lv_anim_delete(&S, anim_exec);
+  for (int i = 0; i < N; i++) {
+    Seg &c = S.cur[i];
+    float a = a0[i];
+    a -= 360.0f * roundf((a - c.a0) / 360.0f);    // najkrótsza droga kątowa
+    S.from[i] = c;
+    S.to[i].a0 = a;
+    S.to[i].len = len[i];
+    S.to[i].vis = vis[i];
+    int vd = zoomed ? vis[i] : c.vis;             // wejście: stan docelowy od razu, wyjście: stary do końca
+    if (vd != c.vis) {
+      m |= mask_seg(c);
+      c.vis = vd;
+      m |= mask_seg(c);
+    }
+  }
+  invalidate(m);
+  if (S.perf) {
+    S.refr_us = S.rend_us = S.refr_n = S.ticks = 0;
+    S.anim_t0 = millis();
+  }
+  lv_anim_t an;
+  lv_anim_init(&an);
+  lv_anim_set_var(&an, &S);
+  lv_anim_set_values(&an, 0, 1000);
+  lv_anim_set_duration(&an, anim_ms);
+  lv_anim_set_path_cb(&an, lv_anim_path_ease_out);
+  lv_anim_set_exec_cb(&an, anim_exec);
+  lv_anim_set_completed_cb(&an, anim_done);
+  lv_anim_start(&an);
+  S.busy = true;
+}
+
+}  // namespace ring
