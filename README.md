@@ -98,7 +98,7 @@ LegrandControl2/
      entities: !include entities/dom.yaml   # albo własna lista, np. entities/salon.yaml
    ```
    Wybór ekranu (BOE / GC9B72) jest w `legrandcontrol2/base.yaml`.
-2. **Grupy i encje** (`entities/dom.yaml`): `total_groups` (max 16), a dla każdej grupy `templates/group_card.yaml` z `grp` (od `0`), `name`, `count` (liczba encji, max 6) i `role` (`light`, `cover`, `heat`, `cool`, `energy`, `system`; kolory ról w `theme.yaml`, domyślnie jeden akcent).
+2. **Grupy i encje** (`entities/dom.yaml`): `total_groups` (max 16), a dla każdej grupy `templates/group_card.yaml` z `grp` (od `0`), `name`, `count` (liczba encji, max 6), `icon` (kod MDI dużej ikony ekranu grupy; musi być na liście fontu `f_icon_l` w `ui_base.yaml`) i `role` (`light`, `cover`, `heat`, `cool`, `energy`, `system`; kolory ról w `theme.yaml`, domyślnie jeden akcent).
 3. **Encje** (`grp`, `idx` od `0`, `title` w każdej):
 
 | Szablon | Encja HA | Dodatkowe zmienne | OK na poziomie encji |
@@ -151,7 +151,7 @@ Po pierwszym starcie dodaj urządzenie w Home Assistant (*Ustawienia → Urządz
 
 ## 5. Obsługa interfejsu (XMB, styl OLED Stealth, układ zoom)
 Jeden ekran. Na krawędzi jeden pierścień nawigacji, w środku łuk wartości (ściemniacz, roleta, termostat) oraz ikona, wartość, nazwa i opcjonalna pigułka statusu (`GRZEJE`, `OKNO`, `PRZESZKODA`, `OFFLINE`, `EDYCJA`...).
-* **Poziom 0 (grupy):** pierścień dzieli się na równe segmenty grup, jasny = bieżąca grupa. Obrót zmienia grupę, kliknięcie wchodzi do grupy.
+* **Poziom 0 (grupy):** pierścień dzieli się na równe segmenty grup, jasny = bieżąca grupa. Środek: duża ikona grupy, nazwa i status (`WŁĄCZONE: 2 / 4`, `OTWARTE: 1 / 3`, `WSZYSTKIE ZAMKNIĘTE`, temperatura termostatu i cel, wartość pierwszego czujnika, `POŁĄCZONO`). Pigułka: `AWARIA`, `UWAGA`, `OFFLINE` albo `GRZEJE`. Obrót zmienia grupę, kliknięcie wchodzi do grupy.
 * **Wejście do grupy:** segment grupy płynnie rośnie na prawie cały obwód i dzieli się na encje, pozostałe grupy zmniejszają się do kropek w luce. Kropki mają kolor alertu swojej grupy (amber / crimson).
 * **Poziom 1 (encje):** obrót zmienia encję. Luka z kropkami to ostatnia pozycja cyklu: "powrót do grup" (środek pokazuje `GRUPY`, kliknięcie wraca). Kliknięcie na encji: przełączenie (światło, gniazdko), otwórz/zamknij/zatrzymaj (brama) albo edycja (ściemniacz, roleta, termostat). Długie przytrzymanie = powrót do grup.
 * **Poziom 2 (edycja):** grubszy, jaśniejszy łuk wartości i pigułka `EDYCJA`. Obrót zmienia wartość (1% lub 0,5°), wysyłka do HA 250 ms po zatrzymaniu pokrętła. Kliknięcie lub długie przytrzymanie zatwierdza.

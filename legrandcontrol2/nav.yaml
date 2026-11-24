@@ -9,6 +9,7 @@ globals:
   - { id: cur_item,  type: int, restore_value: no, initial_value: '0' }
   - { id: group_sizes, type: 'int[16]', restore_value: no }
   - { id: group_color, type: 'uint32_t[16]', restore_value: no }
+  - { id: group_icons, type: 'std::string[16]', restore_value: no }
   - { id: group_names, type: 'std::string[16]', restore_value: no }
   - { id: ent_kind,  type: 'int[96]', restore_value: no }
   - { id: ent_state, type: 'int[96]', restore_value: no }   # kod stanu zależny od rodzaju, -1 = niedostępne
@@ -459,6 +460,63 @@ script:
           if (!back && kind != 6 && !online) { badge = "OFFLINE"; badge_lvl = 1; }
           if (edit) { badge = "EDYCJA"; badge_lvl = 3; }
 
+          // --- Poziom 0: ekran grupy (duża ikona, nazwa, prosty status) zamiast podglądu encji ---
+          const bool gview = (lvl == 0);
+          std::string gstat;
+          if (gview) {
+            has_arc = false;
+            cur_pct = NAN;
+            badge.clear();
+            badge_lvl = 0;
+            int sw = 0, on = 0, cov = 0, open = 0, links = 0, links_ok = 0, worst = 0, heating = 0;
+            int clim = -1, sens = -1;
+            for (int i = 0; i < n && i < MAXE; i++) {
+              int ee = g * MAXE + i, k = id(ent_kind)[ee], s0 = id(ent_state)[ee];
+              int al = alert_of(ee);
+              if (al > worst) worst = al;
+              if (k == 0 || k == 1) { sw++; if (s0 == 1) on++; }
+              else if (k == 2) { cov++; if (!std::isnan(id(ent_val)[ee]) && id(ent_val)[ee] > 0) open++; }
+              else if (k == 3) { cov++; if (s0 > 0) open++; }
+              else if (k == 4) { if (clim < 0) clim = ee; if (s0 == 1) heating++; }
+              else if (k == 5) { if (sens < 0) sens = ee; }
+              else if (k == 6) { links++; if (alert_of(ee) == 0) links_ok++; }
+            }
+            std::vector<std::string> parts;
+            char b2[48];
+            if (!online && links < n) parts.push_back("BRAK POŁĄCZENIA");
+            else {
+              if (sw) { if (on) { snprintf(b2, sizeof(b2), "WŁĄCZONE: %d / %d", on, sw); parts.push_back(b2); } else parts.push_back("WSZYSTKIE WYŁĄCZONE"); }
+              if (cov) { if (open) { snprintf(b2, sizeof(b2), "OTWARTE: %d / %d", open, cov); parts.push_back(b2); } else parts.push_back("WSZYSTKIE ZAMKNIĘTE"); }
+              if (clim >= 0 && !std::isnan(id(ent_val)[clim])) {
+                if (!std::isnan(id(ent_aux)[clim])) snprintf(b2, sizeof(b2), "%.1f°  ·  CEL %.1f°", id(ent_val)[clim], id(ent_aux)[clim]);
+                else snprintf(b2, sizeof(b2), "%.1f°", id(ent_val)[clim]);
+                parts.push_back(b2);
+              } else if (sens >= 0 && !std::isnan(id(ent_val)[sens])) {
+                snprintf(b2, sizeof(b2), "%.*f %s", id(ent_dec)[sens], id(ent_val)[sens], id(ent_unit)[sens].c_str());
+                parts.push_back(b2);
+              }
+              if (links && parts.empty()) parts.push_back(links_ok == links ? "POŁĄCZONO" : "BRAK POŁĄCZENIA");
+            }
+            for (size_t i = 0; i < parts.size() && i < 2; i++) gstat += (i ? "  ·  " : "") + parts[i];
+            if (worst == 2) { badge = "AWARIA"; badge_lvl = 2; }
+            else if (!online && links < n) { badge = "OFFLINE"; badge_lvl = 1; }
+            else if (worst == 1) { badge = "UWAGA"; badge_lvl = 1; }
+            else if (heating) { badge = "GRZEJE"; badge_lvl = 0; }
+          }
+          lv_obj_t *ent_w[5] = { id(lbl_icon), id(row_num), id(lbl_word), id(lbl_name), id(lbl_ctx) };
+          lv_obj_t *grp_w[3] = { id(lbl_gicon), id(lbl_gname), id(lbl_gstat) };
+          if (gview) {
+            lv_label_set_text(id(lbl_gicon), id(group_icons)[g].c_str());
+            lv_obj_set_style_text_color(id(lbl_gicon), C_ACC, 0);
+            lv_label_set_text(id(lbl_gname), id(group_names)[g].c_str());
+            lv_label_set_text(id(lbl_gstat), gstat.c_str());
+            for (auto *o : grp_w) lv_obj_remove_flag(o, LV_OBJ_FLAG_HIDDEN);
+            lv_obj_add_flag(id(bar_group), LV_OBJ_FLAG_HIDDEN);
+          } else {
+            for (auto *o : grp_w) lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
+            lv_obj_remove_flag(id(bar_group), LV_OBJ_FLAG_HIDDEN);
+          }
+
           // --- Scena centralna ---
           lv_label_set_text(id(lbl_icon), icon.c_str());
           lv_obj_set_style_text_color(id(lbl_icon), edit ? C_ACC_HI : (unavailable ? C_T3 : C_T2), 0);
@@ -473,6 +531,8 @@ script:
           lv_obj_set_style_text_color(id(lbl_name), preview ? C_T3 : C_T2, 0);
           lv_label_set_text(id(lbl_name), name.c_str());
           lv_label_set_text(id(lbl_ctx), ctx.c_str());
+          if (gview) for (auto *o : ent_w) lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
+          else { lv_obj_remove_flag(id(lbl_icon), LV_OBJ_FLAG_HIDDEN); lv_obj_remove_flag(id(lbl_name), LV_OBJ_FLAG_HIDDEN); lv_obj_remove_flag(id(lbl_ctx), LV_OBJ_FLAG_HIDDEN); }
 
           // --- Pigułka ---
           if (badge.empty()) lv_obj_add_flag(id(pill), LV_OBJ_FLAG_HIDDEN);

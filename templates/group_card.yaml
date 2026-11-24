@@ -1,5 +1,6 @@
 # Rejestruje grupę XMB: nazwa, liczba encji (= liczba segmentów) i rola kolorystyczna.
 # role: light | cover | heat | cool | energy | system (kolory w theme.yaml)
+# icon: kod MDI dużej ikony na ekranie grupy (musi być na liście glyphs fontu f_icon_l w ui_base.yaml)
 esphome:
   on_boot:
     - priority: 600
@@ -7,6 +8,7 @@ esphome:
         - lambda: |-
             id(group_sizes)[${grp}] = ${count};
             id(group_names)[${grp}] = "${name}";
+            id(group_icons)[${grp}] = "${icon}";
             std::string r = "${role}";
             uint32_t c = ${c_role_system};
             if (r == "light") c = ${c_role_light};

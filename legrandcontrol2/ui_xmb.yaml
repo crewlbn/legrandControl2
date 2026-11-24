@@ -797,6 +797,7 @@ lvgl:
             align: CENTER
             y: 58
             width: 250             # szerokość koła na tej wysokości ok. 255 px; dłuższe nazwy kończą się "..."
+            height: 31
             long_mode: DOT
             text_align: CENTER
             text: ""
@@ -809,6 +810,35 @@ lvgl:
             text: ""
             text_font: f_cap
             text_color: ${c_text_3}
+        # Ekran grupy (poziom 0): duża ikona, nazwa, status
+        - label:
+            id: lbl_gicon
+            align: CENTER
+            y: -44
+            hidden: true
+            text: ""
+            text_font: f_icon_l
+            text_color: ${c_accent}
+        - label:
+            id: lbl_gname
+            align: CENTER
+            y: 30
+            hidden: true
+            text: ""
+            text_font: f_word
+            text_color: ${c_text}
+        - label:
+            id: lbl_gstat
+            align: CENTER
+            y: 66
+            width: 250
+            height: 31            # jedna linia (Nunito 22 px); dłuższy tekst kończy się "..."
+            long_mode: DOT
+            text_align: CENTER
+            hidden: true
+            text: ""
+            text_font: f_name
+            text_color: ${c_text_2}
         # Pigułka statusu (radius 999), ukryta gdy brak statusu
         - obj:
             id: pill

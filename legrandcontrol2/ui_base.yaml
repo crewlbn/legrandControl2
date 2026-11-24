@@ -68,6 +68,22 @@ font:
       - "\U000F0597"  # weather-rainy
       - "\U000F1054"  # outdoor-lamp
       - "\U000F0769"  # ceiling-light
+  # Duże ikony ekranu grupy (poziom 0). Nowa ikona grupy = dopisz kod tutaj.
+  - file: "fonts/materialdesignicons-webfont.ttf"
+    id: f_icon_l
+    size: 64
+    bpp: 4
+    glyphs:
+      - "\U000F1253"  # lightbulb-group
+      - "\U000F0438"  # radiator
+      - "\U000F0393"  # thermostat
+      - "\U000F0299"  # gate
+      - "\U000F06D9"  # garage
+      - "\U000F111C"  # window-shutter
+      - "\U000F0595"  # weather-partly-cloudy
+      - "\U000F0241"  # flash
+      - "\U000F07D1"  # home-automation
+      - "\U000F0493"  # cog
   - file: "fonts/materialdesignicons-webfont.ttf"
     id: f_icon_s
     size: 18
