@@ -1,0 +1,25 @@
+output:
+  - platform: template
+    id: backlight_pwm
+    type: float
+    write_action:
+      - logger.log:
+          level: VERBOSE
+          format: "Backlight: %.0f%%"
+          args: [ 'state * 100.0f' ]
+
+light:
+  - platform: monochromatic
+    output: backlight_pwm
+    name: "Display Backlight"
+    id: back_light
+    restore_mode: ALWAYS_ON
+
+display:
+  - platform: sdl
+    id: main_display
+    dimensions:
+      width: 360
+      height: 360
+    auto_clear_enabled: false
+    update_interval: never

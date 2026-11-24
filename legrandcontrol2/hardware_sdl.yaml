@@ -1,0 +1,143 @@
+globals:
+  - id: nav_level
+    type: int
+    restore_value: no
+    initial_value: '0'
+  - id: cur_group
+    type: int
+    restore_value: no
+    initial_value: '0'
+  - id: cur_item
+    type: int
+    restore_value: no
+    initial_value: '0'
+  - id: group_sizes
+    type: int[${total_groups}]
+    restore_value: no
+  - id: last_enc_val
+    type: int
+    restore_value: no
+    initial_value: '0'
+  - id: last_nav_ms
+    type: uint32_t
+    restore_value: no
+    initial_value: '0'
+
+script:
+  - id: show_current_screen
+    mode: restart
+    then:
+      - logger.log:
+          format: "Ekran -> Poziom:%d Grupa:%d Encja:%d"
+          args: [ 'id(nav_level)', 'id(cur_group)', 'id(cur_item)' ]
+
+  - id: dispatch_enter
+    then:
+      - if:
+          condition:
+            lambda: 'return id(nav_level) == 0;'
+          then:
+            - lambda: |-
+                if (id(group_sizes)[id(cur_group)] > 0) {
+                  id(nav_level) = 1;
+                  id(cur_item) = 0;
+                }
+            - script.execute: show_current_screen
+
+  - id: dispatch_back
+    then:
+      - if:
+          condition:
+            lambda: 'return id(nav_level) == 2;'
+          then:
+            - lambda: 'id(nav_level) = 1;'
+            - script.execute: show_current_screen
+          else:
+            - if:
+                condition:
+                  lambda: 'return id(nav_level) == 1;'
+                then:
+                  - lambda: 'id(nav_level) = 0;'
+                  - script.execute: show_current_screen
+
+  - id: dispatch_slider_change
+    parameters:
+      val: int
+    then:
+      - logger.log:
+          level: VERBOSE
+          format: "Suwak: %d"
+          args: [ 'val' ]
+
+number:
+  - platform: template
+    id: rotary_counter
+    min_value: -9999
+    max_value: 9999
+    step: 1
+    initial_value: 0
+    optimistic: true
+    on_value:
+      - lambda: |-
+          int current = (int)x;
+          int diff = current - id(last_enc_val);
+          id(last_enc_val) = current;
+          if (diff == 0) return;
+
+          if (id(nav_level) == 2) {
+            int clamped = current;
+            if (clamped < 0) { clamped = 0; id(rotary_counter).publish_state(0); id(last_enc_val) = 0; }
+            if (clamped > 100) { clamped = 100; id(rotary_counter).publish_state(100); id(last_enc_val) = 100; }
+            id(dispatch_slider_change).execute(clamped);
+            return;
+          }
+
+          uint32_t now = millis();
+          if (now - id(last_nav_ms) < 150) return;
+          id(last_nav_ms) = now;
+
+          int dir = (diff > 0) ? 1 : -1;
+
+          if (id(nav_level) == 0) {
+            id(cur_group) = (id(cur_group) + dir + ${total_groups}) % ${total_groups};
+            id(show_current_screen).execute();
+          } else if (id(nav_level) == 1) {
+            int cnt = id(group_sizes)[id(cur_group)];
+            if (cnt > 0) {
+              id(cur_item) = (id(cur_item) + dir + cnt) % cnt;
+              id(show_current_screen).execute();
+            }
+          }
+
+binary_sensor:
+  - platform: sdl
+    id: sim_key_left
+    key: SDLK_LEFT
+    on_press:
+      - number.decrement: rotary_counter
+
+  - platform: sdl
+    id: sim_key_right
+    key: SDLK_RIGHT
+    on_press:
+      - number.increment: rotary_counter
+
+  - platform: sdl
+    id: sim_key_enter
+    key: SDLK_RETURN
+    on_multi_click:
+      - timing:
+          - ON for at most 800ms
+          - OFF for at least 50ms
+        then:
+          - script.execute: dispatch_enter
+      - timing:
+          - ON for at least 1000ms
+        then:
+          - script.execute: dispatch_back
+
+  - platform: sdl
+    id: sim_key_esc
+    key: SDLK_ESCAPE
+    on_press:
+      - script.execute: dispatch_back

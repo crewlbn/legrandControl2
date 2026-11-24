@@ -50,7 +50,7 @@ sensor:
           lv_arc_set_value(id(arc_g${grp}_e${idx}), (int)round(pct));
           lv_label_set_text(id(pct_g${grp}_e${idx}), str_sprintf("%.0f%%", pct).c_str());
           if (id(nav_level) == 2 && id(cur_group) == ${grp} && id(cur_item) == ${idx} && abs(id(rotary_counter).state - pct) >= 1.0) {
-            id(rotary_counter).set_value(round(pct));
+            id(rotary_counter).publish_state(round(pct));
           }
 
 script:
@@ -101,7 +101,7 @@ script:
                       id(nav_level) = 2;
                       int cur = lv_arc_get_value(id(arc_g${grp}_e${idx}));
                       id(last_enc_val) = cur;
-                      id(rotary_counter).set_value(cur);
+                      id(rotary_counter).publish_state(cur);
                   - lvgl.widget.update:
                       id: arc_g${grp}_e${idx}
                       indicator:
