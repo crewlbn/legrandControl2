@@ -52,11 +52,17 @@ script:
               condition:
                 lambda: 'return id(edit_val) <= 0;'
               then:
+                - logger.log:
+                    tag: ha
+                    format: "wysylam light.turn_off -> ${entity}"
                 - homeassistant.action:
                     action: light.turn_off
                     data:
                       entity_id: ${entity}
               else:
+                - logger.log:
+                    tag: ha
+                    format: "wysylam light.turn_on -> ${entity}"
                 - homeassistant.action:
                     action: light.turn_on
                     data:
@@ -68,6 +74,9 @@ script:
           condition:
             lambda: 'return id(cur_group) == ${grp} && id(cur_item) == ${idx};'
           then:
+          - logger.log:
+              tag: ha
+              format: "wysylam light.toggle -> ${entity}"
           - homeassistant.action:
               action: light.toggle
               data:

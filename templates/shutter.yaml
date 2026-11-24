@@ -35,6 +35,9 @@ script:
           condition:
             lambda: 'return id(cur_group) == ${grp} && id(cur_item) == ${idx};'
           then:
+          - logger.log:
+              tag: ha
+              format: "wysylam cover.set_cover_position -> ${entity}"
           - homeassistant.action:
               action: cover.set_cover_position
               data:

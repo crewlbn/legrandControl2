@@ -383,6 +383,7 @@ script:
           std::string hero = "--", unit, word, badge, ctx, name = id(ent_name)[e], icon = id(ent_icon)[e];
           int badge_lvl = 0;     // 0 neutralny, 1 amber, 2 crimson, 3 akcent
           bool use_word = false, has_arc = false;
+          float cur_pct = NAN;   // termostat: aktualna temperatura na łuku (znacznik)
           float pct = 0;
           bool unavailable = !back && (kind != 6) && (!online || st == -1);
           char buf[96];
@@ -422,13 +423,19 @@ script:
             icon = (st == 1) ? "\U000F0238" : (st == 2 ? "\U000F0717" : "\U000F0393");
             float shown = edit ? tgt : v;
             if (!unavailable && !std::isnan(shown)) { snprintf(buf, sizeof(buf), "%.1f", shown); hero = buf; }
-            if (!std::isnan(tgt)) pct = (tgt - id(ent_min)[e]) / (id(ent_max)[e] - id(ent_min)[e]) * 100.0f;
+            float span_t = id(ent_max)[e] - id(ent_min)[e];
+            if (span_t <= 0) span_t = 1;
+            if (!std::isnan(tgt)) pct = (tgt - id(ent_min)[e]) / span_t * 100.0f;
+            if (!unavailable && !std::isnan(v)) cur_pct = (v - id(ent_min)[e]) / span_t * 100.0f;
             if (!unavailable) {
-              if (edit) ctx = "TEMP. DOCELOWA";
+              if (edit) {
+                if (!std::isnan(v)) { snprintf(buf, sizeof(buf), "TERAZ %.1f°", v); ctx = buf; }
+                else ctx = "TEMP. DOCELOWA";
+              }
               else {
                 char t[16] = "--";
                 if (!std::isnan(tgt)) snprintf(t, sizeof(t), "%.1f°", tgt);
-                if (!std::isnan(id(ent_aux2)[e])) snprintf(buf, sizeof(buf), "CEL %s  ·  %.0f%%", t, id(ent_aux2)[e]);
+                if (!std::isnan(id(ent_aux2)[e])) snprintf(buf, sizeof(buf), "CEL %s  ·  %.0f%%", t, id(ent_aux2)[e]);   // hero = aktualna
                 else snprintf(buf, sizeof(buf), "CEL %s", t);   // termostat bez czujnika wilgotności
                 ctx = buf;
               }
@@ -510,6 +517,20 @@ script:
             lv_obj_set_style_arc_opa(id(arc_val), unavailable ? LV_OPA_TRANSP : (edit ? LV_OPA_COVER : LV_OPA_80), LV_PART_INDICATOR);
           } else {
             lv_obj_add_flag(id(arc_val), LV_OBJ_FLAG_HIDDEN);
+          }
+          // Znacznik aktualnej temperatury: kropka na środku grubości łuku wartości
+          if (has_arc && !std::isnan(cur_pct)) {
+            if (cur_pct < 0) cur_pct = 0;
+            if (cur_pct > 100) cur_pct = 100;
+            int w = edit ? ${arc_w_edit} : ${arc_w};
+            float rm = ${arc_d} / 2.0f - w / 2.0f;
+            float a = (135.0f + cur_pct * 2.7f) * 3.14159265f / 180.0f;
+            int d = w + 4;
+            lv_obj_set_size(id(dot_cur), d, d);
+            lv_obj_align(id(dot_cur), LV_ALIGN_CENTER, (int) lroundf(cosf(a) * rm), (int) lroundf(sinf(a) * rm));
+            lv_obj_remove_flag(id(dot_cur), LV_OBJ_FLAG_HIDDEN);
+          } else {
+            lv_obj_add_flag(id(dot_cur), LV_OBJ_FLAG_HIDDEN);
           }
 
           auto group_alert = [&](int gg) -> int {

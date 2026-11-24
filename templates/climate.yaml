@@ -80,6 +80,9 @@ script:
           condition:
             lambda: 'return id(cur_group) == ${grp} && id(cur_item) == ${idx};'
           then:
+          - logger.log:
+              tag: ha
+              format: "wysylam climate.set_temperature -> ${entity}"
           - homeassistant.action:
               action: climate.set_temperature
               data:

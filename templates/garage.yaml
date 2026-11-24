@@ -37,6 +37,9 @@ script:
               condition:
                 lambda: 'return id(edit_val) == 0;'
               then:
+                - logger.log:
+                    tag: ha
+                    format: "wysylam cover.open_cover -> ${entity}"
                 - homeassistant.action:
                     action: cover.open_cover
                     data:
@@ -46,6 +49,9 @@ script:
                     condition:
                       lambda: 'return id(edit_val) == 1;'
                     then:
+                      - logger.log:
+                          tag: ha
+                          format: "wysylam cover.close_cover -> ${entity}"
                       - homeassistant.action:
                           action: cover.close_cover
                           data:
@@ -55,6 +61,9 @@ script:
                           condition:
                             lambda: 'return id(edit_val) == 2 || id(edit_val) == 3;'
                           then:
+                            - logger.log:
+                                tag: ha
+                                format: "wysylam cover.stop_cover -> ${entity}"
                             - homeassistant.action:
                                 action: cover.stop_cover
                                 data:

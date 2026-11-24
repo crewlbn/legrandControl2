@@ -25,6 +25,9 @@ script:
           condition:
             lambda: 'return id(cur_group) == ${grp} && id(cur_item) == ${idx};'
           then:
+          - logger.log:
+              tag: ha
+              format: "wysylam homeassistant.toggle -> ${entity}"
           - homeassistant.action:
               action: homeassistant.toggle
               data:

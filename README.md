@@ -107,7 +107,7 @@ LegrandControl2/
 | `dimmer.yaml` | `light.*` | `entity` | edycja 0-100%; światło bez ściemniania (wykrywane z `supported_color_modes`) przełącza |
 | `shutter.yaml` | `cover.*` z pozycją | `entity` | edycja 0-100% |
 | `garage.yaml` | `cover.*` (brama, drzwi) | `entity`, `style` (`garage`, `gate`, `door`) | otwórz / zamknij / zatrzymaj |
-| `climate.yaml` | `climate.*` | `entity` | edycja temp. docelowej (krok 0,5°, zakres `min_temp`..`max_temp` z HA) |
+| `climate.yaml` | `climate.*` | `entity` | edycja temp. docelowej (krok 0,5°, zakres `min_temp`..`max_temp` z HA). Łuk = temperatura docelowa, biała kropka = aktualna |
 | `sensor.yaml` | `sensor.*` | `entity`, `unit`, `dec`, `icon`, `warn_lo`, `err_lo` | brak (tylko odczyt) |
 | `link_status.yaml` | lokalne API / Wi-Fi | `link: api` lub `wifi` | brak (tylko odczyt) |
 | `flag.yaml` | `binary_sensor.*` (dodatek do encji o tym samym `grp`/`idx`) | `entity`, `level` (1 amber, 2 crimson) | okno przy termostacie (`OKNO`), przeszkoda przy bramie (`PRZESZKODA`) |
@@ -170,5 +170,8 @@ Jeden ekran. Na krawędzi jeden pierścień nawigacji, w środku łuk wartości 
 * **Brak polskich znaków lub ikon (prostokąty):** znak musi być na liście `glyphs` w `legrandcontrol2/ui_base.yaml` (ikony MDI: kod `\U000Fxxxx`).
 * **Enkoder przeskakuje o kilka pozycji na jeden ząbek:** log `[enc]` pokazuje impulsy na zdarzenie. Suma na jeden ząbek powinna wynosić 1; jeśli nie, zmień `resolution` w `hardware.yaml` (1, 2 lub 4) albo `enc_counts_per_step`.
 * **OK nie wchodzi w encję:** sprawdź log `[enter]`. Typowe powody: brak połączenia z HA, encja nie istnieje w HA (brak wartości) albo encja jest tylko do odczytu.
-* **Stany są widoczne, ale OK nic nie zmienia w HA:** włącz „Zezwalaj urządzeniu na wykonywanie akcji Home Assistant” (rozdział 4, krok 3). W logu HA pojawia się wtedy odrzucona akcja.
+* **Stany są widoczne, ale OK nic nie zmienia w HA:** w logu urządzenia po OK jest linia `[ha] wysylam <akcja> -> <encja>`.
+  * Jest i nie ma ostrzeżenia `[api] ... dropped`: urządzenie wysłało akcję, a HA ją odrzucił. Włącz „Zezwalaj urządzeniu na wykonywanie akcji Home Assistant” (rozdział 4, krok 3) i sprawdź log HA (*Ustawienia → System → Dzienniki*, wpis z `esphome`).
+  * Jest `dropped; client has not subscribed to actions`: HA nie przyjmuje akcji z tego urządzenia (ta sama opcja) albo połączenie dopiero się zestawia.
+  * Nie ma linii `[ha]`: problem po stronie ekranu (zgłoś log `[enter]`).
 * **Animacja szarpie:** log `[zoom]` podaje czas renderowania klatki. Duże znaczenie ma `data_rate` ekranu (80 MHz dla BOE) i `ring_nb`.

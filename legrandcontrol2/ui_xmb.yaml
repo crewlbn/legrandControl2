@@ -690,6 +690,21 @@ lvgl:
             pad_all: 0
             scrollable: false
             scrollbar_mode: "OFF"
+        # Znacznik aktualnej temperatury na łuku termostatu (łuk = temperatura docelowa)
+        - obj:
+            id: dot_cur
+            align: CENTER
+            hidden: true
+            width: 14
+            height: 14
+            radius: 999
+            bg_color: ${c_text}
+            border_width: 2
+            border_color: ${c_bg}
+            pad_all: 0
+            clickable: false
+            scrollable: false
+            scrollbar_mode: "OFF"
         # Pasek grup (oś pozioma XMB): ‹ NAZWA ›
         - obj:
             id: bar_group
