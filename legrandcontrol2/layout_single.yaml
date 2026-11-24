@@ -15,3 +15,4 @@ substitutions:
   zoom_anchor:   "0"
   zoom_dot_max:  "4"
   zoom_perf:     "1"       # 1 = loguj fps/czas renderowania po każdej animacji (poziom DEBUG, tag "zoom")
+  zoom_selftest: "0"       # 1 = po 20 s od startu uruchom automatyczny test wydajności (warianty ukrywania widżetów), wyniki w logu
