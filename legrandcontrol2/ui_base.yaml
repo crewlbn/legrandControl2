@@ -60,6 +60,7 @@ font:
       - "\U000F0521"  # toggle-switch
       - "\U000F0141"  # chevron-left
       - "\U000F0142"  # chevron-right
+      - "\U000F0060"  # arrow-up-bold-circle-outline (powrót do grup)
   - file: "fonts/materialdesignicons-webfont.ttf"
     id: f_icon_s
     size: 18

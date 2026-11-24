@@ -20,10 +20,378 @@ lvgl:
       border_width: 0
       widgets:
         - arc:
+            id: gseg_0
+            align: CENTER
+            width: ${grp_ring_d}
+            height: ${grp_ring_d}
+            start_angle: 270
+            end_angle: 330
+            min_value: 0
+            max_value: 100
+            value: 0
+            adjustable: false
+            hidden: true
+            scrollable: false
+            scrollbar_mode: "OFF"
+            pad_all: 0
+            border_width: 0
+            bg_opa: TRANSP
+            arc_width: ${grp_w}
+            arc_color: ${c_seg_idle}
+            arc_rounded: false
+            indicator:
+              arc_width: 0
+              arc_opa: TRANSP
+        - arc:
+            id: gseg_1
+            align: CENTER
+            width: ${grp_ring_d}
+            height: ${grp_ring_d}
+            start_angle: 270
+            end_angle: 330
+            min_value: 0
+            max_value: 100
+            value: 0
+            adjustable: false
+            hidden: true
+            scrollable: false
+            scrollbar_mode: "OFF"
+            pad_all: 0
+            border_width: 0
+            bg_opa: TRANSP
+            arc_width: ${grp_w}
+            arc_color: ${c_seg_idle}
+            arc_rounded: false
+            indicator:
+              arc_width: 0
+              arc_opa: TRANSP
+        - arc:
+            id: gseg_2
+            align: CENTER
+            width: ${grp_ring_d}
+            height: ${grp_ring_d}
+            start_angle: 270
+            end_angle: 330
+            min_value: 0
+            max_value: 100
+            value: 0
+            adjustable: false
+            hidden: true
+            scrollable: false
+            scrollbar_mode: "OFF"
+            pad_all: 0
+            border_width: 0
+            bg_opa: TRANSP
+            arc_width: ${grp_w}
+            arc_color: ${c_seg_idle}
+            arc_rounded: false
+            indicator:
+              arc_width: 0
+              arc_opa: TRANSP
+        - arc:
+            id: gseg_3
+            align: CENTER
+            width: ${grp_ring_d}
+            height: ${grp_ring_d}
+            start_angle: 270
+            end_angle: 330
+            min_value: 0
+            max_value: 100
+            value: 0
+            adjustable: false
+            hidden: true
+            scrollable: false
+            scrollbar_mode: "OFF"
+            pad_all: 0
+            border_width: 0
+            bg_opa: TRANSP
+            arc_width: ${grp_w}
+            arc_color: ${c_seg_idle}
+            arc_rounded: false
+            indicator:
+              arc_width: 0
+              arc_opa: TRANSP
+        - arc:
+            id: gseg_4
+            align: CENTER
+            width: ${grp_ring_d}
+            height: ${grp_ring_d}
+            start_angle: 270
+            end_angle: 330
+            min_value: 0
+            max_value: 100
+            value: 0
+            adjustable: false
+            hidden: true
+            scrollable: false
+            scrollbar_mode: "OFF"
+            pad_all: 0
+            border_width: 0
+            bg_opa: TRANSP
+            arc_width: ${grp_w}
+            arc_color: ${c_seg_idle}
+            arc_rounded: false
+            indicator:
+              arc_width: 0
+              arc_opa: TRANSP
+        - arc:
+            id: gseg_5
+            align: CENTER
+            width: ${grp_ring_d}
+            height: ${grp_ring_d}
+            start_angle: 270
+            end_angle: 330
+            min_value: 0
+            max_value: 100
+            value: 0
+            adjustable: false
+            hidden: true
+            scrollable: false
+            scrollbar_mode: "OFF"
+            pad_all: 0
+            border_width: 0
+            bg_opa: TRANSP
+            arc_width: ${grp_w}
+            arc_color: ${c_seg_idle}
+            arc_rounded: false
+            indicator:
+              arc_width: 0
+              arc_opa: TRANSP
+        - arc:
+            id: gseg_6
+            align: CENTER
+            width: ${grp_ring_d}
+            height: ${grp_ring_d}
+            start_angle: 270
+            end_angle: 330
+            min_value: 0
+            max_value: 100
+            value: 0
+            adjustable: false
+            hidden: true
+            scrollable: false
+            scrollbar_mode: "OFF"
+            pad_all: 0
+            border_width: 0
+            bg_opa: TRANSP
+            arc_width: ${grp_w}
+            arc_color: ${c_seg_idle}
+            arc_rounded: false
+            indicator:
+              arc_width: 0
+              arc_opa: TRANSP
+        - arc:
+            id: gseg_7
+            align: CENTER
+            width: ${grp_ring_d}
+            height: ${grp_ring_d}
+            start_angle: 270
+            end_angle: 330
+            min_value: 0
+            max_value: 100
+            value: 0
+            adjustable: false
+            hidden: true
+            scrollable: false
+            scrollbar_mode: "OFF"
+            pad_all: 0
+            border_width: 0
+            bg_opa: TRANSP
+            arc_width: ${grp_w}
+            arc_color: ${c_seg_idle}
+            arc_rounded: false
+            indicator:
+              arc_width: 0
+              arc_opa: TRANSP
+        - arc:
+            id: gseg_8
+            align: CENTER
+            width: ${grp_ring_d}
+            height: ${grp_ring_d}
+            start_angle: 270
+            end_angle: 330
+            min_value: 0
+            max_value: 100
+            value: 0
+            adjustable: false
+            hidden: true
+            scrollable: false
+            scrollbar_mode: "OFF"
+            pad_all: 0
+            border_width: 0
+            bg_opa: TRANSP
+            arc_width: ${grp_w}
+            arc_color: ${c_seg_idle}
+            arc_rounded: false
+            indicator:
+              arc_width: 0
+              arc_opa: TRANSP
+        - arc:
+            id: gseg_9
+            align: CENTER
+            width: ${grp_ring_d}
+            height: ${grp_ring_d}
+            start_angle: 270
+            end_angle: 330
+            min_value: 0
+            max_value: 100
+            value: 0
+            adjustable: false
+            hidden: true
+            scrollable: false
+            scrollbar_mode: "OFF"
+            pad_all: 0
+            border_width: 0
+            bg_opa: TRANSP
+            arc_width: ${grp_w}
+            arc_color: ${c_seg_idle}
+            arc_rounded: false
+            indicator:
+              arc_width: 0
+              arc_opa: TRANSP
+        - arc:
+            id: gseg_10
+            align: CENTER
+            width: ${grp_ring_d}
+            height: ${grp_ring_d}
+            start_angle: 270
+            end_angle: 330
+            min_value: 0
+            max_value: 100
+            value: 0
+            adjustable: false
+            hidden: true
+            scrollable: false
+            scrollbar_mode: "OFF"
+            pad_all: 0
+            border_width: 0
+            bg_opa: TRANSP
+            arc_width: ${grp_w}
+            arc_color: ${c_seg_idle}
+            arc_rounded: false
+            indicator:
+              arc_width: 0
+              arc_opa: TRANSP
+        - arc:
+            id: gseg_11
+            align: CENTER
+            width: ${grp_ring_d}
+            height: ${grp_ring_d}
+            start_angle: 270
+            end_angle: 330
+            min_value: 0
+            max_value: 100
+            value: 0
+            adjustable: false
+            hidden: true
+            scrollable: false
+            scrollbar_mode: "OFF"
+            pad_all: 0
+            border_width: 0
+            bg_opa: TRANSP
+            arc_width: ${grp_w}
+            arc_color: ${c_seg_idle}
+            arc_rounded: false
+            indicator:
+              arc_width: 0
+              arc_opa: TRANSP
+        - arc:
+            id: gseg_12
+            align: CENTER
+            width: ${grp_ring_d}
+            height: ${grp_ring_d}
+            start_angle: 270
+            end_angle: 330
+            min_value: 0
+            max_value: 100
+            value: 0
+            adjustable: false
+            hidden: true
+            scrollable: false
+            scrollbar_mode: "OFF"
+            pad_all: 0
+            border_width: 0
+            bg_opa: TRANSP
+            arc_width: ${grp_w}
+            arc_color: ${c_seg_idle}
+            arc_rounded: false
+            indicator:
+              arc_width: 0
+              arc_opa: TRANSP
+        - arc:
+            id: gseg_13
+            align: CENTER
+            width: ${grp_ring_d}
+            height: ${grp_ring_d}
+            start_angle: 270
+            end_angle: 330
+            min_value: 0
+            max_value: 100
+            value: 0
+            adjustable: false
+            hidden: true
+            scrollable: false
+            scrollbar_mode: "OFF"
+            pad_all: 0
+            border_width: 0
+            bg_opa: TRANSP
+            arc_width: ${grp_w}
+            arc_color: ${c_seg_idle}
+            arc_rounded: false
+            indicator:
+              arc_width: 0
+              arc_opa: TRANSP
+        - arc:
+            id: gseg_14
+            align: CENTER
+            width: ${grp_ring_d}
+            height: ${grp_ring_d}
+            start_angle: 270
+            end_angle: 330
+            min_value: 0
+            max_value: 100
+            value: 0
+            adjustable: false
+            hidden: true
+            scrollable: false
+            scrollbar_mode: "OFF"
+            pad_all: 0
+            border_width: 0
+            bg_opa: TRANSP
+            arc_width: ${grp_w}
+            arc_color: ${c_seg_idle}
+            arc_rounded: false
+            indicator:
+              arc_width: 0
+              arc_opa: TRANSP
+        - arc:
+            id: gseg_15
+            align: CENTER
+            width: ${grp_ring_d}
+            height: ${grp_ring_d}
+            start_angle: 270
+            end_angle: 330
+            min_value: 0
+            max_value: 100
+            value: 0
+            adjustable: false
+            hidden: true
+            scrollable: false
+            scrollbar_mode: "OFF"
+            pad_all: 0
+            border_width: 0
+            bg_opa: TRANSP
+            arc_width: ${grp_w}
+            arc_color: ${c_seg_idle}
+            arc_rounded: false
+            indicator:
+              arc_width: 0
+              arc_opa: TRANSP
+        - arc:
             id: seg_0
             align: CENTER
-            width: ${ring_d}
-            height: ${ring_d}
+            width: ${ent_ring_d}
+            height: ${ent_ring_d}
             start_angle: 270
             end_angle: 330
             min_value: 0
@@ -45,8 +413,8 @@ lvgl:
         - arc:
             id: seg_1
             align: CENTER
-            width: ${ring_d}
-            height: ${ring_d}
+            width: ${ent_ring_d}
+            height: ${ent_ring_d}
             start_angle: 270
             end_angle: 330
             min_value: 0
@@ -68,8 +436,8 @@ lvgl:
         - arc:
             id: seg_2
             align: CENTER
-            width: ${ring_d}
-            height: ${ring_d}
+            width: ${ent_ring_d}
+            height: ${ent_ring_d}
             start_angle: 270
             end_angle: 330
             min_value: 0
@@ -91,8 +459,8 @@ lvgl:
         - arc:
             id: seg_3
             align: CENTER
-            width: ${ring_d}
-            height: ${ring_d}
+            width: ${ent_ring_d}
+            height: ${ent_ring_d}
             start_angle: 270
             end_angle: 330
             min_value: 0
@@ -114,8 +482,8 @@ lvgl:
         - arc:
             id: seg_4
             align: CENTER
-            width: ${ring_d}
-            height: ${ring_d}
+            width: ${ent_ring_d}
+            height: ${ent_ring_d}
             start_angle: 270
             end_angle: 330
             min_value: 0
@@ -137,10 +505,33 @@ lvgl:
         - arc:
             id: seg_5
             align: CENTER
-            width: ${ring_d}
-            height: ${ring_d}
+            width: ${ent_ring_d}
+            height: ${ent_ring_d}
             start_angle: 270
             end_angle: 330
+            min_value: 0
+            max_value: 100
+            value: 0
+            adjustable: false
+            hidden: true
+            scrollable: false
+            scrollbar_mode: "OFF"
+            pad_all: 0
+            border_width: 0
+            bg_opa: TRANSP
+            arc_width: ${ring_w}
+            arc_color: ${c_seg_idle}
+            arc_rounded: false
+            indicator:
+              arc_width: 0
+              arc_opa: TRANSP
+        - arc:
+            id: seg_back
+            align: CENTER
+            width: ${ent_ring_d}
+            height: ${ent_ring_d}
+            start_angle: 264
+            end_angle: 276
             min_value: 0
             max_value: 100
             value: 0

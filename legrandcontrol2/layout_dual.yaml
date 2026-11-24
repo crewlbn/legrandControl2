@@ -1,0 +1,13 @@
+# Układ B: dwa koncentryczne pierścienie. Zewnętrzny = grupy, wewnętrzny = encje.
+substitutions:
+  layout_dual:   "1"
+  grp_ring_d:    "356"     # R=178
+  grp_w:         "4"
+  grp_w_focus:   "7"
+  ent_ring_d:    "334"     # R=167 (178 - 7 fokus - 4 przerwa)
+  ring_w:        "4"
+  ring_w_focus:  "8"
+  ring_gap:      "4"
+  arc_d:         "296"     # R_in = 167 - 19 = 148
+  arc_w:         "8"
+  arc_w_edit:    "14"

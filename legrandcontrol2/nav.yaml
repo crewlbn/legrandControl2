@@ -1,30 +1,31 @@
 # Wspólny model stanu i nawigacji (sprzęt + symulator).
 #   nav_level 0 = oś GRUP (obrót zmienia grupę), 1 = oś ENCJI (obrót zmienia encję), 2 = EDYCJA wartości.
 #   ENTER: 0 -> 1, 1 -> przełącz / wejdź w edycję, 2 -> zatwierdź.  BACK: 2 -> 1, 1 -> 0.
-# Encje: indeks płaski e = grupa*6 + idx (max 8 grup x 6 encji).
+# Encje: indeks płaski e = grupa*6 + idx (max 16 grup x 6 encji). cur_item = -1 to pozycja "powrót do grup" (segment u góry pierścienia encji)..
 # Rodzaje (ent_kind): 0 przełącznik, 1 ściemniacz, 2 roleta, 3 garaż, 4 termostat, 5 czujnik, 6 łącze (HA/Wi-Fi).
 globals:
   - { id: nav_level, type: int, restore_value: no, initial_value: '0' }
   - { id: cur_group, type: int, restore_value: no, initial_value: '0' }
   - { id: cur_item,  type: int, restore_value: no, initial_value: '0' }
   - { id: last_nav_ms, type: uint32_t, restore_value: no, initial_value: '0' }
-  - { id: group_sizes, type: 'int[8]', restore_value: no }
-  - { id: group_names, type: 'std::string[8]', restore_value: no }
-  - { id: ent_kind,  type: 'int[48]', restore_value: no }
-  - { id: ent_state, type: 'int[48]', restore_value: no }   # kod stanu zależny od rodzaju, -1 = niedostępne
-  - { id: ent_flag,  type: 'int[48]', restore_value: no }   # okno otwarte / przeszkoda / (łącze: 0=API 1=Wi-Fi)
-  - { id: ent_alert, type: 'int[48]', restore_value: no }   # 0 brak, 1 ostrzeżenie (amber), 2 awaria (crimson)
-  - { id: ent_dec,   type: 'int[48]', restore_value: no }   # liczba miejsc po przecinku
-  - { id: ent_raw,   type: 'int[48]', restore_value: no }   # termostat: ostatni hvac_action (0 idle, 1 heating, 2 cooling)
-  - { id: ent_val,   type: 'float[48]', restore_value: no } # wartość główna (NAN = brak)
-  - { id: ent_aux,   type: 'float[48]', restore_value: no } # termostat: temperatura docelowa
-  - { id: ent_aux2,  type: 'float[48]', restore_value: no } # termostat: wilgotność
-  - { id: ent_min,   type: 'float[48]', restore_value: no }
-  - { id: ent_max,   type: 'float[48]', restore_value: no }
-  - { id: ent_step,  type: 'float[48]', restore_value: no }
-  - { id: ent_name,  type: 'std::string[48]', restore_value: no }
-  - { id: ent_unit,  type: 'std::string[48]', restore_value: no }
-  - { id: ent_icon,  type: 'std::string[48]', restore_value: no }
+  - { id: group_sizes, type: 'int[16]', restore_value: no }
+  - { id: group_color, type: 'uint32_t[16]', restore_value: no }
+  - { id: group_names, type: 'std::string[16]', restore_value: no }
+  - { id: ent_kind,  type: 'int[96]', restore_value: no }
+  - { id: ent_state, type: 'int[96]', restore_value: no }   # kod stanu zależny od rodzaju, -1 = niedostępne
+  - { id: ent_flag,  type: 'int[96]', restore_value: no }   # okno otwarte / przeszkoda / (łącze: 0=API 1=Wi-Fi)
+  - { id: ent_alert, type: 'int[96]', restore_value: no }   # 0 brak, 1 ostrzeżenie (amber), 2 awaria (crimson)
+  - { id: ent_dec,   type: 'int[96]', restore_value: no }   # liczba miejsc po przecinku
+  - { id: ent_raw,   type: 'int[96]', restore_value: no }   # termostat: ostatni hvac_action (0 idle, 1 heating, 2 cooling)
+  - { id: ent_val,   type: 'float[96]', restore_value: no } # wartość główna (NAN = brak)
+  - { id: ent_aux,   type: 'float[96]', restore_value: no } # termostat: temperatura docelowa
+  - { id: ent_aux2,  type: 'float[96]', restore_value: no } # termostat: wilgotność
+  - { id: ent_min,   type: 'float[96]', restore_value: no }
+  - { id: ent_max,   type: 'float[96]', restore_value: no }
+  - { id: ent_step,  type: 'float[96]', restore_value: no }
+  - { id: ent_name,  type: 'std::string[96]', restore_value: no }
+  - { id: ent_unit,  type: 'std::string[96]', restore_value: no }
+  - { id: ent_icon,  type: 'std::string[96]', restore_value: no }
   - { id: edit_val,  type: float, restore_value: no, initial_value: '0' }
   - { id: ha_online, type: bool, restore_value: no, initial_value: 'false' }
   - { id: wifi_ok,   type: bool, restore_value: no, initial_value: 'false' }
@@ -60,7 +61,11 @@ script:
           if (id(nav_level) == 2) return;
           int n = id(group_sizes)[id(cur_group)];
           if (n <= 0) return;
-          id(cur_item) = (id(cur_item) + dir + n) % n;
+          // cykl: -1 (powrót do grup), 0 .. n-1
+          int next = id(cur_item) + dir;
+          if (next > n - 1) next = -1;
+          if (next < -1) next = n - 1;
+          id(cur_item) = next;
           id(nav_level) = 1;
       - script.execute: ui_render
   # Obrót enkodera: znaczenie zależy od poziomu
@@ -90,6 +95,7 @@ script:
   - id: dispatch_enter
     then:
       - lambda: |-
+          if (id(nav_level) == 1 && id(cur_item) < 0) { id(nav_level) = 0; id(cur_item) = 0; return; }   // powrót do grup
           int e = id(cur_group) * 6 + id(cur_item);
           int k = id(ent_kind)[e];
           if (id(nav_level) == 0) {
@@ -125,24 +131,26 @@ script:
       - lambda: |-
           const int MAXE = 6;
           const lv_color_t BLACK = lv_color_hex(0x000000);
-          const lv_color_t C_ACC = lv_color_hex(${c_accent});
-          const lv_color_t C_ACC_HI = lv_color_hex(${c_accent_hi});
+          const bool DUAL = ${layout_dual};
+          int g = id(cur_group);
+          const lv_color_t C_ACC = lv_color_hex(id(group_color)[g]);                          // akcent = kolor roli bieżącej grupy
+          const lv_color_t C_ACC_HI = lv_color_mix(C_ACC, lv_color_white(), 150);
           const lv_color_t C_WARN = lv_color_hex(${c_warn});
           const lv_color_t C_ERR = lv_color_hex(${c_err});
           const lv_color_t C_IDLE = lv_color_hex(${c_seg_idle});
           const lv_color_t C_T1 = lv_color_hex(${c_text});
           const lv_color_t C_T2 = lv_color_hex(${c_text_2});
           const lv_color_t C_T3 = lv_color_hex(${c_text_3});
-          int g = id(cur_group);
           int n = id(group_sizes)[g];
           if (n <= 0) return;
           int it = id(cur_item);
           if (it >= n) it = 0;
-          int e = g * MAXE + it;
+          bool back = (it < 0);
+          int e = g * MAXE + (back ? 0 : it);
           int lvl = id(nav_level);
           bool edit = (lvl == 2);
           bool online = id(ha_online);
-          int kind = id(ent_kind)[e];
+          int kind = back ? -1 : id(ent_kind)[e];
           int st = id(ent_state)[e];
 
           // Alert encji: offline HA = ostrzeżenie dla wszystkich encji HA; łącza liczą się lokalnie
@@ -160,11 +168,13 @@ script:
           int badge_lvl = 0;     // 0 neutralny, 1 amber, 2 crimson, 3 akcent
           bool use_word = false, has_arc = false;
           float pct = 0;
-          bool unavailable = (kind != 6) && (!online || st == -1);
-          char buf[48];
+          bool unavailable = !back && (kind != 6) && (!online || st == -1);
+          char buf[96];
           float v = id(ent_val)[e];
 
-          if (kind == 0) {
+          if (back) {
+            use_word = true; icon = "\U000F0060"; word = "GRUPY"; name = "WRÓĆ DO GRUP";
+          } else if (kind == 0) {
             use_word = true;
             word = unavailable ? "--" : (st == 1 ? "WŁĄCZONE" : "WYŁĄCZONE");
           } else if (kind == 1) {
@@ -218,7 +228,7 @@ script:
             word = ok ? "POŁĄCZONO" : "BRAK";
             if (!ok) { badge = "AWARIA"; badge_lvl = 2; }
           }
-          if (kind != 6 && !online) { badge = "OFFLINE"; badge_lvl = 1; }
+          if (!back && kind != 6 && !online) { badge = "OFFLINE"; badge_lvl = 1; }
           if (edit) { badge = "EDYCJA"; badge_lvl = 3; }
 
           // --- Scena centralna ---
@@ -247,20 +257,19 @@ script:
             lv_obj_remove_flag(id(pill), LV_OBJ_FLAG_HIDDEN);
           }
 
-          // --- Pasek grup (oś pozioma): na poziomie 0 nazwa grupy jest "chipem" z akcentem ---
+          // --- Nazwa grupy; w układzie A dodatkowo chip + szewrony + pager ---
           bool grp_focus = (lvl == 0);
           lv_label_set_text(id(bar_name), id(group_names)[g].c_str());
           lv_obj_set_style_text_color(id(bar_name), edit ? C_T3 : (grp_focus ? C_ACC_HI : C_T2), 0);
-          lv_obj_set_style_bg_opa(id(bar_group), grp_focus ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
+          lv_obj_set_style_bg_opa(id(bar_group), (grp_focus && !DUAL) ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
           lv_obj_set_style_bg_color(id(bar_group), lv_color_mix(C_ACC, BLACK, 64), 0);
           lv_obj_set_style_text_color(id(bar_prev), grp_focus ? C_ACC : C_T3, 0);
           lv_obj_set_style_text_color(id(bar_next), grp_focus ? C_ACC : C_T3, 0);
-          if (${total_groups} > 1) { lv_obj_remove_flag(id(bar_prev), LV_OBJ_FLAG_HIDDEN); lv_obj_remove_flag(id(bar_next), LV_OBJ_FLAG_HIDDEN); }
+          if (!DUAL && ${total_groups} > 1) { lv_obj_remove_flag(id(bar_prev), LV_OBJ_FLAG_HIDDEN); lv_obj_remove_flag(id(bar_next), LV_OBJ_FLAG_HIDDEN); }
           else { lv_obj_add_flag(id(bar_prev), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(bar_next), LV_OBJ_FLAG_HIDDEN); }
-          // Pager: jedna kreska na grupę, aktywna = bieżąca grupa
           lv_obj_t *pips[8] = { id(pip_0), id(pip_1), id(pip_2), id(pip_3), id(pip_4), id(pip_5), id(pip_6), id(pip_7) };
           for (int i = 0; i < 8; i++) {
-            if (i >= ${total_groups}) { lv_obj_add_flag(pips[i], LV_OBJ_FLAG_HIDDEN); continue; }
+            if (DUAL || i >= ${total_groups}) { lv_obj_add_flag(pips[i], LV_OBJ_FLAG_HIDDEN); continue; }
             lv_obj_set_x(pips[i], (int) roundf((i - (${total_groups} - 1) / 2.0f) * 16));
             lv_color_t pcol = (i == g) ? (grp_focus ? C_ACC_HI : C_T2) : lv_color_mix(C_T3, BLACK, 110);
             lv_obj_set_style_bg_color(pips[i], pcol, 0);
@@ -282,12 +291,37 @@ script:
             lv_obj_add_flag(id(arc_val), LV_OBJ_FLAG_HIDDEN);
           }
 
-          // --- Pierścień segmentowy: N równych łuków, przerwy ${ring_gap}° ---
+          // --- Pierścień grup (układ B): kolor = najgorszy alert w grupie, fokus = kolor roli ---
+          auto group_alert = [&](int gg) -> int {
+            int w = 0, ng = id(group_sizes)[gg];
+            for (int i = 0; i < ng && i < MAXE; i++) { int a = alert_of(gg * MAXE + i); if (a > w) w = a; }
+            return w;
+          };
+          lv_obj_t *gsegs[16] = { id(gseg_0), id(gseg_1), id(gseg_2), id(gseg_3), id(gseg_4), id(gseg_5), id(gseg_6), id(gseg_7),
+                                  id(gseg_8), id(gseg_9), id(gseg_10), id(gseg_11), id(gseg_12), id(gseg_13), id(gseg_14), id(gseg_15) };
+          float gspan = 360.0f / ${total_groups};
+          for (int i = 0; i < 16; i++) {
+            if (!DUAL || i >= ${total_groups}) { lv_obj_add_flag(gsegs[i], LV_OBJ_FLAG_HIDDEN); continue; }
+            float a0 = 270.0f + i * gspan + ${ring_gap} / 2.0f;
+            float a1 = a0 + gspan - ${ring_gap};
+            lv_arc_set_bg_angles(gsegs[i], ((int) roundf(a0)) % 360, ((int) roundf(a1)) % 360);
+            bool gf = (i == g);
+            int al = group_alert(i);
+            lv_color_t c = C_IDLE;
+            if (al == 1) c = gf ? C_WARN : lv_color_mix(C_WARN, BLACK, 150);
+            else if (al == 2) c = gf ? C_ERR : lv_color_mix(C_ERR, BLACK, 150);
+            else if (gf) c = (lvl == 0) ? C_ACC : lv_color_mix(C_ACC, BLACK, 90);
+            lv_obj_set_style_arc_color(gsegs[i], c, LV_PART_MAIN);
+            lv_obj_set_style_arc_width(gsegs[i], (gf && lvl == 0) ? ${grp_w_focus} : ${grp_w}, LV_PART_MAIN);
+            lv_obj_remove_flag(gsegs[i], LV_OBJ_FLAG_HIDDEN);
+          }
+
+          // --- Pierścień encji: N równych łuków + mały segment "powrót do grup" u góry (12 stopni) ---
           lv_obj_t *segs[MAXE] = { id(seg_0), id(seg_1), id(seg_2), id(seg_3), id(seg_4), id(seg_5) };
-          float span = 360.0f / n;
+          float span = (360.0f - 20.0f) / n;
           for (int i = 0; i < MAXE; i++) {
             if (i >= n) { lv_obj_add_flag(segs[i], LV_OBJ_FLAG_HIDDEN); continue; }
-            float a0 = 270.0f + i * span + ${ring_gap} / 2.0f;
+            float a0 = 280.0f + i * span + ${ring_gap} / 2.0f;
             float a1 = a0 + span - ${ring_gap};
             lv_arc_set_bg_angles(segs[i], ((int) roundf(a0)) % 360, ((int) roundf(a1)) % 360);
             bool focus = (i == it);
@@ -300,3 +334,6 @@ script:
             lv_obj_set_style_arc_width(segs[i], (focus && lvl > 0) ? ${ring_w_focus} : ${ring_w}, LV_PART_MAIN);
             lv_obj_remove_flag(segs[i], LV_OBJ_FLAG_HIDDEN);
           }
+          lv_obj_set_style_arc_color(id(seg_back), back ? C_T2 : C_IDLE, LV_PART_MAIN);
+          lv_obj_set_style_arc_width(id(seg_back), back ? ${ring_w_focus} : ${ring_w}, LV_PART_MAIN);
+          lv_obj_remove_flag(id(seg_back), LV_OBJ_FLAG_HIDDEN);

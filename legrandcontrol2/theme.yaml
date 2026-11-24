@@ -12,11 +12,10 @@ substitutions:
   c_accent_hi: "0x7DD3FC"   # akcent w trybie edycji (jaśniejszy + grubszy łuk)
   c_warn:      "0xF59E0B"   # ostrzeżenie (amber)
   c_err:       "0xEF4444"   # awaria (crimson)
-  # --- Geometria (wyliczona, patrz docs/ux-oled-stealth.md) ---
-  ring_d:        "356"      # pierścień segmentowy: 360 - 2*2px marginesu
-  ring_w:        "4"        # segment nieaktywny
-  ring_w_focus:  "8"        # segment z fokusem
-  ring_gap:      "4"        # przerwa kątowa między segmentami (stopnie)
-  arc_d:         "316"      # łuk wartości: R_in = 178 - 20 = 158
-  arc_w:         "10"
-  arc_w_edit:    "16"
+  # --- Kolory ról grup (konfigurowalne; amber i crimson zarezerwowane dla alertów) ---
+  c_role_light:  "0xFDE68A"   # światło: ciepły piasek
+  c_role_cover:  "0x818CF8"   # rolety, brama: indygo
+  c_role_heat:   "0xFB7185"   # ogrzewanie: róż-koral
+  c_role_cool:   "0x0EA5E9"   # klimat, chłodzenie: cyan
+  c_role_energy: "0x10B981"   # energia: emerald
+  c_role_system: "0xCBD5E1"   # system: neutralny slate

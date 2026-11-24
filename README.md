@@ -120,7 +120,7 @@ Po pierwszym starcie dodaj urządzenie **legrandControl2** w Home Assistant (*Us
 ---
 
 ## 5. Obsługa interfejsu (XMB, styl OLED Stealth)
-Jeden ekran: pierścień segmentowy (jeden segment = jedna encja w grupie), łuk wartości (ściemniacz, roleta, termostat) i środek z ikoną, wartością, nazwą oraz opcjonalną pigułką statusu (`GRZEJE`, `OKNO`, `PRZESZKODA`, `OFFLINE`...).
+Jeden ekran: pierścień encji (jeden segment = jedna encja w grupie) oraz, w układzie `dual`, zewnętrzny pierścień grup. U góry pierścienia encji jest mały segment "powrót do grup" (obrót w lewo z pierwszej encji, OK wraca do wyboru grup). Układ i kolory ról: `layout` w pliku głównym, `role` w `group_card.yaml`. Dalej: łuk wartości, łuk wartości (ściemniacz, roleta, termostat) i środek z ikoną, wartością, nazwą oraz opcjonalną pigułką statusu (`GRZEJE`, `OKNO`, `PRZESZKODA`, `OFFLINE`...).
 * **Poziom 0 (oś grup):** obrót = zmiana grupy, krótkie kliknięcie = wejście do encji.
 * **Poziom 1 (oś encji):** obrót = zmiana encji, krótkie kliknięcie = przełączenie (światło, gniazdko), start/stop bramy albo wejście w edycję (ściemniacz, roleta, termostat). Długie przytrzymanie = powrót do grup.
 * **Poziom 2 (edycja):** obrót zmienia wartość (ściemniacz i roleta 1%, termostat 0,5°), wysyłka do HA po 250 ms. Kliknięcie lub długie przytrzymanie zatwierdza.
