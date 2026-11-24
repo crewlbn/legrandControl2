@@ -20,7 +20,7 @@
 - Alert encji jest oznaczony kolorem segmentu i pigułką, bez dodatkowych kropek.
 
 ## Aktualizacja: układy pierścieni, role kolorów, powrót do grup
-- **Dwa układy** wybierane substytucją `layout` (w `sdl_sim.yaml` i `legrandcontrol2.yaml`, albo `esphome -s layout single ...`):
+- **Trzy układy** (`single`, `dual`, `zoom`) wybierane substytucją `layout` (w `sdl_sim.yaml` i `legrandcontrol2.yaml`, albo `esphome -s layout single ...`):
   - `dual`: pierścień zewnętrzny R=178 = grupy (do 16), wewnętrzny R=167 = encje, łuk wartości R=148 (8 px, edycja 14 px). Strefa treści R~134.
   - `single`: jeden pierścień encji (R=178), pager kresek i chip z nazwą grupy na górze (do 8 grup). Strefa treści R~142.
   Geometria jest w `legrandcontrol2/layout_dual.yaml` i `layout_single.yaml`.
@@ -28,3 +28,13 @@
 - **Alert grupy (dual):** segment grupy ma kolor najgorszego alertu w grupie (crimson > amber). Offline HA koloruje wszystkie segmenty amber.
 - **Role kolorów:** `role: light|cover|heat|cool|energy|system` w `group_card`, kolory w `theme.yaml` (`c_role_*`). Akcent ekranu = kolor roli bieżącej grupy. Amber i crimson tylko dla alertów.
 - **Powrót do grup:** `cur_item = -1`, segment 12° na godzinie 12:00 pierścienia encji (20° zarezerwowane, encje dzielą 340°). Cykl ma N+1 pozycji. OK na nim wraca na poziom 0, nic nie wysyła do HA. Długie przytrzymanie / ESC działają jak wcześniej.
+
+## Układ `zoom` (jeden pierścień, animowany)
+- **Poziom 0:** N równych segmentów grup (przerwy 4°), fokus = jasny segment.
+- **Wejście w grupę:** segment grupy rośnie na `360° - luka` i dzieli się na encje (animacja `zoom_anim_ms`, domyślnie 240 ms, ease-out). Pozostałe grupy zmniejszają się do kropek w luce. Kropki idą w kolejności cyklicznej: po dużym łuku grupa g+1, g+2, ..., g-1.
+- **Luka = ostatni element grupy = powrót do grup.** Obrót na lukę rozjaśnia kropki, środek pokazuje `GRUPY`, OK wraca na poziom 0 (łuk zwija się z powrotem). Przy jednej grupie luka ma marker 12°.
+- **Wzrost łuku:** `zoom_anchor: 0` symetrycznie wokół dawnego środka segmentu (luka naprzeciw), `1` luka tuż przed dawnym początkiem segmentu.
+- **Wiele grup:** kropka ma `min(zoom_dot_max, 54° / (1,5 * (G-1)))`, nie mniej niż 1,5°. Żadna grupa nie znika.
+- **Alerty:** kropki grup mają kolor alertu (amber/crimson), więc alert w innej grupie jest widoczny na poziomie encji.
+- **Kolory ról:** domyślnie jeden akcent. Paleta wielokolorowa jest w komentarzach `theme.yaml`.
+- Animacja kątów jest w pełnych stopniach (LVGL 9), ok. 3 px na stopień przy R=178.

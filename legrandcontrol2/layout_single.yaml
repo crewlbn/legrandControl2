@@ -1,6 +1,6 @@
 # Układ A: jeden pierścień (encje) + pager i chip grupy na górze.
 substitutions:
-  layout_dual:   "0"
+  layout_mode:   "0"      # 0 = single, 1 = dual, 2 = zoom
   ent_ring_d:    "356"     # R=178, margines 2 px
   ring_w:        "4"
   ring_w_focus:  "8"
@@ -11,3 +11,6 @@ substitutions:
   arc_d:         "316"     # R_in = 178 - 20 = 158
   arc_w:         "10"
   arc_w_edit:    "16"
+  zoom_anim_ms:  "0"       # parametry układu zoom (tu nieużywane)
+  zoom_anchor:   "0"
+  zoom_dot_max:  "4"

@@ -14,7 +14,7 @@ logger:
 api:
 substitutions:
   total_groups: "4"
-  layout: dual          # dual = dwa pierścienie (grupy + encje), single = jeden pierścień + pager
+  layout: zoom          # zoom = jeden pierścień z animowanym powiększaniem grupy | dual = dwa pierścienie | single = pager
 packages:
   display: !include legrandcontrol2/display/sdl_sim.yaml
   theme: !include legrandcontrol2/theme.yaml

@@ -1,6 +1,6 @@
 # Układ B: dwa koncentryczne pierścienie. Zewnętrzny = grupy, wewnętrzny = encje.
 substitutions:
-  layout_dual:   "1"
+  layout_mode:   "1"      # 0 = single, 1 = dual, 2 = zoom
   grp_ring_d:    "356"     # R=178
   grp_w:         "4"
   grp_w_focus:   "7"
@@ -11,3 +11,6 @@ substitutions:
   arc_d:         "296"     # R_in = 167 - 19 = 148
   arc_w:         "8"
   arc_w_edit:    "14"
+  zoom_anim_ms:  "0"       # parametry układu zoom (tu nieużywane)
+  zoom_anchor:   "0"
+  zoom_dot_max:  "4"

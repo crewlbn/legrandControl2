@@ -1,0 +1,18 @@
+# Układ C (zoom): jeden pierścień. Poziom 0: N równych segmentów grup.
+# Po wejściu w grupę jej segment rośnie na prawie cały obwód i dzieli się na encje,
+# pozostałe grupy zmniejszają się do kropek w luce (luka = pozycja "powrót do grup").
+substitutions:
+  layout_mode:   "2"
+  ent_ring_d:    "356"     # R=178
+  grp_ring_d:    "356"
+  ring_w:        "4"
+  ring_w_focus:  "8"
+  ring_gap:      "4"
+  grp_w:         "4"
+  grp_w_focus:   "8"
+  arc_d:         "316"     # R_in = 178 - 20 = 158
+  arc_w:         "10"
+  arc_w_edit:    "16"
+  zoom_anim_ms:  "240"     # czas animacji; 0 = bez animacji
+  zoom_anchor:   "0"       # 0 = symetrycznie wokół dawnego środka segmentu (luka naprzeciw), 1 = luka tuż przed dawnym początkiem
+  zoom_dot_max:  "4"       # maks. rozmiar kropki grupy w stopniach (przy wielu grupach maleje do 1.5)

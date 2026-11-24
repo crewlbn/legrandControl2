@@ -26,7 +26,7 @@ wifi:
 
 substitutions:
   total_groups: "4"
-  layout: dual          # dual | single # Łączna liczba grup (0..3)
+  layout: zoom          # zoom | dual | single
 
 packages:
   display: !include legrandcontrol2/display/boe180.yaml # gc9b72.yaml

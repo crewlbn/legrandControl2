@@ -26,6 +26,18 @@ globals:
   - { id: ent_name,  type: 'std::string[96]', restore_value: no }
   - { id: ent_unit,  type: 'std::string[96]', restore_value: no }
   - { id: ent_icon,  type: 'std::string[96]', restore_value: no }
+  # Animacja układu zoom: geometria łuków (kąt początkowy, długość) 0-15 grupy, 16-21 encje, 22 marker powrotu
+  - { id: zoom_pool,     type: 'lv_obj_t*[24]', restore_value: no }
+  - { id: zoom_drawn_a0, type: 'float[24]', restore_value: no }
+  - { id: zoom_drawn_len,type: 'float[24]', restore_value: no }
+  - { id: zoom_from_a0,  type: 'float[24]', restore_value: no }
+  - { id: zoom_from_len, type: 'float[24]', restore_value: no }
+  - { id: zoom_to_a0,    type: 'float[24]', restore_value: no }
+  - { id: zoom_to_len,   type: 'float[24]', restore_value: no }
+  - { id: zoom_to_vis,   type: 'int[24]', restore_value: no }
+  - { id: zoom_vis,      type: 'int[24]', restore_value: no }
+  - { id: zoom_busy,     type: bool, restore_value: no, initial_value: 'false' }
+  - { id: zoom_inited,   type: bool, restore_value: no, initial_value: 'false' }
   - { id: edit_val,  type: float, restore_value: no, initial_value: '0' }
   - { id: ha_online, type: bool, restore_value: no, initial_value: 'false' }
   - { id: wifi_ok,   type: bool, restore_value: no, initial_value: 'false' }
@@ -131,7 +143,8 @@ script:
       - lambda: |-
           const int MAXE = 6;
           const lv_color_t BLACK = lv_color_hex(0x000000);
-          const bool DUAL = ${layout_dual};
+          const int MODE = ${layout_mode};   // 0 single, 1 dual, 2 zoom
+          const bool DUAL = (MODE == 1), ZOOM = (MODE == 2), SINGLE = (MODE == 0);
           int g = id(cur_group);
           const lv_color_t C_ACC = lv_color_hex(id(group_color)[g]);                          // akcent = kolor roli bieżącej grupy
           const lv_color_t C_ACC_HI = lv_color_mix(C_ACC, lv_color_white(), 150);
@@ -261,15 +274,15 @@ script:
           bool grp_focus = (lvl == 0);
           lv_label_set_text(id(bar_name), id(group_names)[g].c_str());
           lv_obj_set_style_text_color(id(bar_name), edit ? C_T3 : (grp_focus ? C_ACC_HI : C_T2), 0);
-          lv_obj_set_style_bg_opa(id(bar_group), (grp_focus && !DUAL) ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
+          lv_obj_set_style_bg_opa(id(bar_group), (grp_focus && SINGLE) ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
           lv_obj_set_style_bg_color(id(bar_group), lv_color_mix(C_ACC, BLACK, 64), 0);
           lv_obj_set_style_text_color(id(bar_prev), grp_focus ? C_ACC : C_T3, 0);
           lv_obj_set_style_text_color(id(bar_next), grp_focus ? C_ACC : C_T3, 0);
-          if (!DUAL && ${total_groups} > 1) { lv_obj_remove_flag(id(bar_prev), LV_OBJ_FLAG_HIDDEN); lv_obj_remove_flag(id(bar_next), LV_OBJ_FLAG_HIDDEN); }
+          if (SINGLE && ${total_groups} > 1) { lv_obj_remove_flag(id(bar_prev), LV_OBJ_FLAG_HIDDEN); lv_obj_remove_flag(id(bar_next), LV_OBJ_FLAG_HIDDEN); }
           else { lv_obj_add_flag(id(bar_prev), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(bar_next), LV_OBJ_FLAG_HIDDEN); }
           lv_obj_t *pips[8] = { id(pip_0), id(pip_1), id(pip_2), id(pip_3), id(pip_4), id(pip_5), id(pip_6), id(pip_7) };
           for (int i = 0; i < 8; i++) {
-            if (DUAL || i >= ${total_groups}) { lv_obj_add_flag(pips[i], LV_OBJ_FLAG_HIDDEN); continue; }
+            if (!SINGLE || i >= ${total_groups}) { lv_obj_add_flag(pips[i], LV_OBJ_FLAG_HIDDEN); continue; }
             lv_obj_set_x(pips[i], (int) roundf((i - (${total_groups} - 1) / 2.0f) * 16));
             lv_color_t pcol = (i == g) ? (grp_focus ? C_ACC_HI : C_T2) : lv_color_mix(C_T3, BLACK, 110);
             lv_obj_set_style_bg_color(pips[i], pcol, 0);
@@ -291,49 +304,193 @@ script:
             lv_obj_add_flag(id(arc_val), LV_OBJ_FLAG_HIDDEN);
           }
 
-          // --- Pierścień grup (układ B): kolor = najgorszy alert w grupie, fokus = kolor roli ---
           auto group_alert = [&](int gg) -> int {
             int w = 0, ng = id(group_sizes)[gg];
             for (int i = 0; i < ng && i < MAXE; i++) { int a = alert_of(gg * MAXE + i); if (a > w) w = a; }
             return w;
           };
-          lv_obj_t *gsegs[16] = { id(gseg_0), id(gseg_1), id(gseg_2), id(gseg_3), id(gseg_4), id(gseg_5), id(gseg_6), id(gseg_7),
-                                  id(gseg_8), id(gseg_9), id(gseg_10), id(gseg_11), id(gseg_12), id(gseg_13), id(gseg_14), id(gseg_15) };
-          float gspan = 360.0f / ${total_groups};
-          for (int i = 0; i < 16; i++) {
-            if (!DUAL || i >= ${total_groups}) { lv_obj_add_flag(gsegs[i], LV_OBJ_FLAG_HIDDEN); continue; }
-            float a0 = 270.0f + i * gspan + ${ring_gap} / 2.0f;
-            float a1 = a0 + gspan - ${ring_gap};
-            lv_arc_set_bg_angles(gsegs[i], ((int) roundf(a0)) % 360, ((int) roundf(a1)) % 360);
-            bool gf = (i == g);
-            int al = group_alert(i);
-            lv_color_t c = C_IDLE;
-            if (al == 1) c = gf ? C_WARN : lv_color_mix(C_WARN, BLACK, 150);
-            else if (al == 2) c = gf ? C_ERR : lv_color_mix(C_ERR, BLACK, 150);
-            else if (gf) c = (lvl == 0) ? C_ACC : lv_color_mix(C_ACC, BLACK, 90);
-            lv_obj_set_style_arc_color(gsegs[i], c, LV_PART_MAIN);
-            lv_obj_set_style_arc_width(gsegs[i], (gf && lvl == 0) ? ${grp_w_focus} : ${grp_w}, LV_PART_MAIN);
-            lv_obj_remove_flag(gsegs[i], LV_OBJ_FLAG_HIDDEN);
-          }
+          if (!ZOOM) {
+            // --- Pierścień grup (układ B): kolor = najgorszy alert w grupie, fokus = kolor roli ---
+            lv_obj_t *gsegs[16] = { id(gseg_0), id(gseg_1), id(gseg_2), id(gseg_3), id(gseg_4), id(gseg_5), id(gseg_6), id(gseg_7),
+                                    id(gseg_8), id(gseg_9), id(gseg_10), id(gseg_11), id(gseg_12), id(gseg_13), id(gseg_14), id(gseg_15) };
+            float gspan = 360.0f / ${total_groups};
+            for (int i = 0; i < 16; i++) {
+              if (!DUAL || i >= ${total_groups}) { lv_obj_add_flag(gsegs[i], LV_OBJ_FLAG_HIDDEN); continue; }
+              float a0 = 270.0f + i * gspan + ${ring_gap} / 2.0f;
+              float a1 = a0 + gspan - ${ring_gap};
+              lv_arc_set_bg_angles(gsegs[i], ((int) roundf(a0)) % 360, ((int) roundf(a1)) % 360);
+              bool gf = (i == g);
+              int al = group_alert(i);
+              lv_color_t c = C_IDLE;
+              if (al == 1) c = gf ? C_WARN : lv_color_mix(C_WARN, BLACK, 150);
+              else if (al == 2) c = gf ? C_ERR : lv_color_mix(C_ERR, BLACK, 150);
+              else if (gf) c = (lvl == 0) ? C_ACC : lv_color_mix(C_ACC, BLACK, 90);
+              lv_obj_set_style_arc_color(gsegs[i], c, LV_PART_MAIN);
+              lv_obj_set_style_arc_width(gsegs[i], (gf && lvl == 0) ? ${grp_w_focus} : ${grp_w}, LV_PART_MAIN);
+              lv_obj_remove_flag(gsegs[i], LV_OBJ_FLAG_HIDDEN);
+            }
 
-          // --- Pierścień encji: N równych łuków + mały segment "powrót do grup" u góry (12 stopni) ---
-          lv_obj_t *segs[MAXE] = { id(seg_0), id(seg_1), id(seg_2), id(seg_3), id(seg_4), id(seg_5) };
-          float span = (360.0f - 20.0f) / n;
-          for (int i = 0; i < MAXE; i++) {
-            if (i >= n) { lv_obj_add_flag(segs[i], LV_OBJ_FLAG_HIDDEN); continue; }
-            float a0 = 280.0f + i * span + ${ring_gap} / 2.0f;
-            float a1 = a0 + span - ${ring_gap};
-            lv_arc_set_bg_angles(segs[i], ((int) roundf(a0)) % 360, ((int) roundf(a1)) % 360);
-            bool focus = (i == it);
-            int al = alert_of(g * MAXE + i);
-            lv_color_t c = C_IDLE;
-            if (al == 1) c = focus ? C_WARN : lv_color_mix(C_WARN, BLACK, 150);
-            else if (al == 2) c = focus ? C_ERR : lv_color_mix(C_ERR, BLACK, 150);
-            else if (focus) c = edit ? C_ACC_HI : (lvl == 0 ? lv_color_mix(C_ACC, BLACK, 90) : C_ACC);
-            lv_obj_set_style_arc_color(segs[i], c, LV_PART_MAIN);
-            lv_obj_set_style_arc_width(segs[i], (focus && lvl > 0) ? ${ring_w_focus} : ${ring_w}, LV_PART_MAIN);
-            lv_obj_remove_flag(segs[i], LV_OBJ_FLAG_HIDDEN);
+            // --- Pierścień encji: N równych łuków + mały segment "powrót do grup" u góry (12 stopni) ---
+            lv_obj_t *segs[MAXE] = { id(seg_0), id(seg_1), id(seg_2), id(seg_3), id(seg_4), id(seg_5) };
+            float span = (360.0f - 20.0f) / n;
+            for (int i = 0; i < MAXE; i++) {
+              if (i >= n) { lv_obj_add_flag(segs[i], LV_OBJ_FLAG_HIDDEN); continue; }
+              float a0 = 280.0f + i * span + ${ring_gap} / 2.0f;
+              float a1 = a0 + span - ${ring_gap};
+              lv_arc_set_bg_angles(segs[i], ((int) roundf(a0)) % 360, ((int) roundf(a1)) % 360);
+              bool focus = (i == it);
+              int al = alert_of(g * MAXE + i);
+              lv_color_t c = C_IDLE;
+              if (al == 1) c = focus ? C_WARN : lv_color_mix(C_WARN, BLACK, 150);
+              else if (al == 2) c = focus ? C_ERR : lv_color_mix(C_ERR, BLACK, 150);
+              else if (focus) c = edit ? C_ACC_HI : (lvl == 0 ? lv_color_mix(C_ACC, BLACK, 90) : C_ACC);
+              lv_obj_set_style_arc_color(segs[i], c, LV_PART_MAIN);
+              lv_obj_set_style_arc_width(segs[i], (focus && lvl > 0) ? ${ring_w_focus} : ${ring_w}, LV_PART_MAIN);
+              lv_obj_remove_flag(segs[i], LV_OBJ_FLAG_HIDDEN);
+            }
+            lv_obj_set_style_arc_color(id(seg_back), back ? C_T2 : C_IDLE, LV_PART_MAIN);
+            lv_obj_set_style_arc_width(id(seg_back), back ? ${ring_w_focus} : ${ring_w}, LV_PART_MAIN);
+            lv_obj_remove_flag(id(seg_back), LV_OBJ_FLAG_HIDDEN);
           }
-          lv_obj_set_style_arc_color(id(seg_back), back ? C_T2 : C_IDLE, LV_PART_MAIN);
-          lv_obj_set_style_arc_width(id(seg_back), back ? ${ring_w_focus} : ${ring_w}, LV_PART_MAIN);
-          lv_obj_remove_flag(id(seg_back), LV_OBJ_FLAG_HIDDEN);
+          // ===== Układ zoom: jeden pierścień, segment aktywnej grupy rośnie i dzieli się na encje =====
+          if (ZOOM) {
+            const int G = ${total_groups};
+            const float gap = ${ring_gap};
+            const float span = 360.0f / G;
+            const float slot_len = span - gap;
+            auto slot_a0 = [&](int i) -> float { return 270.0f + i * span + gap / 2.0f; };
+            lv_obj_t *pool[23] = { id(gseg_0), id(gseg_1), id(gseg_2), id(gseg_3), id(gseg_4), id(gseg_5), id(gseg_6), id(gseg_7),
+                                   id(gseg_8), id(gseg_9), id(gseg_10), id(gseg_11), id(gseg_12), id(gseg_13), id(gseg_14), id(gseg_15),
+                                   id(seg_0), id(seg_1), id(seg_2), id(seg_3), id(seg_4), id(seg_5), id(seg_back) };
+            for (int i = 0; i < 23; i++) id(zoom_pool)[i] = pool[i];
+            const bool zoomed = (lvl >= 1);
+
+            // --- Geometria docelowa: poziom 0 (równe segmenty grup) albo poziom 1/2 (duży łuk + kropki) ---
+            float ta0[23], tl[23]; int tv[23];
+            for (int i = 0; i < 16; i++) { ta0[i] = slot_a0(i); tl[i] = slot_len; tv[i] = (i < G) ? 1 : 0; }
+            for (int j = 0; j < 6; j++) { ta0[16 + j] = slot_a0(g) + j * slot_len / n; tl[16 + j] = (j < n) ? slot_len / n : 0.0f; tv[16 + j] = 0; }
+            ta0[22] = 264.0f; tl[22] = 12.0f; tv[22] = 0;
+            if (zoomed) {
+              int D = G - 1;
+              float dlen = 0, dgap = 0, W = 12.0f;                      // przy jednej grupie: marker powrotu 12°
+              if (D > 0) {
+                dlen = fminf((float) ${zoom_dot_max}, 54.0f / (1.5f * D));   // kropki maleją przy wielu grupach, ale nie znikają
+                if (dlen < 1.5f) dlen = 1.5f;
+                dgap = dlen * 0.5f;
+                W = D * dlen + (D - 1) * dgap;
+              }
+              const float pad = 6.0f;
+              float Wg = W + 2 * pad;                                    // luka = ostatni element grupy (powrót do grup)
+              float c = 270.0f + (g + 0.5f) * span;
+              float gc = ${zoom_anchor} ? (slot_a0(g) - gap / 2.0f - Wg / 2.0f) : (c + 180.0f);   // środek luki
+              float Es = gc + Wg / 2.0f, Er = 360.0f - Wg, espan = Er / n;
+              for (int j = 0; j < n && j < 6; j++) { ta0[16 + j] = Es + j * espan + gap / 2.0f; tl[16 + j] = espan - gap; tv[16 + j] = 1; }
+              tv[g] = 0;
+              for (int k = 1; k <= D; k++) {                             // kolejność cykliczna: g+1, g+2, ... po dużym łuku
+                int gi = (g + k) % G;
+                ta0[gi] = gc - Wg / 2.0f + pad + (k - 1) * (dlen + dgap); tl[gi] = dlen; tv[gi] = 1;
+              }
+              if (D == 0) { ta0[22] = gc - 6.0f; tl[22] = 12.0f; tv[22] = 1; }
+            }
+
+            // --- Czy geometria się zmieniła względem ostatniego celu? ---
+            bool changed = !id(zoom_inited);
+            for (int i = 0; i < 23 && !changed; i++) {
+              float d = fmodf(fabsf(ta0[i] - id(zoom_to_a0)[i]), 360.0f);
+              if (d > 180.0f) d = 360.0f - d;
+              if (d > 0.2f || fabsf(tl[i] - id(zoom_to_len)[i]) > 0.2f) changed = true;
+            }
+            auto put = [&](int i, float a0, float l) {
+              int s0 = ((int) roundf(fmodf(a0, 360.0f)) + 360) % 360;
+              int e0 = ((int) roundf(fmodf(a0 + l, 360.0f)) + 360) % 360;
+              lv_arc_set_bg_angles(pool[i], s0, e0);
+            };
+            auto show = [&](int i, int v) { if (v) lv_obj_remove_flag(pool[i], LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(pool[i], LV_OBJ_FLAG_HIDDEN); };
+            if (changed) {
+              if (!id(zoom_inited) || ${zoom_anim_ms} <= 0) {
+                lv_anim_delete((void *) &id(zoom_busy), nullptr);
+                for (int i = 0; i < 23; i++) {
+                  id(zoom_drawn_a0)[i] = id(zoom_to_a0)[i] = ta0[i]; id(zoom_drawn_len)[i] = id(zoom_to_len)[i] = tl[i];
+                  put(i, ta0[i], tl[i]); show(i, tv[i]); id(zoom_vis)[i] = id(zoom_to_vis)[i] = tv[i];
+                }
+                id(zoom_inited) = true; id(zoom_busy) = false;
+              } else {
+                for (int i = 0; i < 23; i++) {
+                  float d = ta0[i] - id(zoom_drawn_a0)[i];
+                  ta0[i] -= 360.0f * roundf(d / 360.0f);                 // najkrótsza droga kątowa
+                  id(zoom_from_a0)[i] = id(zoom_drawn_a0)[i]; id(zoom_from_len)[i] = id(zoom_drawn_len)[i];
+                  id(zoom_to_a0)[i] = ta0[i]; id(zoom_to_len)[i] = tl[i]; id(zoom_to_vis)[i] = tv[i];
+                  int vd = zoomed ? tv[i] : id(zoom_vis)[i];            // wejście: stan docelowy od razu, wyjście: stary do końca
+                  show(i, vd); id(zoom_vis)[i] = vd;
+                }
+                lv_anim_t an;
+                lv_anim_init(&an);
+                lv_anim_set_var(&an, (void *) &id(zoom_busy));
+                lv_anim_set_values(&an, 0, 1000);
+                lv_anim_set_duration(&an, ${zoom_anim_ms});
+                lv_anim_set_path_cb(&an, lv_anim_path_ease_out);
+                lv_anim_set_exec_cb(&an, [](void *, int32_t v) {
+                  float t = v / 1000.0f;
+                  for (int i = 0; i < 23; i++) {
+                    lv_obj_t *o = id(zoom_pool)[i];
+                    if (o == nullptr) continue;
+                    float a0 = id(zoom_from_a0)[i] + (id(zoom_to_a0)[i] - id(zoom_from_a0)[i]) * t;
+                    float l = id(zoom_from_len)[i] + (id(zoom_to_len)[i] - id(zoom_from_len)[i]) * t;
+                    id(zoom_drawn_a0)[i] = a0; id(zoom_drawn_len)[i] = l;
+                    int s0 = ((int) roundf(fmodf(a0, 360.0f)) + 360) % 360;
+                    int e0 = ((int) roundf(fmodf(a0 + l, 360.0f)) + 360) % 360;
+                    lv_arc_set_bg_angles(o, s0, e0);
+                  }
+                });
+                lv_anim_set_completed_cb(&an, [](lv_anim_t *) {
+                  id(zoom_busy) = false;
+                  for (int i = 0; i < 23; i++) {
+                    lv_obj_t *o = id(zoom_pool)[i];
+                    if (o == nullptr) continue;
+                    id(zoom_drawn_a0)[i] = id(zoom_to_a0)[i]; id(zoom_drawn_len)[i] = id(zoom_to_len)[i];
+                    id(zoom_vis)[i] = id(zoom_to_vis)[i];
+                    if (id(zoom_to_vis)[i]) lv_obj_remove_flag(o, LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
+                  }
+                });
+                lv_anim_start(&an);
+                id(zoom_busy) = true;
+              }
+            } else if (!id(zoom_busy)) {
+              for (int i = 0; i < 23; i++) { show(i, tv[i]); id(zoom_vis)[i] = tv[i]; }
+            }
+
+            // --- Kolory i grubości (bez animacji) ---
+            const lv_color_t C_DOT = lv_color_mix(C_T3, BLACK, 140);
+            if (!zoomed) {
+              for (int i = 0; i < G; i++) {
+                int al = group_alert(i);
+                bool gf = (i == g);
+                lv_color_t c = C_IDLE;
+                if (al == 1) c = gf ? C_WARN : lv_color_mix(C_WARN, BLACK, 150);
+                else if (al == 2) c = gf ? C_ERR : lv_color_mix(C_ERR, BLACK, 150);
+                else if (gf) c = C_ACC;
+                lv_obj_set_style_arc_color(pool[i], c, LV_PART_MAIN);
+                lv_obj_set_style_arc_width(pool[i], gf ? ${grp_w_focus} : ${grp_w}, LV_PART_MAIN);
+              }
+            } else {
+              for (int i = 0; i < G; i++) {
+                if (i == g) continue;
+                int al = group_alert(i);
+                lv_color_t c = (al == 1) ? C_WARN : ((al == 2) ? C_ERR : (back ? C_T2 : C_DOT));
+                lv_obj_set_style_arc_color(pool[i], c, LV_PART_MAIN);
+                lv_obj_set_style_arc_width(pool[i], back ? ${ring_w_focus} - 2 : ${ring_w}, LV_PART_MAIN);
+              }
+              for (int j = 0; j < n && j < 6; j++) {
+                bool focus = (j == it);
+                int al = alert_of(g * MAXE + j);
+                lv_color_t c = C_IDLE;
+                if (al == 1) c = focus ? C_WARN : lv_color_mix(C_WARN, BLACK, 150);
+                else if (al == 2) c = focus ? C_ERR : lv_color_mix(C_ERR, BLACK, 150);
+                else if (focus) c = edit ? C_ACC_HI : C_ACC;
+                lv_obj_set_style_arc_color(pool[16 + j], c, LV_PART_MAIN);
+                lv_obj_set_style_arc_width(pool[16 + j], focus ? ${ring_w_focus} : ${ring_w}, LV_PART_MAIN);
+              }
+              lv_obj_set_style_arc_color(pool[22], back ? C_T2 : C_IDLE, LV_PART_MAIN);
+              lv_obj_set_style_arc_width(pool[22], back ? ${ring_w_focus} : ${ring_w}, LV_PART_MAIN);
+            }
+          }
