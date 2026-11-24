@@ -78,6 +78,19 @@ inline bool intersect(lv_area_t *res, const lv_area_t *a, const lv_area_t *b) {
   return res->x1 <= res->x2 && res->y1 <= res->y2;
 }
 
+// Kubełki zmienione między starym a nowym położeniem łuku. Przy nakładających się przedziałach
+// wystarczą oba końce (różnica symetryczna), czyli przy płynnym ruchu tylko "czubki" łuku.
+inline Mask delta_mask(const Seg &o, float a0, float len) {
+  if (!o.vis) return 0;
+  float oe = o.a0 + o.len, ne = a0 + len;
+  if (fmaxf(o.a0, a0) >= fminf(oe, ne)) return mask_for(o.a0, o.len) | mask_for(a0, len);   // rozłączne
+  Mask m = 0;
+  float sl = fabsf(a0 - o.a0), el = fabsf(ne - oe);
+  if (sl > 0.01f) m |= mask_for(fminf(o.a0, a0), sl);
+  if (el > 0.01f) m |= mask_for(fminf(oe, ne), el);
+  return m;
+}
+
 inline void geometry(int *cx, int *cy, int *r) {
   lv_area_t oc;
   lv_obj_get_coords(S.obj, &oc);
@@ -198,12 +211,14 @@ inline void anim_exec(void *, int32_t v) {
     uint32_t col = mix(f.color, g.color, t);
     int w = (int) lroundf(f.width + (g.width - f.width) * t);
     if (fabsf(a0 - c.a0) < 0.01f && fabsf(l - c.len) < 0.01f && col == c.color && w == c.width) continue;
-    m |= mask_seg(c);
+    bool same_look = (col == c.color && w == c.width);
+    if (same_look) m |= delta_mask(c, a0, l);       // tylko zmienione końce łuku
+    else m |= mask_seg(c);                           // zmiana koloru/grubości: stary cały łuk
     c.a0 = a0;
     c.len = l;
     c.color = col;
     c.width = w;
-    m |= mask_seg(c);
+    if (!same_look) m |= mask_seg(c);                // ... i nowy cały łuk
   }
   invalidate(m);
 }
@@ -214,13 +229,15 @@ inline void anim_done(lv_anim_t *) {
   for (int i = 0; i < N; i++) {
     Seg &c = S.cur[i];
     const Seg &g = S.to[i];
-    m |= mask_seg(c);
+    bool same_look = (c.vis == g.vis && c.color == g.color && c.width == g.width);
+    if (same_look) m |= delta_mask(c, g.a0, g.len);
+    else m |= mask_seg(c);
     c.a0 = g.a0;
     c.len = g.len;
     c.vis = g.vis;
     c.color = g.color;
     c.width = g.width;
-    m |= mask_seg(c);
+    if (!same_look) m |= mask_seg(c);
   }
   invalidate(m);
   if (S.perf) {

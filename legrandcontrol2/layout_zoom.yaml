@@ -17,6 +17,6 @@ substitutions:
   zoom_anchor:   "0"       # 0 = symetrycznie wokół dawnego środka segmentu (luka naprzeciw), 1 = luka tuż przed dawnym początkiem
   zoom_dot_max:  "4"       # maks. rozmiar kropki grupy w stopniach (przy wielu grupach maleje do 1.5)
   zoom_perf:     "1"       # 1 = loguj fps/czas renderowania po każdej animacji (poziom DEBUG, tag "zoom")
-  zoom_selftest: "1"       # 1 = po 20 s od startu uruchom automatyczny test wydajności (warianty ukrywania widżetów), wyniki w logu
-  ring_nb:       "12"      # liczba kubełków rysowania pierścienia zoom (3-48)
+  zoom_selftest: "0"       # 1 = po 20 s od startu uruchom automatyczny test wydajności (warianty ukrywania widżetów), wyniki w logu
+  ring_nb:       "6"       # liczba kubełków rysowania pierścienia zoom (3-48)
   ring_inv_grp:  "1"       # kubełków na jeden prostokąt unieważniania (nb musi się dzielić; prostokątów < 32)
