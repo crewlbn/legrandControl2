@@ -13,7 +13,7 @@ substitutions:
   arc_d:         "316"     # R_in = 178 - 20 = 158
   arc_w:         "10"
   arc_w_edit:    "16"
-  zoom_anim_ms:  "180"     # czas animacji; 0 = bez animacji
+  zoom_anim_ms:  "240"     # czas animacji; 0 = bez animacji
   zoom_anchor:   "0"       # 0 = symetrycznie wokół dawnego środka segmentu (luka naprzeciw), 1 = luka tuż przed dawnym początkiem
   zoom_dot_max:  "4"       # maks. rozmiar kropki grupy w stopniach (przy wielu grupach maleje do 1.5)
   zoom_perf:     "1"       # 1 = loguj fps/czas renderowania po każdej animacji (poziom DEBUG, tag "zoom")

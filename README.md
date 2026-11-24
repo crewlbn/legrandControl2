@@ -111,11 +111,11 @@ Encje oznaczone `# TODO: verify HA entity_id` są wymyślone (patrz `ENRICHED_EN
 
 | Parametr | Domyślnie | Znaczenie |
 |---|---|---|
-| `zoom_anim_ms` | `180` | czas animacji pierścienia (0 = bez animacji) |
+| `zoom_anim_ms` | `240` | czas animacji pierścienia (0 = bez animacji) |
 | `zoom_anchor` | `0` | 0 = grupa rośnie symetrycznie, 1 = luka tuż przed dawnym początkiem |
 | `zoom_dot_max` | `4` | maks. rozmiar kropki grupy (stopnie) |
 | `ring_nb`, `ring_inv_grp` | `6`, `1` | podział pierścienia przy rysowaniu (najszybszy w pomiarach na ESP32-S3) |
-| `enc_counts_per_step` | `1` | impulsy enkodera na jeden krok (ustaw `2`, jeśli jeden klik przeskakuje o dwie pozycje) |
+| `enc_counts_per_step` | `1` | impulsy enkodera na jeden krok. Enkoder ma `resolution: 1` w `hardware.yaml` (1 impuls na ząbek); zmień tylko, jeśli log `[enc]` pokazuje więcej niż 1 impuls na ząbek |
 | `zoom_perf` | `1` | log `[zoom]` z fps i czasem renderowania po każdej animacji |
 | `zoom_selftest` | `0` | `1` = 20 s po starcie automatyczny test wydajności (wyniki w logu `[selftest]`) |
 
@@ -160,6 +160,6 @@ Jeden ekran. Na krawędzi jeden pierścień nawigacji, w środku łuk wartości 
 * **Odwrotny kierunek obrotu enkodera:** Zamień miejscami numery pinów `pin_a` i `pin_b` w pliku `legrandcontrol2/hardware.yaml`.
 * **Odwrócone lub przekłamane kolory ekranu:** Zmień wartości `invert_colors` (`true` / `false`) lub `color_order` (`bgr` / `rgb`) w odpowiednim pliku `legrandcontrol2/display/*.yaml`.
 * **Brak polskich znaków lub ikon (prostokąty):** znak musi być na liście `glyphs` w `legrandcontrol2/ui_base.yaml` (ikony MDI: kod `\U000Fxxxx`).
-* **Enkoder przeskakuje o dwie pozycje na jeden klik:** ustaw `enc_counts_per_step: "2"`. Log `[enc]` pokazuje liczbę impulsów na zdarzenie.
+* **Enkoder przeskakuje o kilka pozycji na jeden ząbek:** log `[enc]` pokazuje impulsy na zdarzenie. Suma na jeden ząbek powinna wynosić 1; jeśli nie, zmień `resolution` w `hardware.yaml` (1, 2 lub 4) albo `enc_counts_per_step`.
 * **OK nie wchodzi w encję:** sprawdź log `[enter]`. Typowe powody: brak połączenia z HA, encja nie istnieje w HA (brak wartości) albo encja jest tylko do odczytu.
 * **Animacja szarpie:** log `[zoom]` podaje czas renderowania klatki. Duże znaczenie ma `data_rate` ekranu (80 MHz dla BOE) i `ring_nb`.

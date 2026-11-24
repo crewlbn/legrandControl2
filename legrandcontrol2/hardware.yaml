@@ -11,7 +11,7 @@ sensor:
     pin_b:
       number: GPIO11
       mode: { input: true, pullup: true }
-    resolution: 4
+    resolution: 1          # 1 impuls na ząbek (ten enkoder daje pełny cykl kwadraturowy na ząbek; przy 4 było 4 impulsy)
     on_value:
       - lambda: |-
           int diff = (int) x - id(last_enc_val);
