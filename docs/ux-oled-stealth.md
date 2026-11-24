@@ -19,7 +19,7 @@
 - Sprzęt ma jeden enkoder. Dlatego zostają trzy poziomy: 0 = oś grup, 1 = oś encji, 2 = edycja. W symulatorze klawisze LEFT/RIGHT i UP/DOWN działają bezpośrednio. UP/DOWN przełącza na poziom 1, a ENTER na poziomie 0 tylko przechodzi do poziomu 1.
 - Alert encji jest oznaczony kolorem segmentu i pigułką, bez dodatkowych kropek.
 
-## Aktualizacja: układy pierścieni, role kolorów, powrót do grup
+## Aktualizacja: układy pierścieni (`dual`, `single` = WIP/POC), role kolorów, powrót do grup
 - **Trzy układy** (`single`, `dual`, `zoom`) wybierane substytucją `layout` (w `sdl_sim.yaml` i `legrandcontrol2.yaml`, albo `esphome -s layout single ...`):
   - `dual`: pierścień zewnętrzny R=178 = grupy (do 16), wewnętrzny R=167 = encje, łuk wartości R=148 (8 px, edycja 14 px). Strefa treści R~134.
   - `single`: jeden pierścień encji (R=178), pager kresek i chip z nazwą grupy na górze (do 8 grup). Strefa treści R~142.
@@ -38,3 +38,9 @@
 - **Alerty:** kropki grup mają kolor alertu (amber/crimson), więc alert w innej grupie jest widoczny na poziomie encji.
 - **Kolory ról:** domyślnie jeden akcent. Paleta wielokolorowa jest w komentarzach `theme.yaml`.
 - Animacja kątów jest w pełnych stopniach (LVGL 9), ok. 3 px na stopień przy R=178.
+
+## Wydajność układu zoom (ESP32-S3, pomiary użytkownika)
+- `lv_arc` w LVGL 9 maskuje każdy łuk po całym przecięciu obszaru przerysowania z kwadratem pierścienia, niezależnie od długości łuku. Przy ~23 łukach wejście/wyjście z grupy kosztowało 90-124 ms na klatkę.
+- `ring.h` rysuje pierścień jedną funkcją w kubełkach kątowych z przycinaniem i unieważnia tylko kubełki, przez które przesunęły się końce łuków. Najlepszy podział: 6 kubełków (render 50-66 ms na klatkę przy pełnym ekranie, ~40 ms sam pierścień). Więcej kubełków lub prostokątów = więcej narzutu, mniej = za duże prostokąty.
+- Łuki pojawiające się i znikające przenikają (krycie 0-255) zamiast zmieniać kolor. Zmiana fokusu encji/grupy ma krótkie przejście koloru i grubości (2/3 czasu animacji).
+- Układy `dual` i `single` są WIP/POC i nie mają tej optymalizacji.

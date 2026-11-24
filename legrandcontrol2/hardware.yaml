@@ -12,8 +12,6 @@ sensor:
       number: GPIO11
       mode: { input: true, pullup: true }
     resolution: 4
-    filters:
-      - throttle: 100ms
     on_value:
       - lambda: |-
           int diff = (int) x - id(last_enc_val);

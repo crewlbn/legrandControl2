@@ -11,7 +11,7 @@ Projekt integruje się natywnie z **Home Assistant** (przez API ESPHome) i wykor
 > ⚠️ **Ważne:** Piny **GPIO35, GPIO36, GPIO37** są zarezerwowane przez pamięć Octal PSRAM płytki N16R8, a **GPIO19, GPIO20** to linie natywnego USB (`USB_D-` / `USB_D+`). Nie należy ich używać do enkodera ani wyświetlacza.
 
 ### Wariant A: Wyświetlacz 2.1" GC9B72 (magistrala 4-SPI)
-*Aktywowany przez `display_driver: "display_gc9b72"` w pliku `legrandcontrol2.yaml`.*
+*Aktywowany przez `display: !include legrandcontrol2/display/gc9b72.yaml` w pliku `legrandcontrol2.yaml`.*
 
 | Pin wyświetlacza | Pin ESP32-S3 | Funkcja |
 | :--- | :--- | :--- |
@@ -26,7 +26,7 @@ Projekt integruje się natywnie z **Home Assistant** (przez API ESPHome) i wykor
 | **TE** | *(niepodłączony)* | Tearing Effect (nieużywany przez LVGL) |
 
 ### Wariant B: Wyświetlacz 1.8" BOE ST77916 `TI1LG1` (magistrala Quad SPI / QSPI)
-*Aktywowany przez `display_driver: "boe180"` (lub `"display_st77916"`) w pliku `legrandcontrol2.yaml`.*
+*Aktywowany przez `display: !include legrandcontrol2/display/boe180.yaml` w pliku `legrandcontrol2.yaml` (domyślnie).*
 
 | Pin wyświetlacza | Pin ESP32-S3 | Funkcja |
 | :--- | :--- | :--- |
@@ -57,47 +57,69 @@ Projekt integruje się natywnie z **Home Assistant** (przez API ESPHome) i wykor
 ---
 
 ## 2. Struktura plików projektu
-
 ```text
 LegrandControl2/
-├── fonts/
-│   └── Montserrat-Medium.ttf       # Czcionka z zestawem polskich znaków (UTF-8)
+├── fonts/                          # Nunito (tekst, cyfry tabelaryczne), Material Design Icons (ikony)
 ├── legrandcontrol2/
 │   ├── display/
-│   │   ├── display_gc9b72.yaml     # Konfiguracja ekranu 2.1" GC9B72 (SPI)
-│   │   └── boe180.yaml             # Konfiguracja ekranu 1.8" BOE ST77916 (QSPI)
-│   ├── hardware.yaml               # Obsługa enkodera, przycisku i maszyny stanów nawigacji
-│   └── ui_base.yaml                # Bazowe ustawienia LVGL (bufor w PSRAM) i czcionki
-├── templates/
-│   ├── group_card.yaml             # Szablon ekranu grupy (Poziom 0)
-│   ├── status_tile.yaml            # Szablon czujnika tylko do odczytu (Poziom 1)
-│   ├── action_toggle.yaml          # Szablon przełącznika ON/OFF typu bool (Poziom 1)
-│   └── (toggle, dimmer, shutter, garage, climate, sensor, link_status, group_card)
-├── legrandcontrol2.yaml            # Główny plik: wybór ekranu oraz lista grup i encji
+│   │   ├── boe180.yaml             # Ekran 1.8" BOE ST77916 (QSPI)
+│   │   ├── gc9b72.yaml             # Ekran 2.1" GC9B72 (SPI)
+│   │   └── sdl_sim.yaml            # Okno symulatora SDL (macOS)
+│   ├── hardware.yaml               # Enkoder, przycisk, status Wi-Fi/API (ESP32)
+│   ├── hardware_sdl.yaml           # Klawiatura symulatora
+│   ├── nav.yaml                    # Stan encji, nawigacja, render ekranu, test wydajności
+│   ├── ring.h                      # Pierścień układu zoom (własne rysowanie + animacja)
+│   ├── theme.yaml                  # Kolory (OLED Stealth) i kolory ról grup
+│   ├── layout_zoom.yaml            # Geometria i parametry układu zoom (domyślny)
+│   ├── layout_dual.yaml            # WIP/POC: dwa pierścienie
+│   ├── layout_single.yaml          # WIP/POC: jeden pierścień + pager
+│   ├── ui_base.yaml                # Czcionki
+│   └── ui_xmb.yaml                 # Widżety LVGL (jedna strona)
+├── templates/                      # Szablony encji (patrz rozdział 3)
+├── docs/ux-oled-stealth.md         # Uzasadnienie UX i geometria
+├── ENRICHED_ENTITIES.md            # Audyt encji HA (w tym wymyślone do weryfikacji)
+├── legrandcontrol2.yaml            # Główny plik: ekran, układ, grupy i encje
+├── sdl_sim.yaml                    # Symulator macOS z mockami encji
 ├── secrets.yaml                    # Dane dostępowe do sieci Wi-Fi
 └── README.md                       # Ten plik
 ```
-
 ---
-
 ## 3. Konfiguracja i dodawanie własnych encji
-
-Całą konfigurację wykonujesz wyłącznie w pliku **`legrandcontrol2.yaml`**:
-
-1. **Wybór ekranu i liczby grup (`substitutions:`):**
+Całą konfigurację wykonujesz w pliku **`legrandcontrol2.yaml`** (symulator: `sdl_sim.yaml`, te same zasady).
+1. **`substitutions:`**
    ```yaml
    substitutions:
-     total_groups: "3"
-     display_driver: "boe180" # lub "display_gc9b72"
+     total_groups: "4"   # liczba grup (max 16)
+     layout: zoom        # zoom (domyślny) | dual, single (WIP/POC)
    ```
-2. **Definicja grup i encji (`packages:`):**
-   Każda grupa zaczyna się od karty `group_card.yaml` (z numerem `grp` od `0` wzwyż i liczbą elementów `count`), a pod nią wypisujesz kolejne encje (`idx` od `0` wzwyż):
-    * `templates/status_tile.yaml` – odczyt sensora (np. temperatura, wilgotność). Wymaga `unit`.
-    * `templates/action_toggle.yaml` – przełącznik dwustanowy (`light`, `switch`, `input_boolean`).
-    * `templates/arc_slider.yaml` – sterowanie płynne 0–100%. Wymaga `mode: "cover"` (`attr: "current_position"`) lub `mode: "light"` (`attr: "brightness"`).
+2. **Grupy:** każda grupa to `templates/group_card.yaml` z `grp` (od `0`), `name`, `count` (liczba encji, max 6) i `role` (`light`, `cover`, `heat`, `cool`, `energy`, `system`; kolory ról w `theme.yaml`, domyślnie jeden akcent).
+3. **Encje** (`grp`, `idx` od `0`, `title` w każdej):
+
+| Szablon | Encja HA | Dodatkowe zmienne | OK na poziomie encji |
+|---|---|---|---|
+| `toggle.yaml` | `light.*`, `switch.*` | `entity`, `icon` | przełącz |
+| `dimmer.yaml` | `light.*` (brightness) | `entity` | edycja 0-100% |
+| `shutter.yaml` | `cover.*` (position) | `entity` | edycja 0-100% |
+| `garage.yaml` | `cover.*` + `binary_sensor` przeszkody | `entity`, `obstruction` | otwórz / zamknij / zatrzymaj |
+| `climate.yaml` | `climate.*` + `binary_sensor` okna | `entity`, `window` | edycja temp. docelowej (krok 0,5°) |
+| `sensor.yaml` | `sensor.*` | `entity`, `unit`, `dec`, `icon`, `warn_lo`, `err_lo` | brak (tylko odczyt) |
+| `link_status.yaml` | lokalne API / Wi-Fi | `link: api` lub `wifi` | brak (tylko odczyt) |
+
+Encje oznaczone `# TODO: verify HA entity_id` są wymyślone (patrz `ENRICHED_ENTITIES.md`). Dopóki nie istnieją w HA, pokazują `--`, a OK jest na nich ignorowane (w logu: `[enter]`).
+
+4. **Parametry układu zoom** (`legrandcontrol2/layout_zoom.yaml`):
+
+| Parametr | Domyślnie | Znaczenie |
+|---|---|---|
+| `zoom_anim_ms` | `180` | czas animacji pierścienia (0 = bez animacji) |
+| `zoom_anchor` | `0` | 0 = grupa rośnie symetrycznie, 1 = luka tuż przed dawnym początkiem |
+| `zoom_dot_max` | `4` | maks. rozmiar kropki grupy (stopnie) |
+| `ring_nb`, `ring_inv_grp` | `6`, `1` | podział pierścienia przy rysowaniu (najszybszy w pomiarach na ESP32-S3) |
+| `enc_counts_per_step` | `1` | impulsy enkodera na jeden krok (ustaw `2`, jeśli jeden klik przeskakuje o dwie pozycje) |
+| `zoom_perf` | `1` | log `[zoom]` z fps i czasem renderowania po każdej animacji |
+| `zoom_selftest` | `0` | `1` = 20 s po starcie automatyczny test wydajności (wyniki w logu `[selftest]`) |
 
 ---
-
 ## 4. Kompilacja i wgrywanie
 
 ### Krok 1: Dane sieciowe (`secrets.yaml`)
@@ -119,19 +141,25 @@ Po pierwszym starcie dodaj urządzenie **legrandControl2** w Home Assistant (*Us
 
 ---
 
-## 5. Obsługa interfejsu (XMB, styl OLED Stealth)
-Jeden ekran: pierścień encji (jeden segment = jedna encja w grupie) oraz, w układzie `dual`, zewnętrzny pierścień grup. U góry pierścienia encji jest mały segment "powrót do grup" (obrót w lewo z pierwszej encji, OK wraca do wyboru grup). Układ i kolory ról: `layout` w pliku głównym, `role` w `group_card.yaml`. Dalej: łuk wartości, łuk wartości (ściemniacz, roleta, termostat) i środek z ikoną, wartością, nazwą oraz opcjonalną pigułką statusu (`GRZEJE`, `OKNO`, `PRZESZKODA`, `OFFLINE`...).
-* **Poziom 0 (oś grup):** obrót = zmiana grupy, krótkie kliknięcie = wejście do encji.
-* **Poziom 1 (oś encji):** obrót = zmiana encji, krótkie kliknięcie = przełączenie (światło, gniazdko), start/stop bramy albo wejście w edycję (ściemniacz, roleta, termostat). Długie przytrzymanie = powrót do grup.
-* **Poziom 2 (edycja):** obrót zmienia wartość (ściemniacz i roleta 1%, termostat 0,5°), wysyłka do HA po 250 ms. Kliknięcie lub długie przytrzymanie zatwierdza.
-* Obrót i nawigacja nigdy nie wysyłają komend do HA. Komenda idzie tylko po kliknięciu na poziomie 1 albo po edycji.
-* Offline HA: wartości `--`, segmenty amber, pigułka `OFFLINE`.
+## 5. Obsługa interfejsu (XMB, styl OLED Stealth, układ zoom)
+Jeden ekran. Na krawędzi jeden pierścień nawigacji, w środku łuk wartości (ściemniacz, roleta, termostat) oraz ikona, wartość, nazwa i opcjonalna pigułka statusu (`GRZEJE`, `OKNO`, `PRZESZKODA`, `OFFLINE`, `EDYCJA`...).
+* **Poziom 0 (grupy):** pierścień dzieli się na równe segmenty grup, jasny = bieżąca grupa. Obrót zmienia grupę, kliknięcie wchodzi do grupy.
+* **Wejście do grupy:** segment grupy płynnie rośnie na prawie cały obwód i dzieli się na encje, pozostałe grupy zmniejszają się do kropek w luce. Kropki mają kolor alertu swojej grupy (amber / crimson).
+* **Poziom 1 (encje):** obrót zmienia encję. Luka z kropkami to ostatnia pozycja cyklu: "powrót do grup" (środek pokazuje `GRUPY`, kliknięcie wraca). Kliknięcie na encji: przełączenie (światło, gniazdko), otwórz/zamknij/zatrzymaj (brama) albo edycja (ściemniacz, roleta, termostat). Długie przytrzymanie = powrót do grup.
+* **Poziom 2 (edycja):** grubszy, jaśniejszy łuk wartości i pigułka `EDYCJA`. Obrót zmienia wartość (1% lub 0,5°), wysyłka do HA 250 ms po zatrzymaniu pokrętła. Kliknięcie lub długie przytrzymanie zatwierdza.
+* Obrót i nawigacja nigdy nie wysyłają komend do HA.
+* Offline HA: wartości `--`, segmenty i kropki amber, pigułka `OFFLINE`, OK ignorowane.
 
-**Symulator** (`esphome run sdl_sim.yaml`): `LEFT/RIGHT` grupa, `UP/DOWN` encja (w edycji: wartość), `ENTER` OK, `ESC` BACK, `D` odłącz HA, `N` wartość NAN, `A` scenariusz alarmów. Opis encji: `ENRICHED_ENTITIES.md`, raport UX: `docs/ux-oled-stealth.md`.
+**Układy `dual` i `single` (WIP/POC):** zostają do porównań, nie są rozwijane ani testowane na sprzęcie. `dual` = osobny zewnętrzny pierścień grup, `single` = jeden pierścień encji i pager grup (max 8 grup). Oba używają widżetów `lv_arc`, więc nie mają optymalizacji z `ring.h`.
+
+**Symulator** (`esphome run sdl_sim.yaml`): `LEFT/RIGHT` grupa, `UP/DOWN` encja (w edycji: wartość), `ENTER` OK, `ESC` BACK, `D` odłącz HA, `N` wartość NAN, `A` scenariusz alarmów. Wydajność w symulatorze nie odpowiada ESP32.
 
 ---
 ## 6. Rozwiązywanie problemów
 
 * **Odwrotny kierunek obrotu enkodera:** Zamień miejscami numery pinów `pin_a` i `pin_b` w pliku `legrandcontrol2/hardware.yaml`.
 * **Odwrócone lub przekłamane kolory ekranu:** Zmień wartości `invert_colors` (`true` / `false`) lub `color_order` (`bgr` / `rgb`) w odpowiednim pliku `legrandcontrol2/display/*.yaml`.
-* **Brak polskich znaków (prostokąty):** Upewnij się, że plik `fonts/Montserrat-Medium.ttf` istnieje i zawiera pełny zestaw znaków UTF-8.
+* **Brak polskich znaków lub ikon (prostokąty):** znak musi być na liście `glyphs` w `legrandcontrol2/ui_base.yaml` (ikony MDI: kod `\U000Fxxxx`).
+* **Enkoder przeskakuje o dwie pozycje na jeden klik:** ustaw `enc_counts_per_step: "2"`. Log `[enc]` pokazuje liczbę impulsów na zdarzenie.
+* **OK nie wchodzi w encję:** sprawdź log `[enter]`. Typowe powody: brak połączenia z HA, encja nie istnieje w HA (brak wartości) albo encja jest tylko do odczytu.
+* **Animacja szarpie:** log `[zoom]` podaje czas renderowania klatki. Duże znaczenie ma `data_rate` ekranu (80 MHz dla BOE) i `ring_nb`.

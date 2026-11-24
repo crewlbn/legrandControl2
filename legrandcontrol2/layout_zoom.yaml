@@ -13,10 +13,11 @@ substitutions:
   arc_d:         "316"     # R_in = 178 - 20 = 158
   arc_w:         "10"
   arc_w_edit:    "16"
-  zoom_anim_ms:  "240"     # czas animacji; 0 = bez animacji
+  zoom_anim_ms:  "180"     # czas animacji; 0 = bez animacji
   zoom_anchor:   "0"       # 0 = symetrycznie wokół dawnego środka segmentu (luka naprzeciw), 1 = luka tuż przed dawnym początkiem
   zoom_dot_max:  "4"       # maks. rozmiar kropki grupy w stopniach (przy wielu grupach maleje do 1.5)
   zoom_perf:     "1"       # 1 = loguj fps/czas renderowania po każdej animacji (poziom DEBUG, tag "zoom")
   zoom_selftest: "0"       # 1 = po 20 s od startu uruchom automatyczny test wydajności (warianty ukrywania widżetów), wyniki w logu
   ring_nb:       "6"       # liczba kubełków rysowania pierścienia zoom (3-48)
   ring_inv_grp:  "1"       # kubełków na jeden prostokąt unieważniania (nb musi się dzielić; prostokątów < 32)
+  enc_counts_per_step: "1"  # impulsów enkodera na jeden krok nawigacji (2 jeśli jeden "klik" przeskakuje o dwa)

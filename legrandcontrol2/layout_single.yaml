@@ -1,4 +1,4 @@
-# Układ A: jeden pierścień (encje) + pager i chip grupy na górze.
+# WIP/POC. Układ A: jeden pierścień (encje) + pager i chip grupy na górze.
 substitutions:
   layout_mode:   "0"      # 0 = single, 1 = dual, 2 = zoom
   ent_ring_d:    "356"     # R=178, margines 2 px
@@ -18,3 +18,4 @@ substitutions:
   zoom_selftest: "0"       # 1 = po 20 s od startu uruchom automatyczny test wydajności (warianty ukrywania widżetów), wyniki w logu
   ring_nb:       "6"       # liczba kubełków rysowania pierścienia zoom (3-48)
   ring_inv_grp:  "1"       # kubełków na jeden prostokąt unieważniania (nb musi się dzielić; prostokątów < 32)
+  enc_counts_per_step: "1"  # impulsów enkodera na jeden krok nawigacji (2 jeśli jeden "klik" przeskakuje o dwa)

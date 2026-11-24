@@ -28,6 +28,7 @@ struct Seg {
   int vis = 0;
   uint32_t color = 0x1E2736;
   int width = 4;
+  int opa = 255;             // krycie (przenikanie łuków przy wejściu/wyjściu z grupy)
 };
 
 struct State {
@@ -135,7 +136,7 @@ inline void draw_cb(lv_event_t *e) {
     const float lo = b * BW() - 1.0f, hi = (b + 1) * BW() + 1.0f;    // 1 stopień zakładki: brak szwów
     for (int i = 0; i < N; i++) {
       const Seg &g = S.cur[i];
-      if (!g.vis || g.len < 0.4f) continue;
+      if (!g.vis || g.len < 0.4f || g.opa < 4) continue;
       float s0 = norm(g.a0), e0 = s0 + g.len;
       for (int k = -1; k <= 1; k++) {                            // zawinięcie przez 360
         float ps = fmaxf(s0 + 360.0f * k, lo), pe = fminf(e0 + 360.0f * k, hi);
@@ -147,7 +148,7 @@ inline void draw_cb(lv_event_t *e) {
         d.center.x = cx;
         d.center.y = cy;
         d.radius = r;
-        d.opa = LV_OPA_COVER;
+        d.opa = (lv_opa_t) g.opa;
         d.rounded = 0;
         d.start_angle = (lv_value_precise_t) (((int) roundf(ps)) % 360 + (ps < 0 ? 360 : 0));
         d.end_angle = (lv_value_precise_t) (((int) roundf(pe)) % 360);
@@ -210,14 +211,16 @@ inline void anim_exec(void *, int32_t v) {
     float a0 = f.a0 + (g.a0 - f.a0) * t, l = f.len + (g.len - f.len) * t;
     uint32_t col = mix(f.color, g.color, t);
     int w = (int) lroundf(f.width + (g.width - f.width) * t);
-    if (fabsf(a0 - c.a0) < 0.01f && fabsf(l - c.len) < 0.01f && col == c.color && w == c.width) continue;
-    bool same_look = (col == c.color && w == c.width);
+    int op = (int) lroundf(f.opa + (g.opa - f.opa) * t);
+    if (fabsf(a0 - c.a0) < 0.01f && fabsf(l - c.len) < 0.01f && col == c.color && w == c.width && op == c.opa) continue;
+    bool same_look = (col == c.color && w == c.width && op == c.opa);
     if (same_look) m |= delta_mask(c, a0, l);       // tylko zmienione końce łuku
     else m |= mask_seg(c);                           // zmiana koloru/grubości: stary cały łuk
     c.a0 = a0;
     c.len = l;
     c.color = col;
     c.width = w;
+    c.opa = op;
     if (!same_look) m |= mask_seg(c);                // ... i nowy cały łuk
   }
   invalidate(m);
@@ -229,7 +232,7 @@ inline void anim_done(lv_anim_t *) {
   for (int i = 0; i < N; i++) {
     Seg &c = S.cur[i];
     const Seg &g = S.to[i];
-    bool same_look = (c.vis == g.vis && c.color == g.color && c.width == g.width);
+    bool same_look = (c.vis == g.vis && c.color == g.color && c.width == g.width && c.opa == 255);
     if (same_look) m |= delta_mask(c, g.a0, g.len);
     else m |= mask_seg(c);
     c.a0 = g.a0;
@@ -237,6 +240,7 @@ inline void anim_done(lv_anim_t *) {
     c.vis = g.vis;
     c.color = g.color;
     c.width = g.width;
+    c.opa = 255;
     if (!same_look) m |= mask_seg(c);
   }
   invalidate(m);
@@ -258,6 +262,16 @@ inline void apply(const float *a0, const float *len, const int *vis, const uint3
     float d = fmodf(fabsf(a0[i] - S.to[i].a0), 360.0f);
     if (d > 180.0f) d = 360.0f - d;
     if (d > 0.2f || fabsf(len[i] - S.to[i].len) > 0.2f) changed = true;
+  }
+  int dur = anim_ms;
+  if (!changed && !S.busy && S.inited && anim_ms > 0) {
+    bool look = false;                               // zmiana fokusu: krótkie przejście koloru i grubości
+    for (int i = 0; i < N; i++)
+      if (S.cur[i].vis == vis[i] && vis[i] && (S.cur[i].color != color[i] || S.cur[i].width != width[i])) look = true;
+    if (look) {
+      changed = true;
+      dur = anim_ms * 2 / 3;
+    }
   }
   if (!changed) {
     for (int i = 0; i < N; i++) {                    // kolor i grubość bez zmiany geometrii
@@ -302,13 +316,17 @@ inline void apply(const float *a0, const float *len, const int *vis, const uint3
     invalidate(m);
     return;
   }
-  // animacja od aktualnego stanu do celu (przerwana animacja startuje z bieżącej pozycji)
+  // animacja od aktualnego stanu do celu (przerwana animacja startuje z bieżącej pozycji).
+  // Łuki pojawiające się: od razu docelowy kolor, krycie 0 -> 255. Znikające: zachowują kolor, krycie -> 0.
   lv_anim_delete(&S, anim_exec);
   for (int i = 0; i < N; i++) {
     Seg &c = S.cur[i];
     float a = a0[i];
     a -= 360.0f * roundf((a - c.a0) / 360.0f);    // najkrótsza droga kątowa
-    if (!c.vis && vis[i]) {                       // pojawiający się łuk: od razu docelowy kolor i grubość
+    if (!c.vis && vis[i]) {
+      m |= mask_seg(c);
+      c.vis = 1;
+      c.opa = 0;
       c.color = color[i];
       c.width = width[i];
     }
@@ -316,13 +334,14 @@ inline void apply(const float *a0, const float *len, const int *vis, const uint3
     S.to[i].a0 = a;
     S.to[i].len = len[i];
     S.to[i].vis = vis[i];
-    S.to[i].color = color[i];                     // kolor i grubość płynnie (from = bieżące)
-    S.to[i].width = width[i];
-    int vd = zoomed ? vis[i] : c.vis;             // wejście: stan docelowy od razu, wyjście: stary do końca
-    if (vd != c.vis) {
-      m |= mask_seg(c);
-      c.vis = vd;
-      m |= mask_seg(c);
+    if (c.vis && !vis[i]) {
+      S.to[i].color = c.color;
+      S.to[i].width = c.width;
+      S.to[i].opa = 0;
+    } else {
+      S.to[i].color = color[i];
+      S.to[i].width = width[i];
+      S.to[i].opa = 255;
     }
   }
   invalidate(m);
@@ -334,7 +353,7 @@ inline void apply(const float *a0, const float *len, const int *vis, const uint3
   lv_anim_init(&an);
   lv_anim_set_var(&an, &S);
   lv_anim_set_values(&an, 0, 1000);
-  lv_anim_set_duration(&an, anim_ms);
+  lv_anim_set_duration(&an, dur);
   lv_anim_set_path_cb(&an, lv_anim_path_ease_out);
   lv_anim_set_exec_cb(&an, anim_exec);
   lv_anim_set_completed_cb(&an, anim_done);
