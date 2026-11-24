@@ -14,3 +14,4 @@ substitutions:
   zoom_anim_ms:  "0"       # parametry układu zoom (tu nieużywane)
   zoom_anchor:   "0"
   zoom_dot_max:  "4"
+  zoom_perf:     "1"       # 1 = loguj fps/czas renderowania po każdej animacji (poziom DEBUG, tag "zoom")

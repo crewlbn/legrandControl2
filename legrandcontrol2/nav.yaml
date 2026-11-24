@@ -36,6 +36,15 @@ globals:
   - { id: zoom_to_len,   type: 'float[24]', restore_value: no }
   - { id: zoom_to_vis,   type: 'int[24]', restore_value: no }
   - { id: zoom_vis,      type: 'int[24]', restore_value: no }
+  - { id: perf_inited,   type: bool, restore_value: no, initial_value: 'false' }
+  - { id: perf_rendered, type: bool, restore_value: no, initial_value: 'false' }
+  - { id: perf_refr_t0,  type: uint32_t, restore_value: no, initial_value: '0' }
+  - { id: perf_rend_t0,  type: uint32_t, restore_value: no, initial_value: '0' }
+  - { id: perf_refr_us,  type: uint32_t, restore_value: no, initial_value: '0' }
+  - { id: perf_rend_us,  type: uint32_t, restore_value: no, initial_value: '0' }
+  - { id: perf_refr_n,   type: uint32_t, restore_value: no, initial_value: '0' }
+  - { id: perf_ticks,    type: uint32_t, restore_value: no, initial_value: '0' }
+  - { id: perf_anim_t0,  type: uint32_t, restore_value: no, initial_value: '0' }
   - { id: zoom_busy,     type: bool, restore_value: no, initial_value: 'false' }
   - { id: zoom_inited,   type: bool, restore_value: no, initial_value: 'false' }
   - { id: edit_val,  type: float, restore_value: no, initial_value: '0' }
@@ -423,6 +432,19 @@ script:
                   int vd = zoomed ? tv[i] : id(zoom_vis)[i];            // wejście: stan docelowy od razu, wyjście: stary do końca
                   show(i, vd); id(zoom_vis)[i] = vd;
                 }
+                if (${zoom_perf}) {
+                  if (!id(perf_inited)) {   // pomiar: czas samego renderowania i całego odświeżenia (render + flush)
+                    id(perf_inited) = true;
+                    lv_display_t *pd = lv_display_get_default();
+                    lv_display_add_event_cb(pd, [](lv_event_t *) { id(perf_refr_t0) = micros(); id(perf_rendered) = false; }, LV_EVENT_REFR_START, nullptr);
+                    lv_display_add_event_cb(pd, [](lv_event_t *) { id(perf_rend_t0) = micros(); id(perf_rendered) = true; }, LV_EVENT_RENDER_START, nullptr);
+                    lv_display_add_event_cb(pd, [](lv_event_t *) { id(perf_rend_us) += micros() - id(perf_rend_t0); }, LV_EVENT_RENDER_READY, nullptr);
+                    lv_display_add_event_cb(pd, [](lv_event_t *) {
+                      if (id(perf_rendered)) { id(perf_refr_us) += micros() - id(perf_refr_t0); id(perf_refr_n)++; }
+                    }, LV_EVENT_REFR_READY, nullptr);
+                  }
+                  id(perf_refr_us) = 0; id(perf_rend_us) = 0; id(perf_refr_n) = 0; id(perf_ticks) = 0; id(perf_anim_t0) = millis();
+                }
                 lv_anim_t an;
                 lv_anim_init(&an);
                 lv_anim_set_var(&an, (void *) &id(zoom_busy));
@@ -431,6 +453,7 @@ script:
                 lv_anim_set_path_cb(&an, lv_anim_path_ease_out);
                 lv_anim_set_exec_cb(&an, [](void *, int32_t v) {
                   float t = v / 1000.0f;
+                  id(perf_ticks)++;
                   for (int i = 0; i < 23; i++) {
                     lv_obj_t *o = id(zoom_pool)[i];
                     if (o == nullptr) continue;
@@ -444,6 +467,12 @@ script:
                 });
                 lv_anim_set_completed_cb(&an, [](lv_anim_t *) {
                   id(zoom_busy) = false;
+                  if (${zoom_perf}) {
+                    uint32_t ms = millis() - id(perf_anim_t0), n = id(perf_refr_n);
+                    ESP_LOGD("zoom", "animacja %ums: %u odswiezen (%.1f fps), srednio %.1f ms/odswiezenie (render %.1f ms), %u krokow animacji",
+                             (unsigned) ms, (unsigned) n, n * 1000.0f / (ms ? ms : 1), n ? id(perf_refr_us) / 1000.0f / n : 0.0f,
+                             n ? id(perf_rend_us) / 1000.0f / n : 0.0f, (unsigned) id(perf_ticks));
+                  }
                   for (int i = 0; i < 23; i++) {
                     lv_obj_t *o = id(zoom_pool)[i];
                     if (o == nullptr) continue;
