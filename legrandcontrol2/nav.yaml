@@ -229,8 +229,10 @@ script:
           lv_label_set_text(id(lbl_word), word.c_str());
           if (use_word) { lv_obj_add_flag(id(row_num), LV_OBJ_FLAG_HIDDEN); lv_obj_remove_flag(id(lbl_word), LV_OBJ_FLAG_HIDDEN); }
           else { lv_obj_remove_flag(id(row_num), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_word), LV_OBJ_FLAG_HIDDEN); }
-          lv_obj_set_style_text_color(id(lbl_hero), unavailable ? C_T3 : C_T1, 0);
-          lv_obj_set_style_text_color(id(lbl_word), unavailable ? C_T3 : C_T1, 0);
+          bool preview = (lvl == 0);   // poziom 0: środek tylko podgląd, przyciemniony
+          lv_obj_set_style_text_color(id(lbl_hero), unavailable ? C_T3 : (preview ? C_T2 : C_T1), 0);
+          lv_obj_set_style_text_color(id(lbl_word), unavailable ? C_T3 : (preview ? C_T2 : C_T1), 0);
+          lv_obj_set_style_text_color(id(lbl_name), preview ? C_T3 : C_T2, 0);
           lv_label_set_text(id(lbl_name), name.c_str());
           lv_label_set_text(id(lbl_ctx), ctx.c_str());
 
@@ -245,11 +247,25 @@ script:
             lv_obj_remove_flag(id(pill), LV_OBJ_FLAG_HIDDEN);
           }
 
-          // --- Pasek grup (oś pozioma) ---
+          // --- Pasek grup (oś pozioma): na poziomie 0 nazwa grupy jest "chipem" z akcentem ---
+          bool grp_focus = (lvl == 0);
           lv_label_set_text(id(bar_name), id(group_names)[g].c_str());
-          lv_obj_set_style_text_color(id(bar_name), edit ? C_T3 : (lvl == 0 ? C_ACC : C_T2), 0);
+          lv_obj_set_style_text_color(id(bar_name), edit ? C_T3 : (grp_focus ? C_ACC_HI : C_T2), 0);
+          lv_obj_set_style_bg_opa(id(bar_group), grp_focus ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
+          lv_obj_set_style_bg_color(id(bar_group), lv_color_mix(C_ACC, BLACK, 64), 0);
+          lv_obj_set_style_text_color(id(bar_prev), grp_focus ? C_ACC : C_T3, 0);
+          lv_obj_set_style_text_color(id(bar_next), grp_focus ? C_ACC : C_T3, 0);
           if (${total_groups} > 1) { lv_obj_remove_flag(id(bar_prev), LV_OBJ_FLAG_HIDDEN); lv_obj_remove_flag(id(bar_next), LV_OBJ_FLAG_HIDDEN); }
           else { lv_obj_add_flag(id(bar_prev), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(bar_next), LV_OBJ_FLAG_HIDDEN); }
+          // Pager: jedna kreska na grupę, aktywna = bieżąca grupa
+          lv_obj_t *pips[8] = { id(pip_0), id(pip_1), id(pip_2), id(pip_3), id(pip_4), id(pip_5), id(pip_6), id(pip_7) };
+          for (int i = 0; i < 8; i++) {
+            if (i >= ${total_groups}) { lv_obj_add_flag(pips[i], LV_OBJ_FLAG_HIDDEN); continue; }
+            lv_obj_set_x(pips[i], (int) roundf((i - (${total_groups} - 1) / 2.0f) * 16));
+            lv_color_t pcol = (i == g) ? (grp_focus ? C_ACC_HI : C_T2) : lv_color_mix(C_T3, BLACK, 110);
+            lv_obj_set_style_bg_color(pips[i], pcol, 0);
+            lv_obj_remove_flag(pips[i], LV_OBJ_FLAG_HIDDEN);
+          }
 
           // --- Łuk wartości ---
           if (has_arc) {
@@ -279,8 +295,8 @@ script:
             lv_color_t c = C_IDLE;
             if (al == 1) c = focus ? C_WARN : lv_color_mix(C_WARN, BLACK, 150);
             else if (al == 2) c = focus ? C_ERR : lv_color_mix(C_ERR, BLACK, 150);
-            else if (focus) c = edit ? C_ACC_HI : C_ACC;
+            else if (focus) c = edit ? C_ACC_HI : (lvl == 0 ? lv_color_mix(C_ACC, BLACK, 90) : C_ACC);
             lv_obj_set_style_arc_color(segs[i], c, LV_PART_MAIN);
-            lv_obj_set_style_arc_width(segs[i], focus ? ${ring_w_focus} : ${ring_w}, LV_PART_MAIN);
+            lv_obj_set_style_arc_width(segs[i], (focus && lvl > 0) ? ${ring_w_focus} : ${ring_w}, LV_PART_MAIN);
             lv_obj_remove_flag(segs[i], LV_OBJ_FLAG_HIDDEN);
           }

@@ -182,16 +182,124 @@ lvgl:
               arc_width: ${arc_w}
               arc_color: ${c_accent}
               arc_rounded: true
+        - obj:
+            id: pip_0
+            align: CENTER
+            y: -132
+            width: 12
+            height: 4
+            radius: 2
+            hidden: true
+            bg_color: ${c_seg_idle}
+            border_width: 0
+            pad_all: 0
+            scrollable: false
+            scrollbar_mode: "OFF"
+        - obj:
+            id: pip_1
+            align: CENTER
+            y: -132
+            width: 12
+            height: 4
+            radius: 2
+            hidden: true
+            bg_color: ${c_seg_idle}
+            border_width: 0
+            pad_all: 0
+            scrollable: false
+            scrollbar_mode: "OFF"
+        - obj:
+            id: pip_2
+            align: CENTER
+            y: -132
+            width: 12
+            height: 4
+            radius: 2
+            hidden: true
+            bg_color: ${c_seg_idle}
+            border_width: 0
+            pad_all: 0
+            scrollable: false
+            scrollbar_mode: "OFF"
+        - obj:
+            id: pip_3
+            align: CENTER
+            y: -132
+            width: 12
+            height: 4
+            radius: 2
+            hidden: true
+            bg_color: ${c_seg_idle}
+            border_width: 0
+            pad_all: 0
+            scrollable: false
+            scrollbar_mode: "OFF"
+        - obj:
+            id: pip_4
+            align: CENTER
+            y: -132
+            width: 12
+            height: 4
+            radius: 2
+            hidden: true
+            bg_color: ${c_seg_idle}
+            border_width: 0
+            pad_all: 0
+            scrollable: false
+            scrollbar_mode: "OFF"
+        - obj:
+            id: pip_5
+            align: CENTER
+            y: -132
+            width: 12
+            height: 4
+            radius: 2
+            hidden: true
+            bg_color: ${c_seg_idle}
+            border_width: 0
+            pad_all: 0
+            scrollable: false
+            scrollbar_mode: "OFF"
+        - obj:
+            id: pip_6
+            align: CENTER
+            y: -132
+            width: 12
+            height: 4
+            radius: 2
+            hidden: true
+            bg_color: ${c_seg_idle}
+            border_width: 0
+            pad_all: 0
+            scrollable: false
+            scrollbar_mode: "OFF"
+        - obj:
+            id: pip_7
+            align: CENTER
+            y: -132
+            width: 12
+            height: 4
+            radius: 2
+            hidden: true
+            bg_color: ${c_seg_idle}
+            border_width: 0
+            pad_all: 0
+            scrollable: false
+            scrollbar_mode: "OFF"
         # Pasek grup (oś pozioma XMB): ‹ NAZWA ›
         - obj:
             id: bar_group
             align: CENTER
-            y: -106
+            y: -108
             width: SIZE_CONTENT
             height: SIZE_CONTENT
+            radius: 999
             bg_opa: TRANSP
+            bg_color: ${c_seg_idle}
             border_width: 0
             pad_all: 0
+            pad_top: 2
+            pad_bottom: 2
             scrollable: false
             scrollbar_mode: "OFF"
             layout:
@@ -205,8 +313,8 @@ lvgl:
                   text: "\U000F0141"
                   text_font: f_icon_s
                   text_color: ${c_text_3}
-                  pad_left: 8
-                  pad_right: 8
+                  pad_left: 6
+                  pad_right: 6
               - label:
                   id: bar_name
                   text: ""
@@ -217,8 +325,8 @@ lvgl:
                   text: "\U000F0142"
                   text_font: f_icon_s
                   text_color: ${c_text_3}
-                  pad_left: 8
-                  pad_right: 8
+                  pad_left: 6
+                  pad_right: 6
         - label:
             id: lbl_icon
             align: CENTER
