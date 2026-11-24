@@ -1,3 +1,6 @@
+# Symulator macOS (SDL2). Ta sama lista encji co urządzenie (entities/dom.yaml), wartości z mocków poniżej.
+substitutions:
+  layout: zoom          # zoom = jeden pierścień z animowanym powiększaniem grupy | dual, single = WIP/POC
 esphome:
   name: legrandcontrol2-sim
   friendly_name: legrandControl2 Sim
@@ -12,9 +15,6 @@ host:
 logger:
   level: DEBUG
 api:
-substitutions:
-  total_groups: "4"
-  layout: zoom          # zoom = jeden pierścień z animowanym powiększaniem grupy | dual, single = WIP/POC
 packages:
   display: !include legrandcontrol2/display/sdl_sim.yaml
   theme: !include legrandcontrol2/theme.yaml
@@ -23,48 +23,39 @@ packages:
   hardware: !include legrandcontrol2/hardware_sdl.yaml
   ui_base: !include legrandcontrol2/ui_base.yaml
   ui_xmb: !include legrandcontrol2/ui_xmb.yaml
-  # ===== GRUPA 0: ŚWIATŁO =====
-  grp_0: !include { file: templates/group_card.yaml, vars: { grp: "0", role: "light", name: "ŚWIATŁO", count: "3" } }
-  g0_e0: !include { file: templates/toggle.yaml,     vars: { grp: "0", idx: "0", title: "LAMPA SALON",     entity: "light.swiatlo_salon",     icon: "\U000F0335" } }
-  g0_e1: !include { file: templates/dimmer.yaml,     vars: { grp: "0", idx: "1", title: "ŚCIEMNIACZ",      entity: "light.sciemniacz_salon" } }
-  g0_e2: !include { file: templates/toggle.yaml,     vars: { grp: "0", idx: "2", title: "GNIAZDKO BIURO",  entity: "switch.gniazdko_biuro",   icon: "\U000F06A5" } }
-  # ===== GRUPA 1: ROLETY I BRAMA =====
-  grp_1: !include { file: templates/group_card.yaml, vars: { grp: "1", role: "cover", name: "ROLETY", count: "2" } }
-  g1_e0: !include { file: templates/shutter.yaml,    vars: { grp: "1", idx: "0", title: "ROLETA OKNO",     entity: "cover.rolety_salon" } }
-  g1_e1: !include { file: templates/garage.yaml,     vars: { grp: "1", idx: "1", title: "BRAMA GARAŻOWA",  entity: "cover.brama_garazowa", obstruction: "binary_sensor.brama_przeszkoda" } }
-  # ===== GRUPA 2: OGRZEWANIE =====
-  grp_2: !include { file: templates/group_card.yaml, vars: { grp: "2", role: "heat", name: "OGRZEWANIE", count: "2" } }
-  g2_e0: !include { file: templates/climate.yaml,    vars: { grp: "2", idx: "0", title: "TERMOSTAT SALON", entity: "climate.salon", window: "binary_sensor.okno_salon" } }
-  g2_e1: !include { file: templates/sensor.yaml,     vars: { grp: "2", idx: "1", title: "TEMP SYPIALNIA",  entity: "sensor.temperatura_sypialnia", unit: "°C", dec: "1", icon: "\U000F050F", warn_lo: "-100000", err_lo: "-100000" } }
-  # ===== GRUPA 3: SYSTEM =====
-  grp_3: !include { file: templates/group_card.yaml, vars: { grp: "3", role: "system", name: "SYSTEM", count: "4" } }
-  g3_e0: !include { file: templates/link_status.yaml, vars: { grp: "3", idx: "0", title: "HOME ASSISTANT", link: "api" } }
-  g3_e1: !include { file: templates/link_status.yaml, vars: { grp: "3", idx: "1", title: "WI-FI",          link: "wifi" } }
-  g3_e2: !include { file: templates/sensor.yaml,     vars: { grp: "3", idx: "2", title: "MOC BIURO",       entity: "sensor.gniazdko_biuro_moc", unit: "W", dec: "0", icon: "\U000F0241", warn_lo: "-100000", err_lo: "-100000" } }
-  g3_e3: !include { file: templates/sensor.yaml,     vars: { grp: "3", idx: "3", title: "BATERIA PILOTA",  entity: "sensor.pilot_bateria", unit: "%", dec: "0", icon: "\U000F0079", warn_lo: "20", err_lo: "10" } }
+  entities: !include entities/dom.yaml
 
-# ---- Mocki encji (symulator nie ma połączenia z HA) ----
+# ---- Mocki: symulator nie łączy się z HA, wartości wpisywane według rodzaju encji ----
+#   A = scenariusz alarmów (pierwsza brama: przeszkoda, pierwszy termostat: okno), N = NAN na bieżącej encji
 script:
   - id: sim_mock
     then:
       - lambda: |-
           bool al = id(sim_alerts);
-          auto set = [&](int g, int i, int state, float val) { int e = g * 6 + i; id(ent_state)[e] = state; id(ent_val)[e] = val; };
-          set(0, 0, 1, NAN);                 // lampa: on
-          set(0, 1, 1, 62);                  // ściemniacz: 62%
-          set(0, 2, 0, NAN);                 // gniazdko: off
-          set(1, 0, 0, 35);                  // roleta: 35%
-          set(1, 1, al ? 2 : 0, NAN);        // brama: zamknięta / (alarm) otwiera się
-          id(ent_flag)[7] = al ? 1 : 0; id(ent_alert)[7] = al ? 2 : 0;   // przeszkoda
-          set(2, 0, 1, 21.4f);               // termostat: grzeje
-          id(ent_aux)[12] = 22.5f; id(ent_aux2)[12] = 47; id(ent_raw)[12] = 1;
-          id(ent_flag)[12] = al ? 1 : 0; id(ent_alert)[12] = al ? 1 : 0; // okno otwarte
-          set(2, 1, 0, 19.8f);               // temp sypialnia
-          set(3, 2, 0, 142);                 // moc 142 W
-          float bat = al ? 8.0f : 76.0f;
-          set(3, 3, 0, bat);                 // bateria pilota
-          id(ent_alert)[21] = bat < 10 ? 2 : (bat < 20 ? 1 : 0);
-          if (id(sim_nan) && id(cur_item) >= 0) {   // N: bieżąca encja bez wartości
+          bool first_gate = true, first_clim = true;
+          int n_toggle = 0;
+          for (int g = 0; g < ${total_groups}; g++) {
+            for (int i = 0; i < id(group_sizes)[g] && i < 6; i++) {
+              int e = g * 6 + i;
+              switch (id(ent_kind)[e]) {
+                case 0: id(ent_state)[e] = (n_toggle++ % 2 == 0) ? 1 : 0; break;                 // przełącznik
+                case 1: id(ent_state)[e] = 1; id(ent_val)[e] = (i % 2) ? 35 : 62;                 // światło
+                        id(ent_flag)[e] = (i == 3) ? 1 : 0; break;                                // ostatnie bez ściemniania
+                case 2: id(ent_state)[e] = 0; id(ent_val)[e] = 35; break;                         // roleta
+                case 3: id(ent_state)[e] = (al && first_gate) ? 2 : (i == 1 ? 1 : 0);             // brama
+                        id(ent_flag)[e] = (al && first_gate) ? 1 : 0; id(ent_alert)[e] = id(ent_flag)[e] ? 2 : 0;
+                        first_gate = false; break;
+                case 4: id(ent_state)[e] = 1; id(ent_raw)[e] = 1; id(ent_val)[e] = 21.4f;          // termostat
+                        id(ent_aux)[e] = 22.5f; id(ent_aux2)[e] = NAN;
+                        id(ent_flag)[e] = (al && first_clim) ? 1 : 0; id(ent_alert)[e] = id(ent_flag)[e];
+                        first_clim = false; break;
+                case 5: id(ent_state)[e] = 0;                                                     // czujnik
+                        id(ent_val)[e] = (id(ent_unit)[e] == "°C") ? 7.3f : 0.4f; break;
+                default: break;
+              }
+            }
+          }
+          if (id(sim_nan) && id(cur_item) >= 0) {
             int e = id(cur_group) * 6 + id(cur_item);
             id(ent_val)[e] = NAN; id(ent_aux)[e] = NAN;
             if (id(ent_kind)[e] != 6) id(ent_state)[e] = -1;

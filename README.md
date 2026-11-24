@@ -65,6 +65,7 @@ LegrandControl2/
 │   │   ├── boe180.yaml             # Ekran 1.8" BOE ST77916 (QSPI)
 │   │   ├── gc9b72.yaml             # Ekran 2.1" GC9B72 (SPI)
 │   │   └── sdl_sim.yaml            # Okno symulatora SDL (macOS)
+│   ├── base.yaml                   # Wspólna konfiguracja urządzenia (ESP32, Wi-Fi, API, OTA, pakiety UI)
 │   ├── hardware.yaml               # Enkoder, przycisk, status Wi-Fi/API (ESP32)
 │   ├── hardware_sdl.yaml           # Klawiatura symulatora
 │   ├── nav.yaml                    # Stan encji, nawigacja, render ekranu, test wydajności
@@ -75,37 +76,43 @@ LegrandControl2/
 │   ├── layout_single.yaml          # WIP/POC: jeden pierścień + pager
 │   ├── ui_base.yaml                # Czcionki
 │   └── ui_xmb.yaml                 # Widżety LVGL (jedna strona)
+├── entities/dom.yaml               # Grupy i encje HA (wspólne dla urządzeń i symulatora)
 ├── templates/                      # Szablony encji (patrz rozdział 3)
 ├── docs/ux-oled-stealth.md         # Uzasadnienie UX i geometria
 ├── ENRICHED_ENTITIES.md            # Audyt encji HA (w tym wymyślone do weryfikacji)
-├── legrandcontrol2.yaml            # Główny plik: ekran, układ, grupy i encje
+├── legrandcontrol2.yaml            # Urządzenie nr 1: nazwa, układ, wybór listy encji
 ├── sdl_sim.yaml                    # Symulator macOS z mockami encji
 ├── secrets.yaml                    # Dane dostępowe do sieci Wi-Fi
 └── README.md                       # Ten plik
 ```
 ---
 ## 3. Konfiguracja i dodawanie własnych encji
-Całą konfigurację wykonujesz w pliku **`legrandcontrol2.yaml`** (symulator: `sdl_sim.yaml`, te same zasady).
-1. **`substitutions:`**
+1. **Urządzenie** (`legrandcontrol2.yaml`): każde urządzenie w domu ma własny plik z unikalnym `device_name` (nazwa hosta, małe litery i `-`) i `friendly_name` (nazwa w HA, przedrostek encji urządzenia). Kolejne urządzenie: skopiuj plik, np. `legrandcontrol2-salon.yaml`, zmień obie nazwy i ewentualnie listę encji.
    ```yaml
    substitutions:
-     total_groups: "4"   # liczba grup (max 16)
-     layout: zoom        # zoom (domyślny) | dual, single (WIP/POC)
+     device_name: legrandcontrol2-salon
+     friendly_name: Legrand Salon
+     layout: zoom                 # zoom | dual, single (WIP/POC)
+   packages:
+     base: !include legrandcontrol2/base.yaml
+     entities: !include entities/dom.yaml   # albo własna lista, np. entities/salon.yaml
    ```
-2. **Grupy:** każda grupa to `templates/group_card.yaml` z `grp` (od `0`), `name`, `count` (liczba encji, max 6) i `role` (`light`, `cover`, `heat`, `cool`, `energy`, `system`; kolory ról w `theme.yaml`, domyślnie jeden akcent).
+   Wybór ekranu (BOE / GC9B72) jest w `legrandcontrol2/base.yaml`.
+2. **Grupy i encje** (`entities/dom.yaml`): `total_groups` (max 16), a dla każdej grupy `templates/group_card.yaml` z `grp` (od `0`), `name`, `count` (liczba encji, max 6) i `role` (`light`, `cover`, `heat`, `cool`, `energy`, `system`; kolory ról w `theme.yaml`, domyślnie jeden akcent).
 3. **Encje** (`grp`, `idx` od `0`, `title` w każdej):
 
 | Szablon | Encja HA | Dodatkowe zmienne | OK na poziomie encji |
 |---|---|---|---|
-| `toggle.yaml` | `light.*`, `switch.*` | `entity`, `icon` | przełącz |
-| `dimmer.yaml` | `light.*` (brightness) | `entity` | edycja 0-100% |
-| `shutter.yaml` | `cover.*` (position) | `entity` | edycja 0-100% |
-| `garage.yaml` | `cover.*` + `binary_sensor` przeszkody | `entity`, `obstruction` | otwórz / zamknij / zatrzymaj |
-| `climate.yaml` | `climate.*` + `binary_sensor` okna | `entity`, `window` | edycja temp. docelowej (krok 0,5°) |
+| `toggle.yaml` | `switch.*`, `light.*` | `entity`, `icon` | przełącz |
+| `dimmer.yaml` | `light.*` | `entity` | edycja 0-100%; światło bez ściemniania (wykrywane z `supported_color_modes`) przełącza |
+| `shutter.yaml` | `cover.*` z pozycją | `entity` | edycja 0-100% |
+| `garage.yaml` | `cover.*` (brama, drzwi) | `entity`, `style` (`garage`, `gate`, `door`) | otwórz / zamknij / zatrzymaj |
+| `climate.yaml` | `climate.*` | `entity` | edycja temp. docelowej (krok 0,5°, zakres `min_temp`..`max_temp` z HA) |
 | `sensor.yaml` | `sensor.*` | `entity`, `unit`, `dec`, `icon`, `warn_lo`, `err_lo` | brak (tylko odczyt) |
 | `link_status.yaml` | lokalne API / Wi-Fi | `link: api` lub `wifi` | brak (tylko odczyt) |
+| `flag.yaml` | `binary_sensor.*` (dodatek do encji o tym samym `grp`/`idx`) | `entity`, `level` (1 amber, 2 crimson) | okno przy termostacie (`OKNO`), przeszkoda przy bramie (`PRZESZKODA`) |
 
-Encje oznaczone `# TODO: verify HA entity_id` są wymyślone (patrz `ENRICHED_ENTITIES.md`). Dopóki nie istnieją w HA, pokazują `--`, a OK jest na nich ignorowane (w logu: `[enter]`).
+Encja, której nie ma w HA albo jest niedostępna, pokazuje `--`, a OK jest na niej ignorowane (powód w logu `[enter]`). Długie nazwy są skracane z `...`.
 
 4. **Parametry układu zoom** (`legrandcontrol2/layout_zoom.yaml`):
 
@@ -137,7 +144,8 @@ esphome run legrandcontrol2.yaml --device /dev/cu.usbmodemXXXX
 *(Jeśli płytka nie reaguje na automatyczny reset, przytrzymaj **BOOT**, kliknij krótko **RESET** i puść **BOOT**).*
 
 ### Krok 3: Integracja z Home Assistant i aktualizacje OTA
-Po pierwszym starcie dodaj urządzenie **legrandControl2** w Home Assistant (*Ustawienia → Urządzenia i usługi → ESPHome*), aby zezwolić na dwukierunkową wymianę stanów encji. Kolejne zmiany w YAML możesz wgrywać bezprzewodowo komendą `esphome run legrandcontrol2.yaml`.
+Po pierwszym starcie dodaj urządzenie w Home Assistant (*Ustawienia → Urządzenia i usługi → ESPHome*).
+**Wymagane:** w opcjach urządzenia w integracji ESPHome (*Konfiguruj*) włącz **„Zezwalaj urządzeniu na wykonywanie akcji Home Assistant”**. Bez tego ekran pokazuje stany encji, ale przełączanie, edycja i bramy nie działają (HA odrzuca akcje). Trzeba to zrobić dla każdego urządzenia osobno. Kolejne zmiany w YAML możesz wgrywać bezprzewodowo komendą `esphome run legrandcontrol2.yaml` (dla innych urządzeń: ich plik).
 
 ---
 
@@ -162,4 +170,5 @@ Jeden ekran. Na krawędzi jeden pierścień nawigacji, w środku łuk wartości 
 * **Brak polskich znaków lub ikon (prostokąty):** znak musi być na liście `glyphs` w `legrandcontrol2/ui_base.yaml` (ikony MDI: kod `\U000Fxxxx`).
 * **Enkoder przeskakuje o kilka pozycji na jeden ząbek:** log `[enc]` pokazuje impulsy na zdarzenie. Suma na jeden ząbek powinna wynosić 1; jeśli nie, zmień `resolution` w `hardware.yaml` (1, 2 lub 4) albo `enc_counts_per_step`.
 * **OK nie wchodzi w encję:** sprawdź log `[enter]`. Typowe powody: brak połączenia z HA, encja nie istnieje w HA (brak wartości) albo encja jest tylko do odczytu.
+* **Stany są widoczne, ale OK nic nie zmienia w HA:** włącz „Zezwalaj urządzeniu na wykonywanie akcji Home Assistant” (rozdział 4, krok 3). W logu HA pojawia się wtedy odrzucona akcja.
 * **Animacja szarpie:** log `[zoom]` podaje czas renderowania klatki. Duże znaczenie ma `data_rate` ekranu (80 MHz dla BOE) i `ring_nb`.

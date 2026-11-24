@@ -781,6 +781,9 @@ lvgl:
             id: lbl_name
             align: CENTER
             y: 58
+            width: 250             # szerokość koła na tej wysokości ok. 255 px; dłuższe nazwy kończą się "..."
+            long_mode: DOT
+            text_align: CENTER
             text: ""
             text_font: f_name
             text_color: ${c_text_2}

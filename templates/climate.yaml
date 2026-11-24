@@ -1,4 +1,5 @@
-# Termostat climate.* : temperatura (0.1°), cel (krok 0.5°), tryb, hvac_action, wilgotność, czujnik okna. Vars: grp idx title entity window
+# Termostat climate.* : temperatura (0.1°), cel (krok 0.5°, zakres min_temp..max_temp z HA), tryb, hvac_action, wilgotność.
+# Vars: grp idx title entity. Czujnik otwartego okna: dodatkowo templates/flag.yaml.
 esphome:
   on_boot:
     - priority: 600
@@ -35,6 +36,20 @@ text_sensor:
       - script.execute: ui_render
 sensor:
   - platform: homeassistant
+    id: ha_min_g${grp}_e${idx}
+    entity_id: ${entity}
+    attribute: min_temp
+    internal: true
+    on_value:
+      - lambda: 'if (!std::isnan(x)) id(ent_min)[${(grp|int) * 6 + (idx|int)}] = x;'
+  - platform: homeassistant
+    id: ha_max_g${grp}_e${idx}
+    entity_id: ${entity}
+    attribute: max_temp
+    internal: true
+    on_value:
+      - lambda: 'if (!std::isnan(x)) id(ent_max)[${(grp|int) * 6 + (idx|int)}] = x;'
+  - platform: homeassistant
     id: ha_cur_g${grp}_e${idx}
     entity_id: ${entity}
     attribute: current_temperature
@@ -57,16 +72,6 @@ sensor:
     internal: true
     on_value:
       - lambda: 'id(ent_aux2)[${(grp|int) * 6 + (idx|int)}] = x;'
-      - script.execute: ui_render
-binary_sensor:
-  - platform: homeassistant
-    id: ha_win_g${grp}_e${idx}
-    entity_id: ${window}
-    internal: true
-    on_state:
-      - lambda: |-
-          id(ent_flag)[${(grp|int) * 6 + (idx|int)}] = x ? 1 : 0;
-          id(ent_alert)[${(grp|int) * 6 + (idx|int)}] = x ? 1 : 0;
       - script.execute: ui_render
 script:
   - id: !extend act_send

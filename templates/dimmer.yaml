@@ -1,4 +1,5 @@
-# Ściemniacz light.* : stan + brightness 0-255 -> 0-100%. Brak atrybutu / off => 0%. Vars: grp idx title entity
+# Światło light.* : stan + brightness 0-255 -> 0-100%. Brak atrybutu / off => 0%. Vars: grp idx title entity
+# Światła bez ściemniania (supported_color_modes = onoff) są wykrywane automatycznie: OK przełącza zamiast edycji.
 esphome:
   on_boot:
     - priority: 600
@@ -10,6 +11,18 @@ esphome:
             id(ent_raw)[E] = 0; id(ent_name)[E] = "${title}";
             id(ent_icon)[E] = "";  id(ent_min)[E] = 0; id(ent_max)[E] = 100; id(ent_step)[E] = 1;
 text_sensor:
+  - platform: homeassistant
+    id: ha_modes_g${grp}_e${idx}
+    entity_id: ${entity}
+    attribute: supported_color_modes
+    internal: true
+    on_value:
+      - lambda: |-
+          bool dim = false;
+          for (const char *m : {"brightness", "color_temp", "hs", "xy", "rgb", "white"})
+            if (x.find(m) != std::string::npos) dim = true;
+          id(ent_flag)[${(grp|int) * 6 + (idx|int)}] = (!dim && x.find("onoff") != std::string::npos) ? 1 : 0;
+      - script.execute: ui_render
   - platform: homeassistant
     id: ha_ts_g${grp}_e${idx}
     entity_id: ${entity}
@@ -49,3 +62,13 @@ script:
                     data:
                       entity_id: ${entity}
                       brightness_pct: !lambda 'return (int) id(edit_val);'
+  - id: !extend act_primary
+    then:
+      - if:
+          condition:
+            lambda: 'return id(cur_group) == ${grp} && id(cur_item) == ${idx};'
+          then:
+          - homeassistant.action:
+              action: light.toggle
+              data:
+                entity_id: ${entity}

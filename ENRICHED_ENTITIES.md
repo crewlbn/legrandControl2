@@ -1,23 +1,27 @@
-# Audyt kompletności encji
+# Encje Home Assistant
 
-Stan wyjściowy (`main`): tylko `light.swiatlo_salon`, `light.sciemniacz_salon` (brightness), `cover.rolety_salon` (position), `sensor.temperatura_salon/sypialnia`. Brakowało: stanu `opening/closing`, garażu, termostatu, systemu.
-Encje oznaczone **extrapolated** są wymyślone i trzeba je podmienić na prawdziwe (`# TODO: verify HA entity_id` w `legrandcontrol2.yaml`).
+Lista: `entities/dom.yaml` (wspólna dla urządzenia i symulatora). Encje z prawdziwego HA podane przez użytkownika.
 
-| Grupa | Encja HA | Szablon | Atrybuty użyte | Status |
+| Grupa | Encja HA | Szablon | Nazwa na ekranie | Do sprawdzenia |
 |---|---|---|---|---|
-| ŚWIATŁO | `light.swiatlo_salon` | toggle | state | istniejąca |
-| ŚWIATŁO | `light.sciemniacz_salon` | dimmer | state, brightness 0-255 -> 0-100%; off/NAN -> 0% | istniejąca |
-| ŚWIATŁO | `switch.gniazdko_biuro` | toggle | state | extrapolated |
-| ROLETY | `cover.rolety_salon` | shutter | current_position, state opening/closing | istniejąca |
-| ROLETY | `cover.brama_garazowa` | garage | state open/closed/opening/closing/stopped | extrapolated |
-| ROLETY | `binary_sensor.brama_przeszkoda` | garage | on = przeszkoda (alert crimson) | extrapolated |
-| OGRZEWANIE | `climate.salon` | climate | current_temperature, temperature (krok 0.5), state (hvac_mode), hvac_action, current_humidity | extrapolated |
-| OGRZEWANIE | `binary_sensor.okno_salon` | climate | on = okno otwarte (alert amber) | extrapolated |
-| OGRZEWANIE | `sensor.temperatura_sypialnia` | sensor | state | istniejąca |
-| SYSTEM | (lokalnie) połączenie API | link_status | `api::is_connected` | lokalna |
-| SYSTEM | (lokalnie) Wi-Fi | link_status | `wifi::is_connected` | lokalna |
-| SYSTEM | `sensor.gniazdko_biuro_moc` | sensor | W | extrapolated |
-| SYSTEM | `sensor.pilot_bateria` | sensor | %, <20 amber, <10 crimson | extrapolated |
+| OŚWIETLENIE | `switch.taras` | toggle | TARAS | |
+| OŚWIETLENIE | `light.stol` | dimmer | STÓŁ | ściemnianie wykrywane automatycznie |
+| OŚWIETLENIE | `light.sypialnia_nad_garazem` | dimmer | SYPIALNIA 1 | nazwa |
+| OŚWIETLENIE | `light.sypialnia_nad_garazem_2` | dimmer | SYPIALNIA 2 | nazwa |
+| OGRZEWANIE | `climate.office` | climate | BIURO | zakres z `min_temp`/`max_temp`; brak czujnika okna |
+| BRAMY | `cover.merak_600` | garage (`garage`) | BRAMA GARAŻOWA | która brama to która |
+| BRAMY | `cover.nice_cover` | garage (`gate`) | BRAMA WJAZDOWA | która brama to która |
+| BRAMY | `cover.nice_cover_2` | garage (`gate`) | BRAMA 2 | nazwa, typ (brama / furtka / drzwi) |
+| POGODA | `sensor.stacja_pogody_..._weather_outdoor_module_temperature` | sensor (°C, 1 miejsce) | NA ZEWNĄTRZ | |
+| POGODA | `sensor.stacja_pogody_..._deszczomierz_rain` | sensor (mm, 1 miejsce) | DESZCZ | jednostka (mm czy mm/h) |
+| SYSTEM | połączenie z HA (lokalnie) | link_status | HOME ASSISTANT | |
+| SYSTEM | Wi-Fi (lokalnie) | link_status | WI-FI | |
 
-## Mocki w symulatorze
-Symulator nie łączy się z HA, więc `sdl_sim.yaml` (skrypt `sim_mock`) wpisuje wartości bezpośrednio do tablic `ent_*`. Klawisze: `D` offline HA, `N` NAN na bieżącej encji, `A` scenariusz alarmów (przeszkoda w bramie, okno otwarte, bateria 8%).
+## Używane atrybuty
+- `light.*`: stan `on`/`off`, `brightness` (0-255 -> 0-100%), `supported_color_modes` (samo `onoff` = bez ściemniania).
+- `cover.*` (brama): stan `open`/`closed`/`opening`/`closing`/`stopped`. Akcje `cover.open_cover`, `cover.close_cover`, `cover.stop_cover`.
+- `climate.*`: `current_temperature`, `temperature` (cel), stan (`off` = WYŁ.), `hvac_action` (`heating`/`cooling`/`idle`), `current_humidity` (opcjonalnie), `min_temp`, `max_temp`. Akcja `climate.set_temperature`.
+- `sensor.*`: stan liczbowy.
+
+## Symulator
+`sdl_sim.yaml` wpisuje wartości według rodzaju encji (nie łączy się z HA). Klawisze: `D` offline HA, `N` NAN na bieżącej encji, `A` alarmy (przeszkoda na pierwszej bramie, okno na pierwszym termostacie).

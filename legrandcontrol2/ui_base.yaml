@@ -21,7 +21,7 @@ font:
     id: f_unit
     size: 28
     bpp: 4
-    glyphs: '%°CWVAkh /'
+    glyphs: '%°/ abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'   # jednostki z HA (°C, mm, mm/h, W, kWh, hPa, lx...)
   - file: "fonts/Nunito-Bold.ttf"
     id: f_word
     size: 36
@@ -61,6 +61,13 @@ font:
       - "\U000F0141"  # chevron-left
       - "\U000F0142"  # chevron-right
       - "\U000F0060"  # arrow-up-bold-circle-outline (powrót do grup)
+      - "\U000F0299"  # gate
+      - "\U000F116A"  # gate-open
+      - "\U000F081A"  # door
+      - "\U000F081C"  # door-open
+      - "\U000F0597"  # weather-rainy
+      - "\U000F1054"  # outdoor-lamp
+      - "\U000F0769"  # ceiling-light
   - file: "fonts/materialdesignicons-webfont.ttf"
     id: f_icon_s
     size: 18
