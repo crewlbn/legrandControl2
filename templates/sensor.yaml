@@ -1,0 +1,24 @@
+# Czujnik tylko do odczytu (temperatura, moc W, bateria %). Alert gdy wartość < warn_lo / err_lo ("-100000" = wyłączone).
+# Vars: grp idx title entity unit dec icon warn_lo err_lo
+esphome:
+  on_boot:
+    - priority: 600
+      then:
+        - lambda: |-
+            const int E = ${(grp|int) * 6 + (idx|int)};
+            id(ent_kind)[E] = 5; id(ent_state)[E] = -1; id(ent_flag)[E] = 0; id(ent_alert)[E] = 0;
+            id(ent_val)[E] = NAN; id(ent_aux)[E] = NAN; id(ent_aux2)[E] = NAN; id(ent_dec)[E] = 0;
+            id(ent_raw)[E] = 0; id(ent_name)[E] = "${title}";
+            id(ent_icon)[E] = "${icon}"; id(ent_unit)[E] = "${unit}"; id(ent_dec)[E] = ${dec};
+sensor:
+  - platform: homeassistant
+    id: ha_sens_g${grp}_e${idx}
+    entity_id: ${entity}
+    internal: true
+    on_value:
+      - lambda: |-
+          const int E = ${(grp|int) * 6 + (idx|int)};
+          id(ent_val)[E] = x;
+          id(ent_state)[E] = std::isnan(x) ? -1 : 0;
+          id(ent_alert)[E] = std::isnan(x) ? 0 : ((x < ${err_lo}) ? 2 : ((x < ${warn_lo}) ? 1 : 0));
+      - script.execute: ui_render

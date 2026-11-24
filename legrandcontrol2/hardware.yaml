@@ -1,78 +1,6 @@
+# Wejścia sprzętowe: enkoder + przycisk. Cała logika nawigacji jest w nav.yaml.
 globals:
-  - id: nav_level
-    type: int
-    restore_value: no
-    initial_value: '0'
-  - id: cur_group
-    type: int
-    restore_value: no
-    initial_value: '0'
-  - id: cur_item
-    type: int
-    restore_value: no
-    initial_value: '0'
-  - id: group_sizes
-    type: int[${total_groups}]
-    restore_value: no
-  - id: last_enc_val
-    type: int
-    restore_value: no
-    initial_value: '0'
-  - id: last_nav_ms
-    type: uint32_t
-    restore_value: no
-    initial_value: '0'
-
-# Skrypty rozszerzane przez szablony
-script:
-  - id: show_current_screen
-    mode: restart   # Przerywa poprzednią animację zamiast je kolejkować!
-    then:
-      - logger.log:
-          format: "Ekran -> Poziom:%d Grupa:%d Encja:%d"
-          args: [ 'id(nav_level)', 'id(cur_group)', 'id(cur_item)' ]
-
-  - id: dispatch_enter
-    then:
-      - if:
-          condition:
-            lambda: 'return id(nav_level) == 0;'
-          then:
-            # Wejście z Poziomu 0 (Grupa) do Poziomu 1 (pierwsza encja w grupie)
-            - lambda: |-
-                if (id(group_sizes)[id(cur_group)] > 0) {
-                  id(nav_level) = 1;
-                  id(cur_item) = 0;
-                }
-            - script.execute: show_current_screen
-
-  - id: dispatch_back
-    then:
-      - if:
-          condition:
-            lambda: 'return id(nav_level) == 2;'
-          then:
-            # Wyjście z trybu edycji suwaka (Poziom 2 -> Poziom 1)
-            - lambda: 'id(nav_level) = 1;'
-            - script.execute: show_current_screen
-          else:
-            - if:
-                condition:
-                  lambda: 'return id(nav_level) == 1;'
-                then:
-                  # Powrót z listy encji do wyboru grupy (Poziom 1 -> Poziom 0)
-                  - lambda: 'id(nav_level) = 0;'
-                  - script.execute: show_current_screen
-
-  - id: dispatch_slider_change
-    parameters:
-      val: int
-    then:
-      - logger.log:
-          level: VERBOSE
-          format: "Suwak: %d"
-          args: [ 'val' ]
-
+  - { id: last_enc_val, type: int, restore_value: no, initial_value: '0' }
 sensor:
   - platform: rotary_encoder
     name: "Knob Encoder"
@@ -88,39 +16,9 @@ sensor:
       - throttle: 100ms
     on_value:
       - lambda: |-
-          int current = (int)x;
-          int diff = current - id(last_enc_val);
-          id(last_enc_val) = current;
-          if (diff == 0) return;
-
-          if (id(nav_level) == 2) {
-            // POZIOM 2 (Edycja suwaka): płynna regulacja bez opóźnień, z limitem 0..100
-            int clamped = current;
-            if (clamped < 0) { clamped = 0; id(rotary_counter).publish_state(0); id(last_enc_val) = 0; }
-            if (clamped > 100) { clamped = 100; id(rotary_counter).publish_state(100); id(last_enc_val) = 100; }
-            id(dispatch_slider_change).execute(clamped);
-            return;
-          }
-
-          // POZIOM 0 i 1 (Nawigacja): debouncing 150ms, aby 1 "klik" = dokładnie 1 ekran
-          uint32_t now = millis();
-          if (now - id(last_nav_ms) < 150) return;
-          id(last_nav_ms) = now;
-
-          int dir = (diff > 0) ? 1 : -1;
-
-          if (id(nav_level) == 0) {
-            id(cur_group) = (id(cur_group) + dir + ${total_groups}) % ${total_groups};
-            id(show_current_screen).execute();
-          } else if (id(nav_level) == 1) {
-            int cnt = id(group_sizes)[id(cur_group)];
-            if (cnt > 0) {
-              id(cur_item) = (id(cur_item) + dir + cnt) % cnt;
-              id(show_current_screen).execute();
-            }
-          }
-
-
+          int diff = (int) x - id(last_enc_val);
+          id(last_enc_val) = (int) x;
+          if (diff != 0) id(nav_rotate).execute(diff);
 binary_sensor:
   - platform: gpio
     pin:
@@ -142,3 +40,15 @@ binary_sensor:
           - ON for at least 1000ms
         then:
           - script.execute: dispatch_back
+# Status łączności: ekran pokazuje "OFFLINE" i "--" zamiast nieaktualnych wartości
+interval:
+  - interval: 1s
+    then:
+      - lambda: |-
+          bool api_ok = api::global_api_server != nullptr && api::global_api_server->is_connected();
+          bool w_ok = wifi::global_wifi_component != nullptr && wifi::global_wifi_component->is_connected();
+          if (api_ok != id(ha_online) || w_ok != id(wifi_ok)) {
+            id(ha_online) = api_ok;
+            id(wifi_ok) = w_ok;
+            id(ui_render).execute();
+          }

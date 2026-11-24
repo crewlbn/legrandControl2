@@ -1,22 +1,69 @@
+# Czcionki: skala typograficzna ~1.3x: 16 -> 22 -> 28 -> 36 -> 72 (hero)
+# Nunito ma cyfry tabelaryczne (wszystkie 600/1000 em), więc wartości nie "skaczą".
 font:
-  # Mniejsza czcionka do nagłówków grup i podtytułów
-  - file: "fonts/Dongle-Regular.ttf"
-    id: font_small
-    size: 30
+  -
+    file: "fonts/Nunito-Regular.ttf"
+    id: f_cap
+    size: 16
     bpp: 4
-    glyphs: '!"%()+,-./0123456789:°?ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyzĄĆĘŁŃÓŚŹŻąćęłńóśźż• '
-
-  # Większa czcionka do głównych tytułów i wartości (np. 22.5 °C, 65%)
-  - file: "fonts/Dongle-Bold.ttf"
-    id: font_large
-    size: 60
+    glyphs: '!"%()+,-./0123456789:°?ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyzĄĆĘŁŃÓŚŹŻąćęłńóśźż·• –—'
+  - file: "fonts/Nunito-Bold.ttf"
+    id: f_cap_b
+    size: 16
     bpp: 4
-    glyphs: '!"%()+,-./0123456789:°?ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyzĄĆĘŁŃÓŚŹŻąćęłńóśźż• '
-
-lvgl:
-  displays:
-    - main_display
-  buffer_size: 12%
-  theme:
-    label:
-      text_font: font_small
+    glyphs: '!"%()+,-./0123456789:°?ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyzĄĆĘŁŃÓŚŹŻąćęłńóśźż·• –—'
+  - file: "fonts/Nunito-Regular.ttf"
+    id: f_name
+    size: 22
+    bpp: 4
+    glyphs: '!"%()+,-./0123456789:°?ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyzĄĆĘŁŃÓŚŹŻąćęłńóśźż·• –—'
+  - file: "fonts/Nunito-Regular.ttf"
+    id: f_unit
+    size: 28
+    bpp: 4
+    glyphs: '%°CWVAkh /'
+  - file: "fonts/Nunito-Bold.ttf"
+    id: f_word
+    size: 36
+    bpp: 4
+    glyphs: '!%()+,-./0123456789:°? ABCDEFGHIJKLMNOPQRSTUVWXYZĄĆĘŁŃÓŚŹŻ–—'
+  - file: "fonts/Nunito-Bold.ttf"
+    id: f_hero
+    size: 72
+    bpp: 4
+    glyphs: '0123456789.,-–—%°+ '
+  # Ikony Material Design Icons (codepointy z materialdesignicons.css v7.4.47)
+  - file: "fonts/materialdesignicons-webfont.ttf"
+    id: f_icon
+    size: 34
+    bpp: 4
+    glyphs: &mdi_glyphs
+      - "\U000F0335"  # lightbulb
+      - "\U000F0336"  # lightbulb-outline
+      - "\U000F00AC"  # blinds
+      - "\U000F1011"  # blinds-open
+      - "\U000F06D9"  # garage
+      - "\U000F06DA"  # garage-open
+      - "\U000F0393"  # thermostat
+      - "\U000F0238"  # fire
+      - "\U000F0717"  # snowflake
+      - "\U000F050F"  # thermometer
+      - "\U000F0241"  # flash
+      - "\U000F06A5"  # power-plug
+      - "\U000F05A9"  # wifi
+      - "\U000F05AA"  # wifi-off
+      - "\U000F07D0"  # home-assistant
+      - "\U000F0079"  # battery
+      - "\U000F12A1"  # battery-low
+      - "\U000F0083"  # battery-alert
+      - "\U000F0026"  # alert
+      - "\U000F0521"  # toggle-switch
+      - "\U000F0141"  # chevron-left
+      - "\U000F0142"  # chevron-right
+  - file: "fonts/materialdesignicons-webfont.ttf"
+    id: f_icon_s
+    size: 18
+    bpp: 4
+    glyphs:
+      - "\U000F0141"
+      - "\U000F0142"

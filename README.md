@@ -72,7 +72,7 @@ LegrandControl2/
 │   ├── group_card.yaml             # Szablon ekranu grupy (Poziom 0)
 │   ├── status_tile.yaml            # Szablon czujnika tylko do odczytu (Poziom 1)
 │   ├── action_toggle.yaml          # Szablon przełącznika ON/OFF typu bool (Poziom 1)
-│   └── arc_slider.yaml             # Szablon suwaka kołowego 0–100% (Poziom 1 i 2)
+│   └── (toggle, dimmer, shutter, garage, climate, sensor, link_status, group_card)
 ├── legrandcontrol2.yaml            # Główny plik: wybór ekranu oraz lista grup i encji
 ├── secrets.yaml                    # Dane dostępowe do sieci Wi-Fi
 └── README.md                       # Ten plik
@@ -119,26 +119,17 @@ Po pierwszym starcie dodaj urządzenie **legrandControl2** w Home Assistant (*Us
 
 ---
 
-## 5. Obsługa interfejsu (Nawigacja 2D)
+## 5. Obsługa interfejsu (XMB, styl OLED Stealth)
+Jeden ekran: pierścień segmentowy (jeden segment = jedna encja w grupie), łuk wartości (ściemniacz, roleta, termostat) i środek z ikoną, wartością, nazwą oraz opcjonalną pigułką statusu (`GRZEJE`, `OKNO`, `PRZESZKODA`, `OFFLINE`...).
+* **Poziom 0 (oś grup):** obrót = zmiana grupy, krótkie kliknięcie = wejście do encji.
+* **Poziom 1 (oś encji):** obrót = zmiana encji, krótkie kliknięcie = przełączenie (światło, gniazdko), start/stop bramy albo wejście w edycję (ściemniacz, roleta, termostat). Długie przytrzymanie = powrót do grup.
+* **Poziom 2 (edycja):** obrót zmienia wartość (ściemniacz i roleta 1%, termostat 0,5°), wysyłka do HA po 250 ms. Kliknięcie lub długie przytrzymanie zatwierdza.
+* Obrót i nawigacja nigdy nie wysyłają komend do HA. Komenda idzie tylko po kliknięciu na poziomie 1 albo po edycji.
+* Offline HA: wartości `--`, segmenty amber, pigułka `OFFLINE`.
 
-Interfejs działa w trzech poziomach głębokości:
-
-* **Poziom 0 — Wybór Grupy (oś pozioma):**
-    * **Obrót (CW / CCW):** Przełącza pomiędzy grupami (np. *Światło*, *Ogrzewanie*, *Rolety*).
-    * **Krótkie kliknięcie (`ENTER`, < 800 ms):** Wchodzi do wybranej grupy.
-* **Poziom 1 — Wybór Encji w Grupie (oś pionowa):**
-    * **Obrót (CW / CCW):** Przełącza encje wewnątrz bieżącej grupy.
-    * **Krótkie kliknięcie (`ENTER`):**
-        * Na kafelku `action_toggle` → natychmiast przełącza stan (`ON` ↔ `OFF`) w Home Assistant.
-        * Na kafelku `arc_slider` → wchodzi w **Poziom 2 (Tryb Edycji)**.
-    * **Długie przytrzymanie (`BACK`, ≥ 1000 ms):** Wraca do wyboru grup (Poziom 0).
-* **Poziom 2 — Edycja Wartości (dla `arc_slider`):**
-    * Łuk zmienia kolor na pomarańczowy.
-    * **Obrót (CW / CCW):** Zmienia wartość (`0–100%`) i wysyła ją do Home Assistanta po 250 ms od zatrzymania pokrętła.
-    * **Krótkie kliknięcie (`ENTER`) lub długie (`BACK`):** Zatwierdza i wraca do Poziomu 1.
+**Symulator** (`esphome run sdl_sim.yaml`): `LEFT/RIGHT` grupa, `UP/DOWN` encja (w edycji: wartość), `ENTER` OK, `ESC` BACK, `D` odłącz HA, `N` wartość NAN, `A` scenariusz alarmów. Opis encji: `ENRICHED_ENTITIES.md`, raport UX: `docs/ux-oled-stealth.md`.
 
 ---
-
 ## 6. Rozwiązywanie problemów
 
 * **Odwrotny kierunek obrotu enkodera:** Zamień miejscami numery pinów `pin_a` i `pin_b` w pliku `legrandcontrol2/hardware.yaml`.

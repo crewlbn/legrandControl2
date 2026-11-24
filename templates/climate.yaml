@@ -1,0 +1,82 @@
+# Termostat climate.* : temperatura (0.1°), cel (krok 0.5°), tryb, hvac_action, wilgotność, czujnik okna. Vars: grp idx title entity window
+esphome:
+  on_boot:
+    - priority: 600
+      then:
+        - lambda: |-
+            const int E = ${(grp|int) * 6 + (idx|int)};
+            id(ent_kind)[E] = 4; id(ent_state)[E] = -1; id(ent_flag)[E] = 0; id(ent_alert)[E] = 0;
+            id(ent_val)[E] = NAN; id(ent_aux)[E] = NAN; id(ent_aux2)[E] = NAN; id(ent_dec)[E] = 0;
+            id(ent_raw)[E] = 0; id(ent_name)[E] = "${title}";
+            id(ent_icon)[E] = "";  id(ent_min)[E] = 10; id(ent_max)[E] = 30; id(ent_step)[E] = 0.5f; id(ent_dec)[E] = 1;
+text_sensor:
+  - platform: homeassistant     # tryb pracy (stan encji climate)
+    id: ha_mode_g${grp}_e${idx}
+    entity_id: ${entity}
+    internal: true
+    on_value:
+      - lambda: |-
+          const int E = ${(grp|int) * 6 + (idx|int)};
+          if (x == "unavailable" || x == "unknown") id(ent_state)[E] = -1;
+          else if (x == "off") id(ent_state)[E] = 3;
+          else id(ent_state)[E] = id(ent_raw)[E];
+          id(ent_alert)[E] = id(ent_flag)[E] ? 1 : 0;
+      - script.execute: ui_render
+  - platform: homeassistant     # hvac_action: heating / cooling / idle
+    id: ha_act_g${grp}_e${idx}
+    entity_id: ${entity}
+    attribute: hvac_action
+    internal: true
+    on_value:
+      - lambda: |-
+          const int E = ${(grp|int) * 6 + (idx|int)};
+          id(ent_raw)[E] = (x == "heating") ? 1 : ((x == "cooling") ? 2 : 0);
+          if (id(ent_state)[E] >= 0 && id(ent_state)[E] != 3) id(ent_state)[E] = id(ent_raw)[E];
+      - script.execute: ui_render
+sensor:
+  - platform: homeassistant
+    id: ha_cur_g${grp}_e${idx}
+    entity_id: ${entity}
+    attribute: current_temperature
+    internal: true
+    on_value:
+      - lambda: 'id(ent_val)[${(grp|int) * 6 + (idx|int)}] = x;'
+      - script.execute: ui_render
+  - platform: homeassistant
+    id: ha_tgt_g${grp}_e${idx}
+    entity_id: ${entity}
+    attribute: temperature
+    internal: true
+    on_value:
+      - lambda: 'id(ent_aux)[${(grp|int) * 6 + (idx|int)}] = x;'
+      - script.execute: ui_render
+  - platform: homeassistant
+    id: ha_hum_g${grp}_e${idx}
+    entity_id: ${entity}
+    attribute: current_humidity
+    internal: true
+    on_value:
+      - lambda: 'id(ent_aux2)[${(grp|int) * 6 + (idx|int)}] = x;'
+      - script.execute: ui_render
+binary_sensor:
+  - platform: homeassistant
+    id: ha_win_g${grp}_e${idx}
+    entity_id: ${window}
+    internal: true
+    on_state:
+      - lambda: |-
+          id(ent_flag)[${(grp|int) * 6 + (idx|int)}] = x ? 1 : 0;
+          id(ent_alert)[${(grp|int) * 6 + (idx|int)}] = x ? 1 : 0;
+      - script.execute: ui_render
+script:
+  - id: !extend act_send
+    then:
+      - if:
+          condition:
+            lambda: 'return id(cur_group) == ${grp} && id(cur_item) == ${idx};'
+          then:
+          - homeassistant.action:
+              action: climate.set_temperature
+              data:
+                entity_id: ${entity}
+                temperature: !lambda 'return id(edit_val);'

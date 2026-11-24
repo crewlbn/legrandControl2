@@ -1,0 +1,286 @@
+# Wspólny model stanu i nawigacji (sprzęt + symulator).
+#   nav_level 0 = oś GRUP (obrót zmienia grupę), 1 = oś ENCJI (obrót zmienia encję), 2 = EDYCJA wartości.
+#   ENTER: 0 -> 1, 1 -> przełącz / wejdź w edycję, 2 -> zatwierdź.  BACK: 2 -> 1, 1 -> 0.
+# Encje: indeks płaski e = grupa*6 + idx (max 8 grup x 6 encji).
+# Rodzaje (ent_kind): 0 przełącznik, 1 ściemniacz, 2 roleta, 3 garaż, 4 termostat, 5 czujnik, 6 łącze (HA/Wi-Fi).
+globals:
+  - { id: nav_level, type: int, restore_value: no, initial_value: '0' }
+  - { id: cur_group, type: int, restore_value: no, initial_value: '0' }
+  - { id: cur_item,  type: int, restore_value: no, initial_value: '0' }
+  - { id: last_nav_ms, type: uint32_t, restore_value: no, initial_value: '0' }
+  - { id: group_sizes, type: 'int[8]', restore_value: no }
+  - { id: group_names, type: 'std::string[8]', restore_value: no }
+  - { id: ent_kind,  type: 'int[48]', restore_value: no }
+  - { id: ent_state, type: 'int[48]', restore_value: no }   # kod stanu zależny od rodzaju, -1 = niedostępne
+  - { id: ent_flag,  type: 'int[48]', restore_value: no }   # okno otwarte / przeszkoda / (łącze: 0=API 1=Wi-Fi)
+  - { id: ent_alert, type: 'int[48]', restore_value: no }   # 0 brak, 1 ostrzeżenie (amber), 2 awaria (crimson)
+  - { id: ent_dec,   type: 'int[48]', restore_value: no }   # liczba miejsc po przecinku
+  - { id: ent_raw,   type: 'int[48]', restore_value: no }   # termostat: ostatni hvac_action (0 idle, 1 heating, 2 cooling)
+  - { id: ent_val,   type: 'float[48]', restore_value: no } # wartość główna (NAN = brak)
+  - { id: ent_aux,   type: 'float[48]', restore_value: no } # termostat: temperatura docelowa
+  - { id: ent_aux2,  type: 'float[48]', restore_value: no } # termostat: wilgotność
+  - { id: ent_min,   type: 'float[48]', restore_value: no }
+  - { id: ent_max,   type: 'float[48]', restore_value: no }
+  - { id: ent_step,  type: 'float[48]', restore_value: no }
+  - { id: ent_name,  type: 'std::string[48]', restore_value: no }
+  - { id: ent_unit,  type: 'std::string[48]', restore_value: no }
+  - { id: ent_icon,  type: 'std::string[48]', restore_value: no }
+  - { id: edit_val,  type: float, restore_value: no, initial_value: '0' }
+  - { id: ha_online, type: bool, restore_value: no, initial_value: 'false' }
+  - { id: wifi_ok,   type: bool, restore_value: no, initial_value: 'false' }
+
+script:
+  # ---------- Akcje rozszerzane przez szablony encji (!extend) ----------
+  - id: act_primary   # ENTER na encji (poziom 1): przełącz / start-stop
+    then:
+      - logger.log: { level: VERBOSE, format: "act_primary" }
+  - id: act_send      # wysłanie edytowanej wartości do HA
+    then:
+      - logger.log: { level: VERBOSE, format: "act_send" }
+  - id: act_send_debounced
+    mode: restart
+    then:
+      - delay: 250ms
+      - script.execute: act_send
+
+  # ---------- Nawigacja ----------
+  - id: nav_group
+    parameters: { dir: int }
+    then:
+      - lambda: |-
+          if (id(nav_level) == 2) return;
+          id(cur_group) = (id(cur_group) + dir + ${total_groups}) % ${total_groups};
+          id(cur_item) = 0;
+          if (id(nav_level) > 1) id(nav_level) = 1;
+      - script.execute: ui_render
+  - id: nav_entity
+    parameters: { dir: int }
+    then:
+      - lambda: |-
+          if (id(nav_level) == 2) return;
+          int n = id(group_sizes)[id(cur_group)];
+          if (n <= 0) return;
+          id(cur_item) = (id(cur_item) + dir + n) % n;
+          id(nav_level) = 1;
+      - script.execute: ui_render
+  # Obrót enkodera: znaczenie zależy od poziomu
+  - id: nav_rotate
+    parameters: { diff: int }
+    then:
+      - lambda: |-
+          if (diff == 0) return;
+          if (id(nav_level) == 2) { id(edit_adjust).execute(diff); return; }
+          uint32_t now = millis();
+          if (now - id(last_nav_ms) < 150) return;   // 1 "klik" = 1 ekran
+          id(last_nav_ms) = now;
+          int dir = diff > 0 ? 1 : -1;
+          if (id(nav_level) == 0) id(nav_group).execute(dir);
+          else id(nav_entity).execute(dir);
+  - id: edit_adjust
+    parameters: { diff: int }
+    then:
+      - lambda: |-
+          int e = id(cur_group) * 6 + id(cur_item);
+          float v = id(edit_val) + diff * id(ent_step)[e];
+          if (v < id(ent_min)[e]) v = id(ent_min)[e];
+          if (v > id(ent_max)[e]) v = id(ent_max)[e];
+          id(edit_val) = v;
+      - script.execute: ui_render
+      - script.execute: act_send_debounced
+  - id: dispatch_enter
+    then:
+      - lambda: |-
+          int e = id(cur_group) * 6 + id(cur_item);
+          int k = id(ent_kind)[e];
+          if (id(nav_level) == 0) {
+            if (id(group_sizes)[id(cur_group)] > 0) id(nav_level) = 1;
+          } else if (id(nav_level) == 1) {
+            if (!id(ha_online) && k != 6) return;               // offline: brak akcji
+            if (k == 1 || k == 2 || k == 4) {                    // edytowalne: ściemniacz, roleta, termostat
+              float v = (k == 4) ? id(ent_aux)[e] : id(ent_val)[e];
+              if (k == 1 && id(ent_state)[e] == 0) v = 0;
+              if (std::isnan(v)) return;
+              id(edit_val) = v;
+              id(nav_level) = 2;
+            } else if (k == 0 || k == 3) {
+              id(act_primary).execute();
+            }
+          } else {
+            id(nav_level) = 1;
+            id(act_send_debounced).stop();
+            id(act_send).execute();
+          }
+      - script.execute: ui_render
+  - id: dispatch_back
+    then:
+      - lambda: |-
+          if (id(nav_level) == 2) { id(nav_level) = 1; id(act_send_debounced).stop(); id(act_send).execute(); }
+          else if (id(nav_level) == 1) id(nav_level) = 0;
+      - script.execute: ui_render
+
+  # ---------- Render: jedna encja w centrum + pierścień segmentowy + łuk wartości ----------
+  - id: ui_render
+    mode: restart
+    then:
+      - lambda: |-
+          const int MAXE = 6;
+          const lv_color_t BLACK = lv_color_hex(0x000000);
+          const lv_color_t C_ACC = lv_color_hex(${c_accent});
+          const lv_color_t C_ACC_HI = lv_color_hex(${c_accent_hi});
+          const lv_color_t C_WARN = lv_color_hex(${c_warn});
+          const lv_color_t C_ERR = lv_color_hex(${c_err});
+          const lv_color_t C_IDLE = lv_color_hex(${c_seg_idle});
+          const lv_color_t C_T1 = lv_color_hex(${c_text});
+          const lv_color_t C_T2 = lv_color_hex(${c_text_2});
+          const lv_color_t C_T3 = lv_color_hex(${c_text_3});
+          int g = id(cur_group);
+          int n = id(group_sizes)[g];
+          if (n <= 0) return;
+          int it = id(cur_item);
+          if (it >= n) it = 0;
+          int e = g * MAXE + it;
+          int lvl = id(nav_level);
+          bool edit = (lvl == 2);
+          bool online = id(ha_online);
+          int kind = id(ent_kind)[e];
+          int st = id(ent_state)[e];
+
+          // Alert encji: offline HA = ostrzeżenie dla wszystkich encji HA; łącza liczą się lokalnie
+          auto alert_of = [&](int ee) -> int {
+            int k = id(ent_kind)[ee];
+            if (k == 6) {
+              bool ok = (id(ent_flag)[ee] == 1) ? id(wifi_ok) : id(ha_online);
+              return ok ? 0 : 2;
+            }
+            if (!online) return 1;
+            return id(ent_alert)[ee];
+          };
+
+          std::string hero = "--", unit, word, badge, ctx, name = id(ent_name)[e], icon = id(ent_icon)[e];
+          int badge_lvl = 0;     // 0 neutralny, 1 amber, 2 crimson, 3 akcent
+          bool use_word = false, has_arc = false;
+          float pct = 0;
+          bool unavailable = (kind != 6) && (!online || st == -1);
+          char buf[48];
+          float v = id(ent_val)[e];
+
+          if (kind == 0) {
+            use_word = true;
+            word = unavailable ? "--" : (st == 1 ? "WŁĄCZONE" : "WYŁĄCZONE");
+          } else if (kind == 1) {
+            icon = (st == 1) ? "\U000F0335" : "\U000F0336";
+            has_arc = true; unit = "%";
+            if (edit) v = id(edit_val); else if (st == 0 || std::isnan(v)) v = (st == -1) ? NAN : 0;   // off / NAN -> 0%
+            if (!unavailable && !std::isnan(v)) { snprintf(buf, sizeof(buf), "%d", (int) roundf(v)); hero = buf; pct = v; }
+          } else if (kind == 2) {
+            has_arc = true; unit = "%";
+            if (edit) v = id(edit_val);
+            icon = (!std::isnan(v) && v > 0) ? "\U000F1011" : "\U000F00AC";
+            if (!unavailable && !std::isnan(v)) { snprintf(buf, sizeof(buf), "%d", (int) roundf(v)); hero = buf; pct = v; }
+            if (!unavailable && st == 1) badge = "OTWIERA";
+            if (!unavailable && st == 2) badge = "ZAMYKA";
+          } else if (kind == 3) {
+            use_word = true;
+            icon = (st == 0) ? "\U000F06D9" : "\U000F06DA";
+            static const char *G[] = {"ZAMKNIĘTA", "OTWARTA", "OTWIERA SIĘ", "ZAMYKA SIĘ", "ZATRZYMANA"};
+            word = unavailable ? "--" : (st >= 0 && st <= 4 ? G[st] : "--");
+            if (!unavailable && id(ent_flag)[e] == 1) { badge = "PRZESZKODA"; badge_lvl = 2; }
+          } else if (kind == 4) {
+            has_arc = true; unit = "°C";
+            float tgt = id(ent_aux)[e];
+            if (edit) tgt = id(edit_val);
+            icon = (st == 1) ? "\U000F0238" : (st == 2 ? "\U000F0717" : "\U000F0393");
+            float shown = edit ? tgt : v;
+            if (!unavailable && !std::isnan(shown)) { snprintf(buf, sizeof(buf), "%.1f", shown); hero = buf; }
+            if (!std::isnan(tgt)) pct = (tgt - id(ent_min)[e]) / (id(ent_max)[e] - id(ent_min)[e]) * 100.0f;
+            if (!unavailable) {
+              if (edit) ctx = "TEMP. DOCELOWA";
+              else {
+                char t[16] = "--", h[16] = "--";
+                if (!std::isnan(tgt)) snprintf(t, sizeof(t), "%.1f°", tgt);
+                if (!std::isnan(id(ent_aux2)[e])) snprintf(h, sizeof(h), "%.0f%%", id(ent_aux2)[e]);
+                snprintf(buf, sizeof(buf), "CEL %s  ·  %s", t, h); ctx = buf;
+              }
+              if (st == 1) badge = "GRZEJE";
+              else if (st == 2) badge = "CHŁODZI";
+              else if (st == 3) badge = "WYŁ.";
+              if (id(ent_flag)[e] == 1) { badge = "OKNO"; badge_lvl = 1; }
+            }
+          } else if (kind == 5) {
+            unit = id(ent_unit)[e];
+            if (!unavailable && !std::isnan(v)) { snprintf(buf, sizeof(buf), "%.*f", id(ent_dec)[e], v); hero = buf; }
+            if (!unavailable && id(ent_alert)[e] == 2) { badge = "AWARIA"; badge_lvl = 2; }
+            else if (!unavailable && id(ent_alert)[e] == 1) { badge = "UWAGA"; badge_lvl = 1; }
+          } else if (kind == 6) {
+            use_word = true;
+            bool ok = (id(ent_flag)[e] == 1) ? id(wifi_ok) : id(ha_online);
+            icon = (id(ent_flag)[e] == 1) ? (ok ? "\U000F05A9" : "\U000F05AA") : "\U000F07D0";
+            word = ok ? "POŁĄCZONO" : "BRAK";
+            if (!ok) { badge = "AWARIA"; badge_lvl = 2; }
+          }
+          if (kind != 6 && !online) { badge = "OFFLINE"; badge_lvl = 1; }
+          if (edit) { badge = "EDYCJA"; badge_lvl = 3; }
+
+          // --- Scena centralna ---
+          lv_label_set_text(id(lbl_icon), icon.c_str());
+          lv_obj_set_style_text_color(id(lbl_icon), edit ? C_ACC_HI : (unavailable ? C_T3 : C_T2), 0);
+          lv_label_set_text(id(lbl_hero), hero.c_str());
+          lv_label_set_text(id(lbl_unit), (hero == "--") ? "" : unit.c_str());
+          lv_label_set_text(id(lbl_word), word.c_str());
+          if (use_word) { lv_obj_add_flag(id(row_num), LV_OBJ_FLAG_HIDDEN); lv_obj_remove_flag(id(lbl_word), LV_OBJ_FLAG_HIDDEN); }
+          else { lv_obj_remove_flag(id(row_num), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_word), LV_OBJ_FLAG_HIDDEN); }
+          lv_obj_set_style_text_color(id(lbl_hero), unavailable ? C_T3 : C_T1, 0);
+          lv_obj_set_style_text_color(id(lbl_word), unavailable ? C_T3 : C_T1, 0);
+          lv_label_set_text(id(lbl_name), name.c_str());
+          lv_label_set_text(id(lbl_ctx), ctx.c_str());
+
+          // --- Pigułka ---
+          if (badge.empty()) lv_obj_add_flag(id(pill), LV_OBJ_FLAG_HIDDEN);
+          else {
+            lv_color_t pc = badge_lvl == 1 ? C_WARN : (badge_lvl == 2 ? C_ERR : (badge_lvl == 3 ? C_ACC_HI : C_T2));
+            lv_color_t pb = badge_lvl == 0 ? C_IDLE : lv_color_mix(pc, BLACK, 56);
+            lv_label_set_text(id(pill_lbl), badge.c_str());
+            lv_obj_set_style_text_color(id(pill_lbl), pc, 0);
+            lv_obj_set_style_bg_color(id(pill), pb, 0);
+            lv_obj_remove_flag(id(pill), LV_OBJ_FLAG_HIDDEN);
+          }
+
+          // --- Pasek grup (oś pozioma) ---
+          lv_label_set_text(id(bar_name), id(group_names)[g].c_str());
+          lv_obj_set_style_text_color(id(bar_name), edit ? C_T3 : (lvl == 0 ? C_ACC : C_T2), 0);
+          if (${total_groups} > 1) { lv_obj_remove_flag(id(bar_prev), LV_OBJ_FLAG_HIDDEN); lv_obj_remove_flag(id(bar_next), LV_OBJ_FLAG_HIDDEN); }
+          else { lv_obj_add_flag(id(bar_prev), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(bar_next), LV_OBJ_FLAG_HIDDEN); }
+
+          // --- Łuk wartości ---
+          if (has_arc) {
+            if (pct < 0) pct = 0;
+            if (pct > 100) pct = 100;
+            lv_obj_remove_flag(id(arc_val), LV_OBJ_FLAG_HIDDEN);
+            lv_arc_set_value(id(arc_val), (int) roundf(unavailable ? 0 : pct));
+            int w = edit ? ${arc_w_edit} : ${arc_w};
+            lv_obj_set_style_arc_width(id(arc_val), w, LV_PART_MAIN);
+            lv_obj_set_style_arc_width(id(arc_val), w, LV_PART_INDICATOR);
+            lv_obj_set_style_arc_color(id(arc_val), edit ? C_ACC_HI : C_ACC, LV_PART_INDICATOR);
+            lv_obj_set_style_arc_opa(id(arc_val), unavailable ? LV_OPA_TRANSP : (edit ? LV_OPA_COVER : LV_OPA_80), LV_PART_INDICATOR);
+          } else {
+            lv_obj_add_flag(id(arc_val), LV_OBJ_FLAG_HIDDEN);
+          }
+
+          // --- Pierścień segmentowy: N równych łuków, przerwy ${ring_gap}° ---
+          lv_obj_t *segs[MAXE] = { id(seg_0), id(seg_1), id(seg_2), id(seg_3), id(seg_4), id(seg_5) };
+          float span = 360.0f / n;
+          for (int i = 0; i < MAXE; i++) {
+            if (i >= n) { lv_obj_add_flag(segs[i], LV_OBJ_FLAG_HIDDEN); continue; }
+            float a0 = 270.0f + i * span + ${ring_gap} / 2.0f;
+            float a1 = a0 + span - ${ring_gap};
+            lv_arc_set_bg_angles(segs[i], ((int) roundf(a0)) % 360, ((int) roundf(a1)) % 360);
+            bool focus = (i == it);
+            int al = alert_of(g * MAXE + i);
+            lv_color_t c = C_IDLE;
+            if (al == 1) c = focus ? C_WARN : lv_color_mix(C_WARN, BLACK, 150);
+            else if (al == 2) c = focus ? C_ERR : lv_color_mix(C_ERR, BLACK, 150);
+            else if (focus) c = edit ? C_ACC_HI : C_ACC;
+            lv_obj_set_style_arc_color(segs[i], c, LV_PART_MAIN);
+            lv_obj_set_style_arc_width(segs[i], focus ? ${ring_w_focus} : ${ring_w}, LV_PART_MAIN);
+            lv_obj_remove_flag(segs[i], LV_OBJ_FLAG_HIDDEN);
+          }

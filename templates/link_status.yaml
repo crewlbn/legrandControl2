@@ -1,0 +1,11 @@
+# Status łącza lokalnego (nie z HA): link = "api" (połączenie z Home Assistant) albo "wifi". Vars: grp idx title link
+esphome:
+  on_boot:
+    - priority: 600
+      then:
+        - lambda: |-
+            const int E = ${(grp|int) * 6 + (idx|int)};
+            id(ent_kind)[E] = 6; id(ent_state)[E] = -1; id(ent_flag)[E] = 0; id(ent_alert)[E] = 0;
+            id(ent_val)[E] = NAN; id(ent_aux)[E] = NAN; id(ent_aux2)[E] = NAN; id(ent_dec)[E] = 0;
+            id(ent_raw)[E] = 0; id(ent_name)[E] = "${title}";
+            id(ent_icon)[E] = ""; id(ent_flag)[E] = (std::string("${link}") == "wifi") ? 1 : 0;

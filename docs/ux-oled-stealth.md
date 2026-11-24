@@ -1,0 +1,20 @@
+# OLED Stealth: raport UX (źródło: `.claude/skills/round-ux-design-rules`)
+
+## Obowiązkowe sprawdzenie UX
+1. **Styl i paleta:** OLED Stealth (pokój nocą, ramka okrągła). Tło `#000000`. Szarości z chłodnym odcieniem slate: `#1E2736` (segment nieaktywny), `#0F141C` (tor łuku), tekst `#F1F5F9` / `#94A3B8` / `#64748B`. Jedyny akcent `#0EA5E9` (edycja `#7DD3FC`). Ostrzeżenie `#F59E0B`, awaria `#EF4444`. Reguła 90-9-1: akcent jest tylko na fokusowanym segmencie i łuku wartości.
+2. **Punkt skupienia (0,5 s):** jedna encja w centrum: ikona MDI, wartość 72 px, nazwa.
+3. **Nawigacja i grupowanie:** obrót/LEFT-RIGHT = grupa, UP-DOWN = encja, OK = przełącz lub edycja, BACK = wyjście. Fokus a edycja różnią się: łuk 10 -> 16 px, jaśniejszy akcent, pigułka `EDYCJA`, wygaszony pasek grup.
+
+## Geometria (wyliczona)
+- Pierścień zewnętrzny: Ø356 (R=178, margines 2 px od krawędzi 360). N równych segmentów, przerwa 4°, segment fokusu 8 px, pozostałe 4 px. Start u góry (270°). Segment amber/crimson dla alertu.
+- Łuk wartości: R_in = R_out - padding = 178 - 20 = 158 -> Ø316, grubość 10 px (edycja 16), zakres 270° (135°->45°).
+- Obszar treści: R = 158 - 10 - 6 = 142 px. Wszystkie elementy mieszczą się w tym kole.
+- Typografia (skala ~1,3x): 16 (meta, pigułka, pasek) -> 22 (nazwa) -> 28 (jednostka) -> 36 (stany słowne) -> 72 (wartość). Stosunek sąsiednich poziomów >= 1,27. Nunito ma cyfry tabelaryczne (600/1000 em), więc wartości się nie przesuwają.
+- Odległości (y od środka): pasek grup -106, ikona -56, wartość +4, nazwa +58, kontekst +80, pigułka +112. Wartość i jednostka: 0-6 px, nazwa pod wartością ok. 8 px, pigułka oddzielona od nazwy ok. 20 px.
+- Pigułka: `radius: 999`, padding 12 x 3. Negatywna przestrzeń: ok. 60% koła wolne.
+- Brak scrollbarów: `scrollable: false`, `scrollbar_mode: OFF`, `pad_all: 0`, `border_width: 0` na stronie i kontenerach.
+
+## Odstępstwa od promptu (do decyzji)
+- Pasek grup pokazuje tylko bieżącą grupę z szewronami `‹ ›`. Sąsiednie nazwy nie mieszczą się: przy y=-106 szerokość koła wynosi ok. 170 px.
+- Sprzęt ma jeden enkoder. Dlatego zostają trzy poziomy: 0 = oś grup, 1 = oś encji, 2 = edycja. W symulatorze klawisze LEFT/RIGHT i UP/DOWN działają bezpośrednio. UP/DOWN przełącza na poziom 1, a ENTER na poziomie 0 tylko przechodzi do poziomu 1.
+- Alert encji jest oznaczony kolorem segmentu i pigułką, bez dodatkowych kropek.

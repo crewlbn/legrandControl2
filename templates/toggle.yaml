@@ -1,0 +1,31 @@
+# Przełącznik on/off (light.*, switch.*). Vars: grp idx title entity icon
+esphome:
+  on_boot:
+    - priority: 600
+      then:
+        - lambda: |-
+            const int E = ${(grp|int) * 6 + (idx|int)};
+            id(ent_kind)[E] = 0; id(ent_state)[E] = -1; id(ent_flag)[E] = 0; id(ent_alert)[E] = 0;
+            id(ent_val)[E] = NAN; id(ent_aux)[E] = NAN; id(ent_aux2)[E] = NAN; id(ent_dec)[E] = 0;
+            id(ent_raw)[E] = 0; id(ent_name)[E] = "${title}";
+            id(ent_icon)[E] = "${icon}";
+text_sensor:
+  - platform: homeassistant
+    id: ha_ts_g${grp}_e${idx}
+    entity_id: ${entity}
+    internal: true
+    on_value:
+      - lambda: |-
+          id(ent_state)[${(grp|int) * 6 + (idx|int)}] = (x == "on") ? 1 : ((x == "off") ? 0 : -1);
+      - script.execute: ui_render
+script:
+  - id: !extend act_primary
+    then:
+      - if:
+          condition:
+            lambda: 'return id(cur_group) == ${grp} && id(cur_item) == ${idx};'
+          then:
+          - homeassistant.action:
+              action: homeassistant.toggle
+              data:
+                entity_id: ${entity}

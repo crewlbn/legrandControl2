@@ -1,0 +1,22 @@
+# Styl: OLED STEALTH (round-ux-design-rules §5). Wszystkie kolory i wymiary UI w jednym miejscu.
+# Inny styl = podmiana tego pliku (palety) bez ruszania logiki.
+substitutions:
+  # --- Paleta (90-9-1): 90% tło, 9% treść, 1% akcent. Szarości z chłodnym (slate) odcieniem. ---
+  c_bg:        "0x000000"   # kanwa zlewa się z ramką (OLED)
+  c_seg_idle:  "0x1E2736"   # nieaktywny segment pierścienia (slate-800, ledwo widoczny)
+  c_track:     "0x0F141C"   # tor łuku wartości
+  c_text:      "0xF1F5F9"   # wartość główna (slate-100)
+  c_text_2:    "0x94A3B8"   # etykiety wtórne (slate-400, ~65% jasności)
+  c_text_3:    "0x64748B"   # metadane (slate-500)
+  c_accent:    "0x0EA5E9"   # jedyny akcent: fokus
+  c_accent_hi: "0x7DD3FC"   # akcent w trybie edycji (jaśniejszy + grubszy łuk)
+  c_warn:      "0xF59E0B"   # ostrzeżenie (amber)
+  c_err:       "0xEF4444"   # awaria (crimson)
+  # --- Geometria (wyliczona, patrz docs/ux-oled-stealth.md) ---
+  ring_d:        "356"      # pierścień segmentowy: 360 - 2*2px marginesu
+  ring_w:        "4"        # segment nieaktywny
+  ring_w_focus:  "8"        # segment z fokusem
+  ring_gap:      "4"        # przerwa kątowa między segmentami (stopnie)
+  arc_d:         "316"      # łuk wartości: R_in = 178 - 20 = 158
+  arc_w:         "10"
+  arc_w_edit:    "16"
