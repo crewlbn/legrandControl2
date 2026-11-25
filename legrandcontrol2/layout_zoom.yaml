@@ -7,7 +7,7 @@ substitutions:
   grp_ring_d:    "356"
   ring_w:        "4"
   ring_w_focus:  "8"
-  ring_gap:      "6"       # przerwa między segmentami (stopnie); przy zaokrągleniach min. 6
+  ring_gap:      "4"       # przerwa między segmentami (stopnie)
   grp_w:         "4"
   grp_w_focus:   "8"
   arc_d:         "316"     # R_in = 178 - 20 = 158
@@ -17,8 +17,7 @@ substitutions:
   zoom_anchor:   "0"       # 0 = symetrycznie wokół dawnego środka segmentu (luka naprzeciw), 1 = luka tuż przed dawnym początkiem
   zoom_dot_max:  "4"       # maks. rozmiar kropki grupy w stopniach (przy wielu grupach maleje do 1.5)
   zoom_perf:     "1"       # 1 = loguj fps/czas renderowania po każdej animacji (poziom DEBUG, tag "zoom")
-  zoom_selftest: "0"       # 1 = po 20 s od startu uruchom automatyczny test wydajności (warianty ukrywania widżetów), wyniki w logu
+  zoom_selftest: "1"       # 1 = po 20 s od startu uruchom automatyczny test wydajności (warianty ukrywania widżetów), wyniki w logu
   ring_nb:       "6"       # liczba kubełków rysowania pierścienia zoom (3-48)
   ring_inv_grp:  "1"       # kubełków na jeden prostokąt unieważniania (nb musi się dzielić; prostokątów < 32)
   enc_counts_per_step: "1"  # impulsów enkodera na jeden krok nawigacji (2 jeśli jeden "klik" przeskakuje o dwa)
-  ring_rounded:  "1"       # 1 = zaokrąglone końce segmentów pierścienia nawigacji (zoom), 0 = ostre (szybciej)

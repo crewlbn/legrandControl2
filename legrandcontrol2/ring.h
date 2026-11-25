@@ -1,15 +1,16 @@
-// Pierścienie układu "zoom" (nawigacja + pierścień treści) rysowane własnym kodem zamiast widżetów lv_arc.
+// Pierścienie układu "zoom" (nawigacja + pierścień treści) rysowane własnym rasteryzatorem.
 //
-// Przyczyna wolnych klatek: lv_draw_sw_arc liczy maski (kąt + dwa promienie) dla KAŻDEGO piksela
-// przecięcia obszaru przerysowania z kwadratem łuku. Łuki leżą na obwodzie, a ich kwadraty pokrywają
-// prawie cały ekran, więc każdy łuk kosztuje tyle co pełny ekran masek, niezależnie od długości.
-// Pomiar na ESP32-S3: pierścień treści (3 łuki Ø316) ~30 ms na klatkę, pierścień nawigacji ~50 ms.
+// Przyczyna wolnych klatek: lv_draw_sw_arc liczy maski (kąt + dwa promienie) dla każdego piksela
+// przecięcia obszaru przerysowania z kwadratem łuku, z dużym narzutem na każde wywołanie.
+// Pomiar na ESP32-S3 (wejście do grupy): 80-120 ms na klatkę, z czego ~50 ms sam pierścień nawigacji.
+// Cięcie łuków na kawałki z ciasnym przycięciem nic nie dało (narzut na wywołanie).
 //
-// Rozwiązanie: każdy łuk rysujemy jako kawałki po PIECE stopni, a każdy kawałek przycinamy do jego
-// własnego, ciasnego prostokąta (lv_draw_arc_get_area). Maski liczą się tylko w pobliżu pasma łuku,
-// więc koszt jest proporcjonalny do długości łuku, a nie do pola ekranu. Kawałki zachodzą na siebie
-// o 1 stopień i są nieprzezroczyste (krycie = kolor zmieszany z czarnym tłem), więc nie ma szwów.
-// Zaokrąglone końce to koła rysowane w tym samym kącie co koniec łuku (te same całkowite stopnie).
+// Rozwiązanie: piksele pasm łuków liczymy sami i piszemy bezpośrednio do bufora warstwy LVGL
+// (RGB565) w zdarzeniu DRAW_MAIN. Dla każdego wiersza liczone są tylko piksele w paśmie pierścienia
+// (2 pierwiastki na wiersz, 1 na piksel), krawędzie są antyaliasowane, kąty mają dokładność
+// ułamka stopnia (płynna animacja). Bez LVGL draw tasków, bez masek, bez szwów.
+// LVGL bez wątków (LV_USE_OS = NONE) wykonuje zadania rysowania od razu, więc w DRAW_MAIN bufor
+// zawiera już tło; etykiety rysowane później lądują na wierzchu.
 //
 // Unieważnianie: pierścień dzielimy na S.nb kubełków kątowych; przy zmianie odświeżamy tylko
 // kubełki, przez które przesunęły się końce łuków.
@@ -35,7 +36,6 @@ struct Seg {
 
 struct State {
   int nb = 12, grp = 1;      // kubełki unieważniania i kubełki na jeden prostokąt
-  bool rounded = false;      // zaokrąglone końce segmentów nawigacji
   bool no_content = false;   // test wydajności: bez pierścienia treści
   Seg cur[N], from[N], to[N];
   lv_obj_t *obj = nullptr;
@@ -144,120 +144,157 @@ inline void invalidate(Mask m) {
   }
 }
 
-static const int PIECE = 6;   // stopnie na kawałek (360 musi się dzielić)
+// ---------- rasteryzator ----------
+struct Target {
+  uint8_t *base = nullptr;   // piksel (buf_area.x1, buf_area.y1)
+  int stride = 0;
+  lv_area_t buf{};           // obszar bufora (współrzędne ekranu)
+  lv_area_t clip{};          // obszar, w którym wolno rysować
+};
 
-inline lv_color_t on_black(uint32_t c, int opa) {
-  if (opa >= 255) return lv_color_hex(c);
-  return lv_color_hex(mix(0x000000, c, opa / 255.0f));
+static inline void blend565(uint16_t *p, uint16_t c, uint32_t a32) {   // a32: 0..32
+  if (a32 >= 32) { *p = c; return; }
+  if (a32 == 0) return;
+  uint32_t fg = (c | ((uint32_t) c << 16)) & 0x07E0F81F;
+  uint32_t bg = (*p | ((uint32_t) *p << 16)) & 0x07E0F81F;
+  uint32_t r = ((((fg - bg) * a32) >> 5) + bg) & 0x07E0F81F;
+  *p = (uint16_t) ((r >> 16) | r);
 }
 
-inline void draw_disc(lv_layer_t *layer, const lv_area_t &clip, float x, float y, int d, lv_color_t col,
-                      int border = 0, lv_color_t bcol = lv_color_black()) {
-  lv_area_t a;
-  a.x1 = (int) lroundf(x - d / 2.0f);
-  a.y1 = (int) lroundf(y - d / 2.0f);
-  a.x2 = a.x1 + d - 1;
-  a.y2 = a.y1 + d - 1;
-  lv_area_t c;
-  if (!intersect(&c, &clip, &a)) return;
-  lv_draw_rect_dsc_t r;
-  lv_draw_rect_dsc_init(&r);
-  r.bg_color = col;
-  r.bg_opa = LV_OPA_COVER;
-  r.radius = LV_RADIUS_CIRCLE;
-  r.border_width = border;
-  r.border_color = bcol;
-  r.border_opa = border ? LV_OPA_COVER : LV_OPA_TRANSP;
-  const lv_area_t saved = layer->_clip_area;
-  layer->_clip_area = c;
-  lv_draw_rect(layer, &r, &a);
-  layer->_clip_area = saved;
-}
+static inline float clamp01(float v) { return v < 0.0f ? 0.0f : (v > 1.0f ? 1.0f : v); }
 
-// Pasmo łuku [a0, a0 + len] stopni (0 = prawo, zgodnie z ruchem wskazówek), promień zewnętrzny rr, grubość w.
-// opa < 255: prawdziwe przenikanie (bez zakładki kawałków i bez zaokrągleń, żeby nic nie mieszało się podwójnie).
-inline void draw_band(lv_layer_t *layer, const lv_area_t &clip, int cx, int cy, int rr, int w,
-                      float a0, float len, lv_color_t col, bool rounded, int opa = 255) {
-  if (len < 0.5f || w <= 0) return;
-  int s = (int) lroundf(a0), e = (int) lroundf(a0 + len);
-  if (e <= s) e = s + 1;
-  const bool full = (e - s) >= 360;
-  if (full) e = s + 360;
-  const lv_area_t saved = layer->_clip_area;
-  int k0 = (int) floorf((float) s / PIECE), k1 = (int) ceilf((float) e / PIECE);
-  for (int k = k0; k < k1; k++) {
-    int ps = k * PIECE, pe = ps + PIECE + (opa >= 255 ? 1 : 0);   // +1 stopień zakładki (tylko nieprzezroczyste)
-    if (ps < s) ps = s;
-    if (pe > e) pe = e;
-    if (pe <= ps) continue;
-    int base = (int) floorf((float) ps / 360.0f) * 360;
-    int as = ps - base, ae = pe - base;                     // as w 0..359, ae w 1..361
-    if (ae > 360) ae = 360;
-    lv_area_t box;
-    lv_draw_arc_get_area(cx, cy, rr, as, ae, w, false, &box);
-    lv_area_t c;
-    if (!intersect(&c, &clip, &box)) continue;
-    lv_draw_arc_dsc_t d;
-    lv_draw_arc_dsc_init(&d);
-    d.color = col;
-    d.width = w;
-    d.center.x = cx;
-    d.center.y = cy;
-    d.radius = rr;
-    d.opa = (lv_opa_t) (opa > 255 ? 255 : opa);
-    d.rounded = 0;
-    d.start_angle = as;
-    d.end_angle = ae % 360;
-    if (d.start_angle == d.end_angle) continue;
-    layer->_clip_area = c;
-    lv_draw_arc(layer, &d);
-    layer->_clip_area = saved;
+// Pasmo pierścienia: promień zewnętrzny ro (krawędź), grubość w, kąty [a0, a0 + len] stopni
+// (0 = prawo, rosną zgodnie z ruchem wskazówek zegara), krycie 0-255. Ostre, antyaliasowane końce.
+inline void band(const Target &t, float cx, float cy, float ro, float w, float a0, float len, uint32_t rgb, int opa) {
+  if (len <= 0.05f || w <= 0.0f || opa <= 0) return;
+  const float ri = ro - w;
+  const bool full = len >= 359.9f;
+  const float k = 3.14159265f / 180.0f;
+  const float c0 = cosf(a0 * k), s0 = sinf(a0 * k);
+  const float c1 = cosf((a0 + len) * k), s1 = sinf((a0 + len) * k);
+  const bool wide = len > 180.0f;
+  const uint16_t col = lv_color_to_u16(lv_color_hex(rgb));
+  // prostokąt pasma (całe koło przy szerokich łukach; dla krótkich: otoczka końców i środka)
+  float bx1 = cx - ro - 1, bx2 = cx + ro + 1, by1 = cy - ro - 1, by2 = cy + ro + 1;
+  if (!full && len < 90.0f) {
+    float xs[4] = {cx + c0 * ro, cx + c0 * ri, cx + c1 * ro, cx + c1 * ri};
+    float ys[4] = {cy + s0 * ro, cy + s0 * ri, cy + s1 * ro, cy + s1 * ri};
+    bx1 = bx2 = xs[0]; by1 = by2 = ys[0];
+    for (int i = 1; i < 4; i++) { bx1 = fminf(bx1, xs[i]); bx2 = fmaxf(bx2, xs[i]); by1 = fminf(by1, ys[i]); by2 = fmaxf(by2, ys[i]); }
+    for (int q = 0; q < 4; q++) {                    // osie 0/90/180/270 wewnątrz łuku poszerzają prostokąt
+      float qa = q * 90.0f;
+      float d = fmodf(qa - a0, 360.0f);
+      if (d < 0) d += 360.0f;
+      if (d <= len) {
+        float qx = cx + cosf(qa * k) * ro, qy = cy + sinf(qa * k) * ro;
+        bx1 = fminf(bx1, qx); bx2 = fmaxf(bx2, qx); by1 = fminf(by1, qy); by2 = fmaxf(by2, qy);
+      }
+    }
+    bx1 -= 1.5f; bx2 += 1.5f; by1 -= 1.5f; by2 += 1.5f;
   }
-  if (rounded && !full && opa >= 255) {
-    const float rm = rr - w / 2.0f - 0.5f, k = 3.14159265f / 180.0f;
-    draw_disc(layer, clip, cx + cosf(s * k) * rm, cy + sinf(s * k) * rm, w, col);
-    draw_disc(layer, clip, cx + cosf(e * k) * rm, cy + sinf(e * k) * rm, w, col);
+  int y1 = (int) floorf(by1), y2 = (int) ceilf(by2), x1b = (int) floorf(bx1), x2b = (int) ceilf(bx2);
+  if (y1 < t.clip.y1) y1 = t.clip.y1;
+  if (y2 > t.clip.y2) y2 = t.clip.y2;
+  if (x1b < t.clip.x1) x1b = t.clip.x1;
+  if (x2b > t.clip.x2) x2b = t.clip.x2;
+  if (y1 > y2 || x1b > x2b) return;
+  const float ro1 = ro + 0.5f, ri1 = ri - 0.5f;
+  const float aop = opa / 255.0f;
+  for (int y = y1; y <= y2; y++) {
+    float dy = y - cy;
+    float o2 = ro1 * ro1 - dy * dy;
+    if (o2 <= 0) continue;
+    float ox = sqrtf(o2);
+    float i2 = ri1 * ri1 - dy * dy;
+    float ix = i2 > 0 ? sqrtf(i2) : -1.0f;
+    uint16_t *row = (uint16_t *) (t.base + (y - t.buf.y1) * t.stride) - t.buf.x1;
+    for (int side = 0; side < 2; side++) {
+      int xa, xb;
+      if (ix < 0) {                                  // wiersz przez sam szczyt/spód: jeden odcinek
+        if (side) break;
+        xa = (int) floorf(cx - ox); xb = (int) ceilf(cx + ox);
+      } else if (side == 0) {
+        xa = (int) floorf(cx - ox); xb = (int) ceilf(cx - ix);
+      } else {
+        xa = (int) floorf(cx + ix); xb = (int) ceilf(cx + ox);
+      }
+      if (xa < x1b) xa = x1b;
+      if (xb > x2b) xb = x2b;
+      for (int x = xa; x <= xb; x++) {
+        float dx = x - cx;
+        float d = sqrtf(dx * dx + dy * dy);
+        float cov = clamp01(ro + 0.5f - d) * clamp01(d - ri + 0.5f);
+        if (cov <= 0.0f) continue;
+        if (!full) {
+          float e0 = c0 * dy - s0 * dx + 0.5f;       // odległość od krawędzi początku (po stronie łuku > 0)
+          float e1 = s1 * dx - c1 * dy + 0.5f;       // odległość od krawędzi końca
+          float ca = wide ? fmaxf(clamp01(e0), clamp01(e1)) : clamp01(e0) * clamp01(e1);
+          if (!wide && (e0 <= 0.0f || e1 <= 0.0f)) continue;
+          if (wide) {                                 // szeroki łuk: wyklucz klin przeciwny (po drugiej stronie środka)
+            if (e0 <= 0.0f && e1 <= 0.0f) continue;
+          }
+          cov *= ca;
+        }
+        uint32_t a32 = (uint32_t) lroundf(cov * aop * 32.0f);
+        blend565(&row[x], col, a32);
+      }
+    }
   }
 }
 
-inline void draw_content(lv_layer_t *layer, const lv_area_t &clip, int cx, int cy) {
+inline void draw_content(const Target &t, float cx, float cy) {
   if (C.mode == 0 || S.no_content) return;
-  const int rr = content_r, w = C.width;
+  const float rr = content_r, w = C.width;
   if (C.mode == 1) {
-    draw_band(layer, clip, cx, cy, rr, w, 45.0f, 90.0f, lv_color_hex(C.c_off), false);     // dół: poza skalą
-    draw_band(layer, clip, cx, cy, rr, w, 135.0f, 270.0f, lv_color_hex(C.c_track), false); // skala
+    band(t, cx, cy, rr, w, 45.0f, 90.0f, C.c_off, 255);          // dół: poza skalą
+    band(t, cx, cy, rr, w, 135.0f, 270.0f, C.c_track, 255);      // skala
     float p = C.pct < 0 ? 0 : (C.pct > 100 ? 100 : C.pct);
-    if (C.fill && p > 0.2f) draw_band(layer, clip, cx, cy, rr, w, 135.0f, p * 2.7f, lv_color_hex(C.c_fill), true);
-    if (!std::isnan(C.dot)) {
+    if (C.fill && p > 0.05f) band(t, cx, cy, rr, w, 135.0f, p * 2.7f, C.c_fill, 255);
+    if (!std::isnan(C.dot)) {                                       // kreska (np. aktualna temperatura)
       float q = C.dot < 0 ? 0 : (C.dot > 100 ? 100 : C.dot);
-      int a = (int) lroundf(135.0f + q * 2.7f);
-      const float rm = rr - w / 2.0f - 0.5f, k = 3.14159265f / 180.0f;
-      draw_disc(layer, clip, cx + cosf(a * k) * rm, cy + sinf(a * k) * rm, w + 4, lv_color_hex(0xF1F5F9), 2, lv_color_black());
+      float a = 135.0f + q * 2.7f;
+      band(t, cx, cy, rr + 4, w + 8, a - 1.9f, 3.8f, 0x000000, 255);   // czarna obwódka
+      band(t, cx, cy, rr + 3, w + 6, a - 0.9f, 1.8f, 0xF1F5F9, 255);
     }
   } else {
     uint32_t c = (C.mode == 3) ? C.c_track : C.c_fill;
     int opa = (C.mode == 2) ? 204 : (C.mode == 4 ? 128 : 255);
-    draw_band(layer, clip, cx, cy, rr, w, 270.0f, 360.0f, on_black(c, opa), false);
+    band(t, cx, cy, rr, w, 0.0f, 360.0f, c, opa);
   }
 }
 
 // Rysowanie (zdarzenie DRAW_MAIN obiektu ring_canvas): pierścień treści, potem segmenty nawigacji.
 inline void draw_cb(lv_event_t *e) {
   lv_layer_t *layer = lv_event_get_layer(e);
-  int cx, cy, r;
-  geometry(&cx, &cy, &r);
-  const lv_area_t clip = layer->_clip_area;
-  draw_content(layer, clip, cx, cy);
+  if (layer == nullptr) return;
+  // dokończ wcześniejsze zadania LVGL (tło), żeby nie zamazały naszych pikseli
+  for (int guard = 0; layer->draw_task_head != nullptr && guard < 64; guard++) lv_draw_dispatch_layer(nullptr, layer);
+  if (lv_draw_layer_alloc_buf(layer) == nullptr || layer->draw_buf == nullptr) return;
+  if (layer->draw_buf->header.cf != LV_COLOR_FORMAT_RGB565) {
+    static bool warned = false;
+    if (!warned) { warned = true; ESP_LOGE("ring", "nieobslugiwany format bufora %d (wymagany RGB565)", (int) layer->draw_buf->header.cf); }
+    return;
+  }
+  Target t;
+  t.buf = layer->buf_area;
+  t.stride = layer->draw_buf->header.stride;
+  t.base = (uint8_t *) layer->draw_buf->data;
+  if (!intersect(&t.clip, &layer->_clip_area, &t.buf)) return;
+  lv_area_t oc;
+  lv_obj_get_coords(S.obj, &oc);
+  const float cx = oc.x1 + (lv_area_get_width(&oc) - 1) / 2.0f;
+  const float cy = oc.y1 + (lv_area_get_height(&oc) - 1) / 2.0f;
+  const float r = lv_area_get_width(&oc) / 2.0f;
+  draw_content(t, cx, cy);
   for (int pass = 0; pass < 2; pass++) {          // najpierw łuki znikające, na nich pojawiające się
     for (int i = 0; i < N; i++) {
       const Seg &g = S.cur[i];
-      if (!g.vis || g.len < 0.4f || g.opa < 4) continue;
+      if (!g.vis || g.len < 0.2f || g.opa < 4) continue;
       bool vanishing = S.busy && !S.to[i].vis;
       if ((pass == 0) != vanishing) continue;
-      draw_band(layer, clip, cx, cy, r, g.width, g.a0, g.len, lv_color_hex(g.color), S.rounded, g.opa);
+      band(t, cx, cy, r, g.width, g.a0, g.len, g.color, g.opa);
     }
   }
-  layer->_clip_area = clip;
 }
 
 // Unieważnienie pierścienia treści w zakresie kątów [a, b] (cały okrąg: a = 0, b = 360).
@@ -324,10 +361,9 @@ inline void configure(int nb, int grp) {
   if (S.obj) invalidate((((Mask) 1) << S.nb) - 1);
 }
 
-inline void init(lv_obj_t *obj, bool perf, int nb, int grp, bool rounded, int content_radius) {
+inline void init(lv_obj_t *obj, bool perf, int nb, int grp, int content_radius) {
   S.obj = obj;
   content_r = content_radius;
-  S.rounded = rounded;
   S.nb = (nb >= 3 && nb <= NB_MAX) ? nb : 12;
   S.grp = (grp >= 1 && S.nb % grp == 0) ? grp : 1;
   S.perf = perf;

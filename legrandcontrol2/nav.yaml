@@ -158,16 +158,15 @@ script:
           else if (id(nav_level) == 1) id(nav_level) = 0;
       - script.execute: ui_render
 
-  # Automatyczny test wydajności (zoom_selftest: "1"): wejście/wyjście z grupy dla kilku podziałów pierścienia (ring::configure)
   # Automatyczny test wydajności (zoom_selftest: "1"): wejście/wyjście z grupy, warianty rozdzielające koszty
-  # (końce łuków, pierścień treści, teksty). Grupa 1 = encja z wartością, grupa 0 = encja on/off.
+  # (pierścień treści, teksty). Grupa 1 = encja z wartością, grupa 0 = encja on/off.
   - id: perf_selftest
     mode: single
     then:
     - lambda: |-
-        ESP_LOGI("selftest", "=== wariant A zaokraglone, pelny ekran");
+        ESP_LOGI("selftest", "=== wariant A pelny ekran");
         ring::configure(${ring_nb}, ${ring_inv_grp});
-        ring::S.rounded = true;
+        ring::S.no_content = false;
         id(nav_level) = 0; id(cur_group) = 1; id(cur_item) = 0;
         id(ui_render).execute();
     - delay: 800ms
@@ -188,9 +187,9 @@ script:
         
     - delay: 900ms
     - lambda: |-
-        ESP_LOGI("selftest", "=== wariant B ostre, pelny ekran");
+        ESP_LOGI("selftest", "=== wariant C bez pierscienia tresci");
         ring::configure(${ring_nb}, ${ring_inv_grp});
-        ring::S.rounded = false;
+        ring::S.no_content = true;
         id(nav_level) = 0; id(cur_group) = 1; id(cur_item) = 0;
         id(ui_render).execute();
     - delay: 800ms
@@ -211,32 +210,9 @@ script:
         
     - delay: 900ms
     - lambda: |-
-        ESP_LOGI("selftest", "=== wariant C zaokraglone, bez pierscienia tresci"); ring::S.no_content = true;
+        ESP_LOGI("selftest", "=== wariant D bez tekstow i ikon");
         ring::configure(${ring_nb}, ${ring_inv_grp});
-        ring::S.rounded = true;
-        id(nav_level) = 0; id(cur_group) = 1; id(cur_item) = 0;
-        id(ui_render).execute();
-    - delay: 800ms
-    - lambda: |-
-        id(dispatch_enter).execute();
-        lv_obj_add_flag(id(arc_base), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(arc_val), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(dot_cur), LV_OBJ_FLAG_HIDDEN);
-    - delay: 900ms
-    - lambda: |-
-        id(dispatch_back).execute();
-        lv_obj_add_flag(id(arc_base), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(arc_val), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(dot_cur), LV_OBJ_FLAG_HIDDEN);
-    - delay: 900ms
-    - lambda: |-
-        id(dispatch_enter).execute();
-        lv_obj_add_flag(id(arc_base), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(arc_val), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(dot_cur), LV_OBJ_FLAG_HIDDEN);
-    - delay: 900ms
-    - lambda: |-
-        id(dispatch_back).execute();
-        lv_obj_add_flag(id(arc_base), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(arc_val), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(dot_cur), LV_OBJ_FLAG_HIDDEN);
-    - delay: 900ms
-    - lambda: |-
-        ESP_LOGI("selftest", "=== wariant D zaokraglone, bez tekstow i ikon"); ring::S.no_content = false;
-        ring::configure(${ring_nb}, ${ring_inv_grp});
-        ring::S.rounded = true;
+        ring::S.no_content = false;
         id(nav_level) = 0; id(cur_group) = 1; id(cur_item) = 0;
         id(ui_render).execute();
     - delay: 800ms
@@ -257,55 +233,32 @@ script:
         lv_obj_add_flag(id(row_num), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_word), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_icon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_bigicon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_name), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_ctx), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(pill), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(bar_group), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gicon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gname), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gstat), LV_OBJ_FLAG_HIDDEN);
     - delay: 900ms
     - lambda: |-
-        ESP_LOGI("selftest", "=== wariant E zaokraglone, tylko pierscien nawigacji"); ring::S.no_content = true;
+        ESP_LOGI("selftest", "=== wariant E tylko pierscien nawigacji");
         ring::configure(${ring_nb}, ${ring_inv_grp});
-        ring::S.rounded = true;
+        ring::S.no_content = true;
         id(nav_level) = 0; id(cur_group) = 1; id(cur_item) = 0;
         id(ui_render).execute();
     - delay: 800ms
     - lambda: |-
         id(dispatch_enter).execute();
-        lv_obj_add_flag(id(arc_base), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(arc_val), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(dot_cur), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(row_num), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_word), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_icon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_bigicon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_name), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_ctx), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(pill), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(bar_group), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gicon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gname), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gstat), LV_OBJ_FLAG_HIDDEN);
+        lv_obj_add_flag(id(row_num), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_word), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_icon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_bigicon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_name), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_ctx), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(pill), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(bar_group), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gicon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gname), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gstat), LV_OBJ_FLAG_HIDDEN);
     - delay: 900ms
     - lambda: |-
         id(dispatch_back).execute();
-        lv_obj_add_flag(id(arc_base), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(arc_val), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(dot_cur), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(row_num), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_word), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_icon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_bigicon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_name), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_ctx), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(pill), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(bar_group), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gicon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gname), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gstat), LV_OBJ_FLAG_HIDDEN);
+        lv_obj_add_flag(id(row_num), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_word), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_icon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_bigicon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_name), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_ctx), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(pill), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(bar_group), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gicon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gname), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gstat), LV_OBJ_FLAG_HIDDEN);
     - delay: 900ms
     - lambda: |-
         id(dispatch_enter).execute();
-        lv_obj_add_flag(id(arc_base), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(arc_val), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(dot_cur), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(row_num), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_word), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_icon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_bigicon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_name), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_ctx), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(pill), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(bar_group), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gicon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gname), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gstat), LV_OBJ_FLAG_HIDDEN);
+        lv_obj_add_flag(id(row_num), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_word), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_icon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_bigicon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_name), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_ctx), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(pill), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(bar_group), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gicon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gname), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gstat), LV_OBJ_FLAG_HIDDEN);
     - delay: 900ms
     - lambda: |-
         id(dispatch_back).execute();
-        lv_obj_add_flag(id(arc_base), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(arc_val), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(dot_cur), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(row_num), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_word), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_icon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_bigicon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_name), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_ctx), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(pill), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(bar_group), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gicon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gname), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gstat), LV_OBJ_FLAG_HIDDEN);
+        lv_obj_add_flag(id(row_num), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_word), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_icon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_bigicon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_name), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_ctx), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(pill), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(bar_group), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gicon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gname), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gstat), LV_OBJ_FLAG_HIDDEN);
     - delay: 900ms
     - lambda: |-
-        ESP_LOGI("selftest", "=== wariant F ostre, tylko pierscien nawigacji");
+        ESP_LOGI("selftest", "=== wariant G pelny ekran, grupa 0 (okrag on/off)");
         ring::configure(${ring_nb}, ${ring_inv_grp});
-        ring::S.rounded = false;
-        id(nav_level) = 0; id(cur_group) = 1; id(cur_item) = 0;
-        id(ui_render).execute();
-    - delay: 800ms
-    - lambda: |-
-        id(dispatch_enter).execute();
-        lv_obj_add_flag(id(arc_base), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(arc_val), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(dot_cur), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(row_num), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_word), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_icon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_bigicon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_name), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_ctx), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(pill), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(bar_group), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gicon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gname), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gstat), LV_OBJ_FLAG_HIDDEN);
-    - delay: 900ms
-    - lambda: |-
-        id(dispatch_back).execute();
-        lv_obj_add_flag(id(arc_base), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(arc_val), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(dot_cur), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(row_num), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_word), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_icon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_bigicon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_name), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_ctx), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(pill), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(bar_group), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gicon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gname), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gstat), LV_OBJ_FLAG_HIDDEN);
-    - delay: 900ms
-    - lambda: |-
-        id(dispatch_enter).execute();
-        lv_obj_add_flag(id(arc_base), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(arc_val), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(dot_cur), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(row_num), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_word), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_icon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_bigicon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_name), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_ctx), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(pill), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(bar_group), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gicon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gname), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gstat), LV_OBJ_FLAG_HIDDEN);
-    - delay: 900ms
-    - lambda: |-
-        id(dispatch_back).execute();
-        lv_obj_add_flag(id(arc_base), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(arc_val), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(dot_cur), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(row_num), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_word), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_icon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_bigicon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_name), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_ctx), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(pill), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(bar_group), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gicon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gname), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gstat), LV_OBJ_FLAG_HIDDEN);
-    - delay: 900ms
-    - lambda: |-
-        ESP_LOGI("selftest", "=== wariant G zaokraglone, pelny ekran, grupa 0 (okrag on/off)"); ring::S.no_content = false;
-        ring::configure(${ring_nb}, ${ring_inv_grp});
-        ring::S.rounded = true;
+        ring::S.no_content = false;
         id(nav_level) = 0; id(cur_group) = 0; id(cur_item) = 0;
         id(ui_render).execute();
     - delay: 800ms
@@ -325,7 +278,7 @@ script:
         id(dispatch_back).execute();
         
     - delay: 900ms
-    - lambda: 'ring::configure(${ring_nb}, ${ring_inv_grp}); ring::S.rounded = ${ring_rounded} == 1; ring::S.no_content = false; ESP_LOGI("selftest", "=== koniec testu"); id(ui_render).execute();'
+    - lambda: 'ring::configure(${ring_nb}, ${ring_inv_grp}); ring::S.no_content = false; ESP_LOGI("selftest", "=== koniec testu"); id(ui_render).execute();'
 
   # ---------- Render: jedna encja w centrum + pierścień segmentowy + łuk wartości ----------
   - id: ui_render
@@ -573,7 +526,7 @@ script:
           // --- Pierścień treści ---
           if (ZOOM) {
             // układ zoom: rysowany przez ring.h (kawałki z ciasnym przycięciem, patrz komentarz w ring.h)
-            if (ring::S.obj == nullptr) { lv_obj_remove_flag(id(ring_canvas), LV_OBJ_FLAG_HIDDEN); ring::init(id(ring_canvas), ${zoom_perf} == 1, ${ring_nb}, ${ring_inv_grp}, ${ring_rounded} == 1, ${arc_d} / 2); }
+            if (ring::S.obj == nullptr) { lv_obj_remove_flag(id(ring_canvas), LV_OBJ_FLAG_HIDDEN); ring::init(id(ring_canvas), ${zoom_perf} == 1, ${ring_nb}, ${ring_inv_grp}, ${arc_d} / 2); }
             lv_obj_add_flag(id(arc_val), LV_OBJ_FLAG_HIDDEN);
             lv_obj_add_flag(id(arc_base), LV_OBJ_FLAG_HIDDEN);
             lv_obj_add_flag(id(dot_cur), LV_OBJ_FLAG_HIDDEN);
@@ -680,7 +633,7 @@ script:
           // ===== Układ zoom: jeden pierścień rysowany przez ring.h (animacja, przycinanie do kubełków 30°) =====
           if (ZOOM) {
             lv_obj_remove_flag(id(ring_canvas), LV_OBJ_FLAG_HIDDEN);
-            if (ring::S.obj == nullptr) ring::init(id(ring_canvas), ${zoom_perf} == 1, ${ring_nb}, ${ring_inv_grp}, ${ring_rounded} == 1, ${arc_d} / 2);
+            if (ring::S.obj == nullptr) ring::init(id(ring_canvas), ${zoom_perf} == 1, ${ring_nb}, ${ring_inv_grp}, ${arc_d} / 2);
             const int G = ${total_groups};
             const float gap = ${ring_gap};
             const float span = 360.0f / G;
@@ -700,7 +653,6 @@ script:
                 dlen = fminf((float) ${zoom_dot_max}, 54.0f / (1.5f * D));   // kropki maleją przy wielu grupach, ale nie znikają
                 if (dlen < 1.5f) dlen = 1.5f;
                 dgap = dlen * 0.5f;
-                if (${ring_rounded}) dgap += (${ring_w_focus} - 2) / (${ent_ring_d} / 2.0f) * 57.3f;   // zaokrąglenia wystają o pół grubości z każdej strony
                 W = D * dlen + (D - 1) * dgap;
               }
               const float pad = 6.0f;

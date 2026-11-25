@@ -107,7 +107,7 @@ LegrandControl2/
 | `dimmer.yaml` | `light.*` | `entity` | edycja 0-100%; światło bez ściemniania (wykrywane z `supported_color_modes`) przełącza |
 | `shutter.yaml` | `cover.*` z pozycją | `entity` | edycja 0-100% |
 | `garage.yaml` | `cover.*` (brama, drzwi) | `entity`, `style` (`garage`, `gate`, `door`) | otwórz / zamknij / zatrzymaj |
-| `climate.yaml` | `climate.*` | `entity` | edycja temp. docelowej (krok 0,5°, zakres `min_temp`..`max_temp` z HA). Łuk = temperatura docelowa, biała kropka = aktualna |
+| `climate.yaml` | `climate.*` | `entity` | edycja temp. docelowej (krok 0,5°, zakres `min_temp`..`max_temp` z HA). Łuk = temperatura docelowa, biała kreska = aktualna |
 | `sensor.yaml` | `sensor.*` | `entity`, `unit`, `dec`, `icon`, `warn_lo`, `err_lo` | brak (tylko odczyt) |
 | `link_status.yaml` | lokalne API / Wi-Fi | `link: api` lub `wifi` | brak (tylko odczyt) |
 | `flag.yaml` | `binary_sensor.*` (dodatek do encji o tym samym `grp`/`idx`) | `entity`, `level` (1 amber, 2 crimson) | okno przy termostacie (`OKNO`), przeszkoda przy bramie (`PRZESZKODA`) |
@@ -122,8 +122,7 @@ Encja, której nie ma w HA albo jest niedostępna, pokazuje `--`, a OK jest na n
 | `zoom_anchor` | `0` | 0 = grupa rośnie symetrycznie, 1 = luka tuż przed dawnym początkiem |
 | `zoom_dot_max` | `4` | maks. rozmiar kropki grupy (stopnie) |
 | `ring_nb`, `ring_inv_grp` | `6`, `1` | podział pierścienia przy rysowaniu (najszybszy w pomiarach na ESP32-S3) |
-| `ring_rounded` | `1` | zaokrąglone końce segmentów nawigacji; `0` = ostre (jeśli zaokrąglenia spowolnią animację) |
-| `ring_gap` | `6` | przerwa między segmentami w stopniach |
+| `ring_gap` | `4` | przerwa między segmentami w stopniach |
 | `enc_counts_per_step` | `1` | impulsy enkodera na jeden krok. Enkoder ma `resolution: 1` w `hardware.yaml` (1 impuls na ząbek); zmień tylko, jeśli log `[enc]` pokazuje więcej niż 1 impuls na ząbek |
 | `zoom_perf` | `1` | log `[zoom]` z fps i czasem renderowania po każdej animacji |
 | `zoom_selftest` | `0` | `1` = 20 s po starcie automatyczny test wydajności (wyniki w logu `[selftest]`) |
@@ -152,9 +151,9 @@ Po pierwszym starcie dodaj urządzenie w Home Assistant (*Ustawienia → Urządz
 ---
 
 ## 5. Obsługa interfejsu (XMB, styl OLED Stealth, układ zoom)
-Jeden ekran. Na krawędzi cienki pierścień nawigacji (zaokrąglone segmenty), w środku pierścień treści (pełny okrąg), a w centrum ikona, wartość lub duża ikona stanu, nazwa, mały podpis i opcjonalna pigułka (`GRZEJE`, `OKNO`, `PRZESZKODA`, `OFFLINE`, `EDYCJA`...).
+Jeden ekran. Na krawędzi cienki pierścień nawigacji (segmenty z ostrymi końcami), w środku pierścień treści (pełny okrąg), a w centrum ikona, wartość lub duża ikona stanu, nazwa, mały podpis i opcjonalna pigułka (`GRZEJE`, `OKNO`, `PRZESZKODA`, `OFFLINE`, `EDYCJA`...).
 * **Pierścień treści = czy encją da się sterować.** Encje tylko do odczytu (czujniki, status połączenia) nie mają okręgu.
-  * Wartość (ściemniacz, roleta, termostat): górne 270° to skala z wypełnieniem, dolne 90° jest przyciemnione (poza skalą). Termostat: biała kropka = aktualna temperatura.
+  * Wartość (ściemniacz, roleta, termostat): górne 270° to skala z wypełnieniem, dolne 90° jest przyciemnione (poza skalą). Termostat: biała kreska = aktualna temperatura.
   * Stan on/off (przełącznik, światło bez ściemniania, brama): cały okrąg zapalony = włączone / otwarte, zgaszony = wyłączone / zamknięte, przygaszony = brama w ruchu lub zatrzymana. Zamiast napisu duża ikona stanu, pod nazwą mały podpis (`WŁ.`, `ZAMKNIĘTA`...).
 * **Poziom 0 (grupy):** pierścień dzieli się na równe segmenty grup, jasny = bieżąca grupa. Środek: duża ikona grupy, nazwa i status (`WŁĄCZONE: 2 / 4`, `OTWARTE: 1 / 3`, `WSZYSTKIE ZAMKNIĘTE`, temperatura termostatu i cel, wartość pierwszego czujnika, `POŁĄCZONO`). Pigułka: `AWARIA`, `UWAGA`, `OFFLINE` albo `GRZEJE`. Obrót zmienia grupę, kliknięcie wchodzi do grupy.
 * **Wejście do grupy:** segment grupy płynnie rośnie na prawie cały obwód i dzieli się na encje, pozostałe grupy zmniejszają się do kropek w luce. Kropki mają kolor alertu swojej grupy (amber / crimson).

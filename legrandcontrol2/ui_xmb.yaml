@@ -610,7 +610,7 @@ lvgl:
             indicator:
               arc_width: ${arc_w}
               arc_color: ${c_accent}
-              arc_rounded: true
+              arc_rounded: false
         - obj:
             id: pip_0
             align: CENTER
