@@ -48,7 +48,10 @@ struct State {
   lv_obj_t *obj = nullptr;
   bool busy = false, inited = false, perf = false, perf_hooked = false, rendered = false;
   uint32_t anim_t0 = 0, ticks = 0, refr_t0 = 0, rend_t0 = 0, refr_us = 0, rend_us = 0, refr_n = 0;
-  uint32_t cb_us = 0, wait_us = 0, cb_n = 0, clip_px = 0, inv_n = 0, fl_t0 = 0, fl_us = 0, fl_n = 0, fl_px = 0, tile_us = 0, tile_n = 0, tile_px = 0, push_n = 0;   // pomiar: czas w draw_cb, czekanie na LVGL, wywołania, piksele obszarów
+  uint32_t cb_us = 0, wait_us = 0, cb_n = 0, clip_px = 0, inv_n = 0, fl_t0 = 0, fl_us = 0, fl_n = 0, fl_px = 0, tile_us = 0, tile_n = 0, tile_px = 0, push_n = 0;
+  bool anim_pending = false;
+  int pending_dur = 0;
+  uint32_t stage_t0 = 0, stage_ms = 0;   // czekanie na odświeżenie LVGL przed startem animacji   // pomiar: czas w draw_cb, czekanie na LVGL, wywołania, piksele obszarów
 };
 // Pierścień treści (encja): 0 brak, 1 wartość (270 stopni skali + dół poza skalą), 2 zapalony, 3 zgaszony, 4 przygaszony
 struct Content {
@@ -552,6 +555,7 @@ inline void configure(int nb, int grp) {
   if (S.obj) invalidate(MALL);
 }
 
+inline void on_refr_ready(lv_event_t *);
 inline void init(lv_obj_t *obj, bool perf, int nb, int grp, int content_radius, esphome::display::Display *d = nullptr,
                  bool big_endian = true) {
   S.obj = obj;
@@ -562,6 +566,7 @@ inline void init(lv_obj_t *obj, bool perf, int nb, int grp, int content_radius, 
   S.grp = (grp >= 1 && S.nb % grp == 0) ? grp : 1;
   S.perf = perf;
   lv_obj_add_event_cb(obj, draw_cb, LV_EVENT_DRAW_MAIN, nullptr);
+  lv_display_add_event_cb(lv_display_get_default(), [](lv_event_t *e) { on_refr_ready(e); }, LV_EVENT_REFR_READY, nullptr);
   if (perf && !S.perf_hooked) {
     S.perf_hooked = true;
     lv_display_t *d = lv_display_get_default();
@@ -628,6 +633,7 @@ inline void anim_done(lv_anim_t *) {
     ESP_LOGI("zoom", "  na odswiezenie: wysylka do ekranu (flush) %.1f ms, %.1f wysylek, %.0f kpx",
              n ? S.fl_us / 1000.0f / n : 0.0f, n ? (float) S.fl_n / n : 0.0f, n ? S.fl_px / 1000.0f / n : 0.0f);
     uint32_t p = S.push_n;
+    ESP_LOGI("zoom", "  przed animacja: odswiezenie srodka przez LVGL %u ms", (unsigned) S.stage_ms);
     ESP_LOGI("zoom", "  kafelki (bez LVGL): %u klatek (%.1f fps), %.1f ms/klatke, %.1f kafelkow, %.0f kpx/klatke",
              (unsigned) p, p * 1000.0f / (ms ? ms : 1), p ? S.tile_us / 1000.0f / p : 0.0f, p ? (float) S.tile_n / p : 0.0f,
              p ? S.tile_px / 1000.0f / p : 0.0f);
@@ -727,6 +733,17 @@ inline void apply(const float *a0, const float *len, const int *vis, const uint3
     }
   }
   refresh(m);
+  // Start animacji dopiero po najbliższym odświeżeniu LVGL: zmiana treści środka (teksty, pierścień treści)
+  // renderuje się raz, zanim pierścień zacznie się ruszać, więc długa klatka LVGL nie "zjada" początku animacji.
+  S.pending_dur = dur;
+  S.anim_pending = true;
+  S.stage_t0 = millis();
+  S.busy = true;
+}
+
+inline void start_anim() {
+  S.anim_pending = false;
+  S.stage_ms = millis() - S.stage_t0;
   if (S.perf) {
     S.refr_us = S.rend_us = S.refr_n = S.ticks = 0;
     S.cb_us = S.wait_us = S.cb_n = S.clip_px = S.inv_n = S.fl_us = S.fl_n = S.fl_px = 0;
@@ -737,12 +754,16 @@ inline void apply(const float *a0, const float *len, const int *vis, const uint3
   lv_anim_init(&an);
   lv_anim_set_var(&an, &S);
   lv_anim_set_values(&an, 0, 1000);
-  lv_anim_set_duration(&an, dur);
+  lv_anim_set_duration(&an, S.pending_dur);
   lv_anim_set_path_cb(&an, lv_anim_path_ease_out);
   lv_anim_set_exec_cb(&an, anim_exec);
   lv_anim_set_completed_cb(&an, anim_done);
   lv_anim_start(&an);
-  S.busy = true;
+}
+
+// Wywoływane po każdym odświeżeniu LVGL (także gdy nic nie było do narysowania).
+inline void on_refr_ready(lv_event_t *) {
+  if (S.anim_pending) start_anim();
 }
 
 }  // namespace ring
