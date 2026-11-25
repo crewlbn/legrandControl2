@@ -624,19 +624,16 @@ inline void anim_done(lv_anim_t *) {
   refresh(m);
   if (S.perf) {
     uint32_t ms = millis() - S.anim_t0, n = S.refr_n;
-    ESP_LOGI("zoom", "animacja %ums: %u odswiezen (%.1f fps), srednio %.1f ms/odswiezenie (render %.1f ms), %u krokow animacji",
-             (unsigned) ms, (unsigned) n, n * 1000.0f / (ms ? ms : 1), n ? S.refr_us / 1000.0f / n : 0.0f,
-             n ? S.rend_us / 1000.0f / n : 0.0f, (unsigned) S.ticks);
-    ESP_LOGI("zoom", "  na odswiezenie: pierscienie %.1f ms, czekanie na LVGL w draw_cb %.1f ms, wywolania draw_cb %.1f, obszar %.0f kpx, prostokaty uniewaznione %.1f",
-             n ? S.cb_us / 1000.0f / n : 0.0f, n ? S.wait_us / 1000.0f / n : 0.0f, n ? (float) S.cb_n / n : 0.0f,
-             n ? S.clip_px / 1000.0f / n : 0.0f, n ? (float) S.inv_n / n : 0.0f);
-    ESP_LOGI("zoom", "  na odswiezenie: wysylka do ekranu (flush) %.1f ms, %.1f wysylek, %.0f kpx",
-             n ? S.fl_us / 1000.0f / n : 0.0f, n ? (float) S.fl_n / n : 0.0f, n ? S.fl_px / 1000.0f / n : 0.0f);
-    uint32_t p = S.push_n;
-    ESP_LOGI("zoom", "  przed animacja: odswiezenie srodka przez LVGL %u ms", (unsigned) S.stage_ms);
-    ESP_LOGI("zoom", "  kafelki (bez LVGL): %u klatek (%.1f fps), %.1f ms/klatke, %.1f kafelkow, %.0f kpx/klatke",
-             (unsigned) p, p * 1000.0f / (ms ? ms : 1), p ? S.tile_us / 1000.0f / p : 0.0f, p ? (float) S.tile_n / p : 0.0f,
-             p ? S.tile_px / 1000.0f / p : 0.0f);
+    if (disp != nullptr) {                           // tryb kafelków: LVGL nie uczestniczy w animacji
+      uint32_t p = S.push_n;
+      ESP_LOGI("zoom", "animacja %ums: %u klatek (%.1f fps), %.1f ms/klatke, %.1f kafelkow, %.0f kpx/klatke; przed animacja LVGL %u ms",
+               (unsigned) ms, (unsigned) p, p * 1000.0f / (ms ? ms : 1), p ? S.tile_us / 1000.0f / p : 0.0f,
+               p ? (float) S.tile_n / p : 0.0f, p ? S.tile_px / 1000.0f / p : 0.0f, (unsigned) S.stage_ms);
+    } else {                                         // tryb LVGL (ring_direct: "0")
+      ESP_LOGI("zoom", "animacja %ums: %u odswiezen (%.1f fps), %.1f ms/odswiezenie (pierscienie %.1f ms, flush %.1f ms, %.0f kpx)",
+               (unsigned) ms, (unsigned) n, n * 1000.0f / (ms ? ms : 1), n ? S.refr_us / 1000.0f / n : 0.0f,
+               n ? S.cb_us / 1000.0f / n : 0.0f, n ? S.fl_us / 1000.0f / n : 0.0f, n ? S.clip_px / 1000.0f / n : 0.0f);
+    }
   }
 }
 

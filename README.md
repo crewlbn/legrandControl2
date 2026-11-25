@@ -125,8 +125,8 @@ Encja, której nie ma w HA albo jest niedostępna, pokazuje `--`, a OK jest na n
 | `ring_nb`, `ring_inv_grp` | `6`, `1` | podział pierścienia przy unieważnianiu w LVGL (gdy `ring_direct: "0"`) |
 | `ring_gap` | `4` | przerwa między segmentami w stopniach |
 | `enc_counts_per_step` | `1` | impulsy enkodera na jeden krok. Enkoder ma `resolution: 1` w `hardware.yaml` (1 impuls na ząbek); zmień tylko, jeśli log `[enc]` pokazuje więcej niż 1 impuls na ząbek |
-| `zoom_perf` | `1` | log `[zoom]` z fps i czasem renderowania po każdej animacji |
-| `zoom_selftest` | `0` | `1` = 20 s po starcie automatyczny test wydajności (wyniki w logu `[selftest]`) |
+| `zoom_perf` | `0` | `1` = log `[zoom]` po każdej animacji: fps, ms na klatkę, czas przerysowania środka przez LVGL |
+| `zoom_selftest` | `0` | `1` = 20 s po starcie automatyczny test wydajności (razem z `zoom_perf: "1"`; wyniki w logu `[selftest]`) |
 
 ---
 ## 4. Kompilacja i wgrywanie
@@ -179,4 +179,4 @@ Jeden ekran. Na krawędzi cienki pierścień nawigacji (segmenty z ostrymi końc
   * Jest i nie ma ostrzeżenia `[api] ... dropped`: urządzenie wysłało akcję, a HA ją odrzucił. Włącz „Zezwalaj urządzeniu na wykonywanie akcji Home Assistant” (rozdział 4, krok 3) i sprawdź log HA (*Ustawienia → System → Dzienniki*, wpis z `esphome`).
   * Jest `dropped; client has not subscribed to actions`: HA nie przyjmuje akcji z tego urządzenia (ta sama opcja) albo połączenie dopiero się zestawia.
   * Nie ma linii `[ha]`: problem po stronie ekranu (zgłoś log `[enter]`).
-* **Animacja szarpie lub widać poziome/pionowe rozdarcie obrazu:** log `[zoom]` podaje czas renderowania klatki. Duże znaczenie ma `data_rate` ekranu (80 MHz dla BOE). Rozdarcie przy długich klatkach to brak synchronizacji z ekranem (linia TE niepodłączona); im krótsza klatka, tym mniej widoczne.
+* **Animacja szarpie lub widać rozdarcie obrazu:** włącz `zoom_perf: "1"` (log `[zoom]`). Wartości odniesienia są w `docs/ux-oled-stealth.md`. Duże znaczenie mają `data_rate` ekranu (80 MHz dla BOE), `buffer_size` LVGL (25%) i `ring_direct: "1"`. Rozdarcie przy długich klatkach to brak synchronizacji z ekranem (linia TE niepodłączona); im krótsza klatka, tym mniej widoczne.

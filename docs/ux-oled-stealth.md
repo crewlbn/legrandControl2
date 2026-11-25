@@ -56,3 +56,13 @@
 - `ring.h` ma własny rasteryzator: piksele pasm łuków liczone są wierszami (tylko w paśmie pierścienia) i zapisywane bezpośrednio do bufora RGB565 w zdarzeniu DRAW_MAIN. Antyaliasowane krawędzie, kąty z dokładnością ułamka stopnia.
 - Przenikanie: łuki znikające zostają pełne i są rysowane pierwsze, pojawiające się przenikają na nich.
 - Animacja pierścienia nawigacji omija LVGL: strefa r >= 146 px należy wyłącznie do pierścieni, więc ~22 kafelki tej strefy są rysowane do małego bufora w RAM i wysyłane prosto do ekranu (`ring_direct: "1"`). LVGL przerysowuje tylko środek, gdy zmienia się treść. Warunek: teksty LVGL muszą kończyć się przed r ~ 143 px (szerokość etykiet <= 250 px).
+
+## Wyniki (milestone, ESP32-S3 N16R8, BOE ST77916 QSPI 80 MHz, bufor LVGL 25%)
+| Etap | Przed optymalizacją | Teraz |
+|---|---|---|
+| wejście do grupy | ~120 ms/klatkę (8 fps), 2-3 klatki | 1x ~70 ms (nowa treść środka, przed animacją), potem ~10 klatek po ~18 ms (~30 fps) |
+| wyjście z grupy | ~60 ms/klatkę | 1x ~62 ms, potem klatki po ~11,5 ms (~38 fps) |
+| zmiana fokusu encji / grupy | ~30-40 ms/klatkę | ~5,5 ms/klatkę (~42 fps) |
+
+Kroki, które dały efekt: własny rasteryzator zamiast `lv_draw_arc` (maski LVGL), animacja pierścienia wysyłana kafelkami prosto do ekranu (bez LVGL), start animacji po jednorazowym przerysowaniu środka, `data_rate` 80 MHz, bufor 25% (pamięć wewnętrzna). Bez efektu: liczba prostokątów unieważniania, kawałkowanie łuków LVGL, `clickable: false`.
+Pomiar: `zoom_perf: "1"` + `zoom_selftest: "1"` w `layout_zoom.yaml`.

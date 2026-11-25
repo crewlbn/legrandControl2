@@ -158,14 +158,13 @@ script:
           else if (id(nav_level) == 1) id(nav_level) = 0;
       - script.execute: ui_render
 
-  # Automatyczny test wydajności (zoom_selftest: "1"): wejście/wyjście z grupy; warianty: liczba prostokątów
-  # unieważniania (ring::configure), pierścień treści, teksty. Grupa 1 = encja z wartością, grupa 0 = on/off.
+  # Automatyczny test wydajności (zoom_selftest: "1", zoom_perf: "1"): 2x wejście i wyjście z grupy na wariant.
+  # Grupa 1 = encja z wartością, grupa 0 = encja on/off. Wyniki: log [zoom] i [selftest].
   - id: perf_selftest
     mode: single
     then:
     - lambda: |-
-        ESP_LOGI("selftest", "=== wariant A6 pelny ekran, 6 prostokatow");
-        ring::configure(6, 1);
+        ESP_LOGI("selftest", "=== wariant A pelny ekran");
         ring::S.no_content = false;
         id(nav_level) = 0; id(cur_group) = 1; id(cur_item) = 0;
         id(ui_render).execute();
@@ -187,54 +186,7 @@ script:
         
     - delay: 900ms
     - lambda: |-
-        ESP_LOGI("selftest", "=== wariant A12 pelny ekran, 12 prostokatow");
-        ring::configure(12, 1);
-        ring::S.no_content = false;
-        id(nav_level) = 0; id(cur_group) = 1; id(cur_item) = 0;
-        id(ui_render).execute();
-    - delay: 800ms
-    - lambda: |-
-        id(dispatch_enter).execute();
-        
-    - delay: 900ms
-    - lambda: |-
-        id(dispatch_back).execute();
-        
-    - delay: 900ms
-    - lambda: |-
-        id(dispatch_enter).execute();
-        
-    - delay: 900ms
-    - lambda: |-
-        id(dispatch_back).execute();
-        
-    - delay: 900ms
-    - lambda: |-
-        ESP_LOGI("selftest", "=== wariant A24 pelny ekran, 24 prostokaty");
-        ring::configure(24, 1);
-        ring::S.no_content = false;
-        id(nav_level) = 0; id(cur_group) = 1; id(cur_item) = 0;
-        id(ui_render).execute();
-    - delay: 800ms
-    - lambda: |-
-        id(dispatch_enter).execute();
-        
-    - delay: 900ms
-    - lambda: |-
-        id(dispatch_back).execute();
-        
-    - delay: 900ms
-    - lambda: |-
-        id(dispatch_enter).execute();
-        
-    - delay: 900ms
-    - lambda: |-
-        id(dispatch_back).execute();
-        
-    - delay: 900ms
-    - lambda: |-
-        ESP_LOGI("selftest", "=== wariant D6 bez tekstow i ikon");
-        ring::configure(6, 1);
+        ESP_LOGI("selftest", "=== wariant D bez tekstow i ikon");
         ring::S.no_content = false;
         id(nav_level) = 0; id(cur_group) = 1; id(cur_item) = 0;
         id(ui_render).execute();
@@ -256,8 +208,7 @@ script:
         lv_obj_add_flag(id(row_num), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_word), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_icon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_bigicon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_name), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_ctx), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(pill), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(bar_group), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gicon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gname), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gstat), LV_OBJ_FLAG_HIDDEN);
     - delay: 900ms
     - lambda: |-
-        ESP_LOGI("selftest", "=== wariant E6 tylko pierscien nawigacji");
-        ring::configure(6, 1);
+        ESP_LOGI("selftest", "=== wariant E tylko pierscien nawigacji");
         ring::S.no_content = true;
         id(nav_level) = 0; id(cur_group) = 1; id(cur_item) = 0;
         id(ui_render).execute();
@@ -279,31 +230,7 @@ script:
         lv_obj_add_flag(id(row_num), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_word), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_icon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_bigicon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_name), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_ctx), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(pill), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(bar_group), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gicon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gname), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gstat), LV_OBJ_FLAG_HIDDEN);
     - delay: 900ms
     - lambda: |-
-        ESP_LOGI("selftest", "=== wariant E12 tylko pierscien nawigacji, 12");
-        ring::configure(12, 1);
-        ring::S.no_content = true;
-        id(nav_level) = 0; id(cur_group) = 1; id(cur_item) = 0;
-        id(ui_render).execute();
-    - delay: 800ms
-    - lambda: |-
-        id(dispatch_enter).execute();
-        lv_obj_add_flag(id(row_num), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_word), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_icon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_bigicon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_name), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_ctx), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(pill), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(bar_group), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gicon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gname), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gstat), LV_OBJ_FLAG_HIDDEN);
-    - delay: 900ms
-    - lambda: |-
-        id(dispatch_back).execute();
-        lv_obj_add_flag(id(row_num), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_word), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_icon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_bigicon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_name), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_ctx), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(pill), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(bar_group), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gicon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gname), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gstat), LV_OBJ_FLAG_HIDDEN);
-    - delay: 900ms
-    - lambda: |-
-        id(dispatch_enter).execute();
-        lv_obj_add_flag(id(row_num), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_word), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_icon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_bigicon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_name), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_ctx), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(pill), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(bar_group), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gicon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gname), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gstat), LV_OBJ_FLAG_HIDDEN);
-    - delay: 900ms
-    - lambda: |-
-        id(dispatch_back).execute();
-        lv_obj_add_flag(id(row_num), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_word), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_icon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_bigicon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_name), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_ctx), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(pill), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(bar_group), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gicon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gname), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gstat), LV_OBJ_FLAG_HIDDEN);
-    - delay: 900ms
-    - lambda: |-
-        ESP_LOGI("selftest", "=== wariant G6 pelny ekran, grupa 0 (okrag on/off)");
-        ring::configure(6, 1);
+        ESP_LOGI("selftest", "=== wariant G pelny ekran, grupa 0 (okrag on/off)");
         ring::S.no_content = false;
         id(nav_level) = 0; id(cur_group) = 0; id(cur_item) = 0;
         id(ui_render).execute();
@@ -324,7 +251,7 @@ script:
         id(dispatch_back).execute();
         
     - delay: 900ms
-    - lambda: 'ring::configure(${ring_nb}, ${ring_inv_grp}); ring::S.no_content = false; ESP_LOGI("selftest", "=== koniec testu"); id(ui_render).execute();'
+    - lambda: 'ring::S.no_content = false; ESP_LOGI("selftest", "=== koniec testu"); id(ui_render).execute();'
 
   # ---------- Render: jedna encja w centrum + pierścień segmentowy + łuk wartości ----------
   - id: ui_render
