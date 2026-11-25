@@ -37,7 +37,7 @@ display:
       height: 360
     color_order: RGB
     invert_colors: true
-    data_rate: 20MHz
+    data_rate: 80MHz
     auto_clear_enabled: false
     update_interval: never
     # Twoja dokładna sekwencja inicjalizacyjna z pliku BOE1.8-ST77916-_TI1LG1.txt
