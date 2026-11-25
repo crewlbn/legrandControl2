@@ -32,7 +32,8 @@ struct Seg {
 };
 
 struct State {
-  int nb = 12, grp = 1;      // liczba kubełków rysowania i kubełków na jeden prostokąt unieważniania
+  int nb = 12, grp = 1;
+  bool rounded = false;      // zaokrąglone końce segmentów      // liczba kubełków rysowania i kubełków na jeden prostokąt unieważniania
   Seg cur[N], from[N], to[N];
   lv_obj_t *obj = nullptr;
   bool busy = false, inited = false, perf = false, perf_hooked = false, rendered = false;
@@ -138,17 +139,33 @@ inline void draw_cb(lv_event_t *e) {
       const Seg &g = S.cur[i];
       if (!g.vis || g.len < 0.4f || g.opa < 4) continue;
       float s0 = norm(g.a0), e0 = s0 + g.len;
+      lv_draw_arc_dsc_t d;
+      lv_draw_arc_dsc_init(&d);
+      d.color = lv_color_hex(g.color);
+      d.width = g.width;
+      d.center.x = cx;
+      d.center.y = cy;
+      d.radius = r;
+      d.opa = (lv_opa_t) g.opa;
+      if (S.rounded) {
+        // Cały segment z zaokrąglonymi końcami, przycięty do kubełka (koszt zależy od pola kubełka, nie od kąta).
+        // Zaokrąglenie wystaje poza kąt segmentu o pół grubości, stąd zapas 3 stopnie.
+        bool hit = false;
+        for (int k = -1; k <= 1 && !hit; k++)
+          if (fminf(e0 + 360.0f * k, hi + 3.0f) - fmaxf(s0 + 360.0f * k, lo - 3.0f) > 0) hit = true;
+        if (!hit) continue;
+        d.rounded = 1;
+        d.start_angle = (lv_value_precise_t) (((int) roundf(s0)) % 360);
+        d.end_angle = (lv_value_precise_t) (((int) roundf(e0)) % 360);
+        if (d.start_angle == d.end_angle) continue;
+        layer->_clip_area = clip;
+        lv_draw_arc(layer, &d);
+        layer->_clip_area = saved;
+        continue;
+      }
       for (int k = -1; k <= 1; k++) {                            // zawinięcie przez 360
         float ps = fmaxf(s0 + 360.0f * k, lo), pe = fminf(e0 + 360.0f * k, hi);
         if (pe - ps < 0.3f) continue;
-        lv_draw_arc_dsc_t d;
-        lv_draw_arc_dsc_init(&d);
-        d.color = lv_color_hex(g.color);
-        d.width = g.width;
-        d.center.x = cx;
-        d.center.y = cy;
-        d.radius = r;
-        d.opa = (lv_opa_t) g.opa;
         d.rounded = 0;
         d.start_angle = (lv_value_precise_t) (((int) roundf(ps)) % 360 + (ps < 0 ? 360 : 0));
         d.end_angle = (lv_value_precise_t) (((int) roundf(pe)) % 360);
@@ -185,8 +202,9 @@ inline void configure(int nb, int grp) {
   if (S.obj) invalidate((((Mask) 1) << S.nb) - 1);
 }
 
-inline void init(lv_obj_t *obj, bool perf, int nb, int grp) {
+inline void init(lv_obj_t *obj, bool perf, int nb, int grp, bool rounded) {
   S.obj = obj;
+  S.rounded = rounded;
   S.nb = (nb >= 3 && nb <= NB_MAX) ? nb : 12;
   S.grp = (grp >= 1 && S.nb % grp == 0) ? grp : 1;
   S.perf = perf;

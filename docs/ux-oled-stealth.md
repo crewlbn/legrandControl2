@@ -44,3 +44,8 @@
 - `ring.h` rysuje pierścień jedną funkcją w kubełkach kątowych z przycinaniem i unieważnia tylko kubełki, przez które przesunęły się końce łuków. Najlepszy podział: 6 kubełków (render 50-66 ms na klatkę przy pełnym ekranie, ~40 ms sam pierścień). Więcej kubełków lub prostokątów = więcej narzutu, mniej = za duże prostokąty.
 - Łuki pojawiające się i znikające przenikają (krycie 0-255) zamiast zmieniać kolor. Zmiana fokusu encji/grupy ma krótkie przejście koloru i grubości (2/3 czasu animacji).
 - Układy `dual` i `single` są WIP/POC i nie mają tej optymalizacji.
+
+## Pierścień treści i spójność łuków
+- Wszystkie łuki mają zaokrąglone końce (nawigacja: `ring_rounded`, przerwa 6°). Grubość zostaje hierarchiczna: nawigacja 4/8 px, treść 10/16 px.
+- Pierścień treści to pełny okrąg Ø316, tylko dla encji ze sterowaniem: wartość = 270° skali + dolne 90° w `c_offscale`, boolean = cały okrąg zapalony (akcent, 80%) lub zgaszony (`c_track`), brama w ruchu = 50%.
+- Encje boolean: duża ikona MDI 88 px zamiast napisu (kolor akcentu = włączone / otwarte), mały podpis 16 px jako sygnał niezależny od koloru.

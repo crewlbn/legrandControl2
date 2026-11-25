@@ -7,7 +7,7 @@ substitutions:
   grp_ring_d:    "356"
   ring_w:        "4"
   ring_w_focus:  "8"
-  ring_gap:      "4"
+  ring_gap:      "6"       # przerwa między segmentami (stopnie); przy zaokrągleniach min. 6
   grp_w:         "4"
   grp_w_focus:   "8"
   arc_d:         "316"     # R_in = 178 - 20 = 158
@@ -21,3 +21,4 @@ substitutions:
   ring_nb:       "6"       # liczba kubełków rysowania pierścienia zoom (3-48)
   ring_inv_grp:  "1"       # kubełków na jeden prostokąt unieważniania (nb musi się dzielić; prostokątów < 32)
   enc_counts_per_step: "1"  # impulsów enkodera na jeden krok nawigacji (2 jeśli jeden "klik" przeskakuje o dwa)
+  ring_rounded:  "1"       # 1 = zaokrąglone końce segmentów pierścienia nawigacji (zoom), 0 = ostre (szybciej)

@@ -4,7 +4,8 @@ substitutions:
   # --- Paleta (90-9-1): 90% tło, 9% treść, 1% akcent. Szarości z chłodnym (slate) odcieniem. ---
   c_bg:        "0x000000"   # kanwa zlewa się z ramką (OLED)
   c_seg_idle:  "0x1E2736"   # nieaktywny segment pierścienia (slate-800, ledwo widoczny)
-  c_track:     "0x0F141C"   # tor łuku wartości
+  c_track:     "0x172030"   # tor pierścienia treści (zakres wartości / stan wyłączony)
+  c_offscale:  "0x0A0E15"   # dolne 90 stopni pierścienia wartości (poza skalą)
   c_text:      "0xF1F5F9"   # wartość główna (slate-100)
   c_text_2:    "0x94A3B8"   # etykiety wtórne (slate-400, ~65% jasności)
   c_text_3:    "0x64748B"   # metadane (slate-500)

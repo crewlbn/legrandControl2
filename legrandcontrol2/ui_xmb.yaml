@@ -561,6 +561,31 @@ lvgl:
             indicator:
               arc_width: 0
               arc_opa: TRANSP
+        # Pierścień treści: pełny okrąg. Wartość: dolne 90 stopni poza skalą (c_offscale), u góry arc_val.
+        # Boolean: cały okrąg zapalony (akcent) albo zgaszony (c_track). Encje bez sterowania: brak okręgu.
+        - arc:
+            id: arc_base
+            align: CENTER
+            width: ${arc_d}
+            height: ${arc_d}
+            start_angle: 0
+            end_angle: 360
+            min_value: 0
+            max_value: 100
+            value: 0
+            adjustable: false
+            hidden: true
+            scrollable: false
+            scrollbar_mode: "OFF"
+            pad_all: 0
+            border_width: 0
+            bg_opa: TRANSP
+            arc_width: ${arc_w}
+            arc_color: ${c_offscale}
+            arc_rounded: false
+            indicator:
+              arc_width: 0
+              arc_opa: TRANSP
         # Łuk wartości (dimmer %, roleta %, termostat °C), 270°, przerwa u dołu.
         - arc:
             id: arc_val
@@ -581,7 +606,7 @@ lvgl:
             bg_opa: TRANSP
             arc_width: ${arc_w}
             arc_color: ${c_track}
-            arc_rounded: true
+            arc_rounded: false     # tor łączy się bez szwu z dolną częścią okręgu (arc_base)
             indicator:
               arc_width: ${arc_w}
               arc_color: ${c_accent}
@@ -810,6 +835,15 @@ lvgl:
             text: ""
             text_font: f_cap
             text_color: ${c_text_3}
+        # Duża ikona stanu (encje boolean): zastępuje napisy WŁĄCZONE / ZAMKNIĘTA
+        - label:
+            id: lbl_bigicon
+            align: CENTER
+            y: -12
+            hidden: true
+            text: ""
+            text_font: f_icon_xl
+            text_color: ${c_text_2}
         # Ekran grupy (poziom 0): duża ikona, nazwa, status
         - label:
             id: lbl_gicon

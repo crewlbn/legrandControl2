@@ -68,6 +68,28 @@ font:
       - "\U000F0597"  # weather-rainy
       - "\U000F1054"  # outdoor-lamp
       - "\U000F0769"  # ceiling-light
+  # Ikony stanu encji boolean (przełącznik, brama, łącze, powrót). Nowa ikona przełącznika = dopisz kod tutaj.
+  - file: "fonts/materialdesignicons-webfont.ttf"
+    id: f_icon_xl
+    size: 88
+    bpp: 4
+    glyphs:
+      - "\U000F0335"  # lightbulb
+      - "\U000F0336"  # lightbulb-outline
+      - "\U000F1054"  # outdoor-lamp
+      - "\U000F06A5"  # power-plug
+      - "\U000F0769"  # ceiling-light
+      - "\U000F0521"  # toggle-switch
+      - "\U000F06D9"  # garage
+      - "\U000F06DA"  # garage-open
+      - "\U000F0299"  # gate
+      - "\U000F116A"  # gate-open
+      - "\U000F081A"  # door
+      - "\U000F081C"  # door-open
+      - "\U000F05A9"  # wifi
+      - "\U000F05AA"  # wifi-off
+      - "\U000F07D0"  # home-assistant
+      - "\U000F0060"  # arrow-up-bold-circle-outline
   # Duże ikony ekranu grupy (poziom 0). Nowa ikona grupy = dopisz kod tutaj.
   - file: "fonts/materialdesignicons-webfont.ttf"
     id: f_icon_l

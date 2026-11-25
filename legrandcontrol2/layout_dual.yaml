@@ -19,3 +19,4 @@ substitutions:
   ring_nb:       "6"       # liczba kubełków rysowania pierścienia zoom (3-48)
   ring_inv_grp:  "1"       # kubełków na jeden prostokąt unieważniania (nb musi się dzielić; prostokątów < 32)
   enc_counts_per_step: "1"  # impulsów enkodera na jeden krok nawigacji (2 jeśli jeden "klik" przeskakuje o dwa)
+  ring_rounded:  "0"       # 1 = zaokrąglone końce segmentów pierścienia nawigacji (zoom), 0 = ostre (szybciej)
