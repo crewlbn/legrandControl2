@@ -211,7 +211,7 @@ script:
         
     - delay: 900ms
     - lambda: |-
-        ESP_LOGI("selftest", "=== wariant C zaokraglone, bez pierscienia tresci");
+        ESP_LOGI("selftest", "=== wariant C zaokraglone, bez pierscienia tresci"); ring::S.no_content = true;
         ring::configure(${ring_nb}, ${ring_inv_grp});
         ring::S.rounded = true;
         id(nav_level) = 0; id(cur_group) = 1; id(cur_item) = 0;
@@ -234,7 +234,7 @@ script:
         lv_obj_add_flag(id(arc_base), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(arc_val), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(dot_cur), LV_OBJ_FLAG_HIDDEN);
     - delay: 900ms
     - lambda: |-
-        ESP_LOGI("selftest", "=== wariant D zaokraglone, bez tekstow i ikon");
+        ESP_LOGI("selftest", "=== wariant D zaokraglone, bez tekstow i ikon"); ring::S.no_content = false;
         ring::configure(${ring_nb}, ${ring_inv_grp});
         ring::S.rounded = true;
         id(nav_level) = 0; id(cur_group) = 1; id(cur_item) = 0;
@@ -257,7 +257,7 @@ script:
         lv_obj_add_flag(id(row_num), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_word), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_icon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_bigicon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_name), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_ctx), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(pill), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(bar_group), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gicon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gname), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gstat), LV_OBJ_FLAG_HIDDEN);
     - delay: 900ms
     - lambda: |-
-        ESP_LOGI("selftest", "=== wariant E zaokraglone, tylko pierscien nawigacji");
+        ESP_LOGI("selftest", "=== wariant E zaokraglone, tylko pierscien nawigacji"); ring::S.no_content = true;
         ring::configure(${ring_nb}, ${ring_inv_grp});
         ring::S.rounded = true;
         id(nav_level) = 0; id(cur_group) = 1; id(cur_item) = 0;
@@ -303,7 +303,7 @@ script:
         lv_obj_add_flag(id(arc_base), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(arc_val), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(dot_cur), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(row_num), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_word), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_icon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_bigicon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_name), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_ctx), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(pill), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(bar_group), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gicon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gname), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gstat), LV_OBJ_FLAG_HIDDEN);
     - delay: 900ms
     - lambda: |-
-        ESP_LOGI("selftest", "=== wariant G zaokraglone, pelny ekran, grupa 0 (okrag on/off)");
+        ESP_LOGI("selftest", "=== wariant G zaokraglone, pelny ekran, grupa 0 (okrag on/off)"); ring::S.no_content = false;
         ring::configure(${ring_nb}, ${ring_inv_grp});
         ring::S.rounded = true;
         id(nav_level) = 0; id(cur_group) = 0; id(cur_item) = 0;
@@ -325,7 +325,7 @@ script:
         id(dispatch_back).execute();
         
     - delay: 900ms
-    - lambda: 'ring::configure(${ring_nb}, ${ring_inv_grp}); ring::S.rounded = ${ring_rounded} == 1; ESP_LOGI("selftest", "=== koniec testu"); id(ui_render).execute();'
+    - lambda: 'ring::configure(${ring_nb}, ${ring_inv_grp}); ring::S.rounded = ${ring_rounded} == 1; ring::S.no_content = false; ESP_LOGI("selftest", "=== koniec testu"); id(ui_render).execute();'
 
   # ---------- Render: jedna encja w centrum + pierścień segmentowy + łuk wartości ----------
   - id: ui_render
@@ -570,45 +570,65 @@ script:
             lv_obj_remove_flag(pips[i], LV_OBJ_FLAG_HIDDEN);
           }
 
-          // --- Łuk wartości ---
-          if (has_arc) {
-            if (pct < 0) pct = 0;
-            if (pct > 100) pct = 100;
-            lv_obj_remove_flag(id(arc_val), LV_OBJ_FLAG_HIDDEN);
-            lv_arc_set_value(id(arc_val), (int) roundf(unavailable ? 0 : pct));
-            int w = edit ? ${arc_w_edit} : ${arc_w};
-            lv_obj_set_style_arc_width(id(arc_val), w, LV_PART_MAIN);
-            lv_obj_set_style_arc_width(id(arc_val), w, LV_PART_INDICATOR);
-            lv_obj_set_style_arc_color(id(arc_val), edit ? C_ACC_HI : C_ACC, LV_PART_INDICATOR);
-            lv_obj_set_style_arc_opa(id(arc_val), unavailable ? LV_OPA_TRANSP : (edit ? LV_OPA_COVER : LV_OPA_80), LV_PART_INDICATOR);
-          } else {
+          // --- Pierścień treści ---
+          if (ZOOM) {
+            // układ zoom: rysowany przez ring.h (kawałki z ciasnym przycięciem, patrz komentarz w ring.h)
+            if (ring::S.obj == nullptr) { lv_obj_remove_flag(id(ring_canvas), LV_OBJ_FLAG_HIDDEN); ring::init(id(ring_canvas), ${zoom_perf} == 1, ${ring_nb}, ${ring_inv_grp}, ${ring_rounded} == 1, ${arc_d} / 2); }
             lv_obj_add_flag(id(arc_val), LV_OBJ_FLAG_HIDDEN);
-          }
-          // --- Pełny okrąg pod łukiem wartości / stan boolean ---
-          if (ring_mode == 0) lv_obj_add_flag(id(arc_base), LV_OBJ_FLAG_HIDDEN);
-          else {
-            int w = edit ? ${arc_w_edit} : ${arc_w};
-            lv_color_t c = (ring_mode == 1) ? lv_color_hex(${c_offscale}) : ((ring_mode == 3) ? lv_color_hex(${c_track}) : C_ACC);
-            lv_obj_set_style_arc_width(id(arc_base), w, LV_PART_MAIN);
-            lv_obj_set_style_arc_color(id(arc_base), c, LV_PART_MAIN);
-            lv_obj_set_style_arc_opa(id(arc_base), (ring_mode == 4) ? LV_OPA_50 : (ring_mode == 2 ? LV_OPA_80 : LV_OPA_COVER), LV_PART_MAIN);
-            lv_obj_remove_flag(id(arc_base), LV_OBJ_FLAG_HIDDEN);
-          }
-          // Znacznik aktualnej temperatury: kropka na środku grubości łuku wartości
-          if (has_arc && !std::isnan(cur_pct)) {
-            if (cur_pct < 0) cur_pct = 0;
-            if (cur_pct > 100) cur_pct = 100;
-            int w = edit ? ${arc_w_edit} : ${arc_w};
-            float rm = ${arc_d} / 2.0f - w / 2.0f;
-            float a = (135.0f + cur_pct * 2.7f) * 3.14159265f / 180.0f;
-            int d = w + 4;
-            lv_obj_set_size(id(dot_cur), d, d);
-            lv_obj_align(id(dot_cur), LV_ALIGN_CENTER, (int) lroundf(cosf(a) * rm), (int) lroundf(sinf(a) * rm));
-            lv_obj_remove_flag(id(dot_cur), LV_OBJ_FLAG_HIDDEN);
-          } else {
+            lv_obj_add_flag(id(arc_base), LV_OBJ_FLAG_HIDDEN);
             lv_obj_add_flag(id(dot_cur), LV_OBJ_FLAG_HIDDEN);
-          }
+            ring::Content cn;
+            cn.mode = ring_mode;
+            cn.width = edit ? ${arc_w_edit} : ${arc_w};
+            cn.pct = pct < 0 ? 0 : (pct > 100 ? 100 : pct);
+            cn.fill = !unavailable;
+            cn.dot = cur_pct;
+            auto u32 = [](lv_color_t c) -> uint32_t { return lv_color_to_u32(c) & 0xFFFFFF; };
+            cn.c_fill = u32(edit ? C_ACC_HI : C_ACC);
+            cn.c_track = ${c_track};
+            cn.c_off = ${c_offscale};
+            ring::set_content(cn);
+          } else {
+            // --- Łuk wartości ---
+            if (has_arc) {
+              if (pct < 0) pct = 0;
+              if (pct > 100) pct = 100;
+              lv_obj_remove_flag(id(arc_val), LV_OBJ_FLAG_HIDDEN);
+              lv_arc_set_value(id(arc_val), (int) roundf(unavailable ? 0 : pct));
+              int w = edit ? ${arc_w_edit} : ${arc_w};
+              lv_obj_set_style_arc_width(id(arc_val), w, LV_PART_MAIN);
+              lv_obj_set_style_arc_width(id(arc_val), w, LV_PART_INDICATOR);
+              lv_obj_set_style_arc_color(id(arc_val), edit ? C_ACC_HI : C_ACC, LV_PART_INDICATOR);
+              lv_obj_set_style_arc_opa(id(arc_val), unavailable ? LV_OPA_TRANSP : (edit ? LV_OPA_COVER : LV_OPA_80), LV_PART_INDICATOR);
+            } else {
+              lv_obj_add_flag(id(arc_val), LV_OBJ_FLAG_HIDDEN);
+            }
+            // --- Pełny okrąg pod łukiem wartości / stan boolean ---
+            if (ring_mode == 0) lv_obj_add_flag(id(arc_base), LV_OBJ_FLAG_HIDDEN);
+            else {
+              int w = edit ? ${arc_w_edit} : ${arc_w};
+              lv_color_t c = (ring_mode == 1) ? lv_color_hex(${c_offscale}) : ((ring_mode == 3) ? lv_color_hex(${c_track}) : C_ACC);
+              lv_obj_set_style_arc_width(id(arc_base), w, LV_PART_MAIN);
+              lv_obj_set_style_arc_color(id(arc_base), c, LV_PART_MAIN);
+              lv_obj_set_style_arc_opa(id(arc_base), (ring_mode == 4) ? LV_OPA_50 : (ring_mode == 2 ? LV_OPA_80 : LV_OPA_COVER), LV_PART_MAIN);
+              lv_obj_remove_flag(id(arc_base), LV_OBJ_FLAG_HIDDEN);
+            }
+            // Znacznik aktualnej temperatury: kropka na środku grubości łuku wartości
+            if (has_arc && !std::isnan(cur_pct)) {
+              if (cur_pct < 0) cur_pct = 0;
+              if (cur_pct > 100) cur_pct = 100;
+              int w = edit ? ${arc_w_edit} : ${arc_w};
+              float rm = ${arc_d} / 2.0f - w / 2.0f;
+              float a = (135.0f + cur_pct * 2.7f) * 3.14159265f / 180.0f;
+              int d = w + 4;
+              lv_obj_set_size(id(dot_cur), d, d);
+              lv_obj_align(id(dot_cur), LV_ALIGN_CENTER, (int) lroundf(cosf(a) * rm), (int) lroundf(sinf(a) * rm));
+              lv_obj_remove_flag(id(dot_cur), LV_OBJ_FLAG_HIDDEN);
+            } else {
+              lv_obj_add_flag(id(dot_cur), LV_OBJ_FLAG_HIDDEN);
+            }
 
+          }
           auto group_alert = [&](int gg) -> int {
             int w = 0, ng = id(group_sizes)[gg];
             for (int i = 0; i < ng && i < MAXE; i++) { int a = alert_of(gg * MAXE + i); if (a > w) w = a; }
@@ -660,7 +680,7 @@ script:
           // ===== Układ zoom: jeden pierścień rysowany przez ring.h (animacja, przycinanie do kubełków 30°) =====
           if (ZOOM) {
             lv_obj_remove_flag(id(ring_canvas), LV_OBJ_FLAG_HIDDEN);
-            if (ring::S.obj == nullptr) ring::init(id(ring_canvas), ${zoom_perf} == 1, ${ring_nb}, ${ring_inv_grp}, ${ring_rounded} == 1);
+            if (ring::S.obj == nullptr) ring::init(id(ring_canvas), ${zoom_perf} == 1, ${ring_nb}, ${ring_inv_grp}, ${ring_rounded} == 1, ${arc_d} / 2);
             const int G = ${total_groups};
             const float gap = ${ring_gap};
             const float span = 360.0f / G;

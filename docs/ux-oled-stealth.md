@@ -49,3 +49,9 @@
 - Wszystkie łuki mają zaokrąglone końce (nawigacja: `ring_rounded`, przerwa 6°). Grubość zostaje hierarchiczna: nawigacja 4/8 px, treść 10/16 px.
 - Pierścień treści to pełny okrąg Ø316, tylko dla encji ze sterowaniem: wartość = 270° skali + dolne 90° w `c_offscale`, boolean = cały okrąg zapalony (akcent, 80%) lub zgaszony (`c_track`), brama w ruchu = 50%.
 - Encje boolean: duża ikona MDI 88 px zamiast napisu (kolor akcentu = włączone / otwarte), mały podpis 16 px jako sygnał niezależny od koloru.
+
+## Rysowanie pierścieni (przyczyna wolnych klatek i rozwiązanie)
+- `lv_draw_sw_arc` liczy maski dla każdego piksela przecięcia obszaru przerysowania z kwadratem łuku. Łuki leżą na obwodzie, więc kwadrat każdego łuku to prawie cały ekran. Pomiar: pierścień treści (3 łuki Ø316) ~30 ms na klatkę wejścia do grupy, sam pierścień nawigacji ~50 ms.
+- `ring.h` rysuje teraz każdy łuk (nawigacja i pierścień treści w układzie zoom) jako kawałki po 6° przycięte do ich własnych, ciasnych prostokątów. Koszt zależy od długości łuku, nie od pola ekranu.
+- Zaokrąglone końce to koła w tym samym (całkowitym) kącie co koniec łuku, a nie zaokrąglenia LVGL, które były przesunięte o ok. 1 px.
+- Przenikanie: łuki znikające zostają pełne i są rysowane pierwsze, pojawiające się przenikają na nich (prawdziwa przezroczystość).

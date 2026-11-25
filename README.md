@@ -179,4 +179,4 @@ Jeden ekran. Na krawędzi cienki pierścień nawigacji (zaokrąglone segmenty), 
   * Jest i nie ma ostrzeżenia `[api] ... dropped`: urządzenie wysłało akcję, a HA ją odrzucił. Włącz „Zezwalaj urządzeniu na wykonywanie akcji Home Assistant” (rozdział 4, krok 3) i sprawdź log HA (*Ustawienia → System → Dzienniki*, wpis z `esphome`).
   * Jest `dropped; client has not subscribed to actions`: HA nie przyjmuje akcji z tego urządzenia (ta sama opcja) albo połączenie dopiero się zestawia.
   * Nie ma linii `[ha]`: problem po stronie ekranu (zgłoś log `[enter]`).
-* **Animacja szarpie:** log `[zoom]` podaje czas renderowania klatki. Duże znaczenie ma `data_rate` ekranu (80 MHz dla BOE) i `ring_nb`.
+* **Animacja szarpie lub widać poziome/pionowe rozdarcie obrazu:** log `[zoom]` podaje czas renderowania klatki. Duże znaczenie ma `data_rate` ekranu (80 MHz dla BOE). Rozdarcie przy długich klatkach to brak synchronizacji z ekranem (linia TE niepodłączona); im krótsza klatka, tym mniej widoczne.
