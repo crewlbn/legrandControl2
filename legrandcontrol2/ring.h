@@ -41,6 +41,7 @@ struct State {
   lv_obj_t *obj = nullptr;
   bool busy = false, inited = false, perf = false, perf_hooked = false, rendered = false;
   uint32_t anim_t0 = 0, ticks = 0, refr_t0 = 0, rend_t0 = 0, refr_us = 0, rend_us = 0, refr_n = 0;
+  uint32_t cb_us = 0, wait_us = 0, cb_n = 0, clip_px = 0, inv_n = 0, fl_t0 = 0, fl_us = 0, fl_n = 0, fl_px = 0;   // pomiar: czas w draw_cb, czekanie na LVGL, wywołania, piksele obszarów
 };
 // Pierścień treści (encja): 0 brak, 1 wartość (270 stopni skali + dół poza skalą), 2 zapalony, 3 zgaszony, 4 przygaszony
 struct Content {
@@ -141,6 +142,7 @@ inline void invalidate(Mask m) {
     lv_area_t a;
     span_area(g * S.grp * BW() - 2.0f, (g + 1) * S.grp * BW() + 2.0f, &a);
     lv_obj_invalidate_area(S.obj, &a);
+    S.inv_n++;
   }
 }
 
@@ -279,8 +281,13 @@ inline void draw_content(const Target &t, float cx, float cy) {
 inline void draw_cb(lv_event_t *e) {
   lv_layer_t *layer = lv_event_get_layer(e);
   if (layer == nullptr) return;
+  const uint32_t t_in = micros();
   // dokończ wcześniejsze zadania LVGL (tło), żeby nie zamazały naszych pikseli
   for (int guard = 0; layer->draw_task_head != nullptr && guard < 64; guard++) lv_draw_dispatch_layer(nullptr, layer);
+  const uint32_t t_draw = micros();
+  S.wait_us += t_draw - t_in;
+  S.cb_n++;
+  S.clip_px += (uint32_t) lv_area_get_size(&layer->_clip_area);
   if (lv_draw_layer_alloc_buf(layer) == nullptr || layer->draw_buf == nullptr) return;
   if (layer->draw_buf->header.cf != LV_COLOR_FORMAT_RGB565) {
     static bool warned = false;
@@ -307,6 +314,7 @@ inline void draw_cb(lv_event_t *e) {
       band(t, cx, cy, r, g.width, g.a0, g.len, g.color, g.opa);
     }
   }
+  S.cb_us += micros() - t_draw;
 }
 
 // Unieważnienie pierścienia treści w zakresie kątów [a, b] (cały okrąg: a = 0, b = 360).
@@ -354,6 +362,13 @@ inline void set_content(const Content &n) {
 inline void perf_refr_start(lv_event_t *) { S.refr_t0 = micros(); S.rendered = false; }
 inline void perf_rend_start(lv_event_t *) { S.rend_t0 = micros(); S.rendered = true; }
 inline void perf_rend_ready(lv_event_t *) { S.rend_us += micros() - S.rend_t0; }
+inline void perf_flush_start(lv_event_t *e) {
+  S.fl_t0 = micros();
+  S.fl_n++;
+  lv_area_t *a = (lv_area_t *) lv_event_get_param(e);
+  if (a) S.fl_px += (uint32_t) lv_area_get_size(a);
+}
+inline void perf_flush_finish(lv_event_t *) { S.fl_us += micros() - S.fl_t0; }
 inline void perf_refr_ready(lv_event_t *) {
   if (S.rendered) {
     S.refr_us += micros() - S.refr_t0;
@@ -387,6 +402,8 @@ inline void init(lv_obj_t *obj, bool perf, int nb, int grp, int content_radius) 
     lv_display_add_event_cb(d, perf_rend_start, LV_EVENT_RENDER_START, nullptr);
     lv_display_add_event_cb(d, perf_rend_ready, LV_EVENT_RENDER_READY, nullptr);
     lv_display_add_event_cb(d, perf_refr_ready, LV_EVENT_REFR_READY, nullptr);
+    lv_display_add_event_cb(d, perf_flush_start, LV_EVENT_FLUSH_START, nullptr);
+    lv_display_add_event_cb(d, perf_flush_finish, LV_EVENT_FLUSH_FINISH, nullptr);
   }
 }
 
@@ -435,9 +452,14 @@ inline void anim_done(lv_anim_t *) {
   invalidate(m);
   if (S.perf) {
     uint32_t ms = millis() - S.anim_t0, n = S.refr_n;
-    ESP_LOGD("zoom", "animacja %ums: %u odswiezen (%.1f fps), srednio %.1f ms/odswiezenie (render %.1f ms), %u krokow animacji",
+    ESP_LOGI("zoom", "animacja %ums: %u odswiezen (%.1f fps), srednio %.1f ms/odswiezenie (render %.1f ms), %u krokow animacji",
              (unsigned) ms, (unsigned) n, n * 1000.0f / (ms ? ms : 1), n ? S.refr_us / 1000.0f / n : 0.0f,
              n ? S.rend_us / 1000.0f / n : 0.0f, (unsigned) S.ticks);
+    ESP_LOGI("zoom", "  na odswiezenie: pierscienie %.1f ms, czekanie na LVGL w draw_cb %.1f ms, wywolania draw_cb %.1f, obszar %.0f kpx, prostokaty uniewaznione %.1f",
+             n ? S.cb_us / 1000.0f / n : 0.0f, n ? S.wait_us / 1000.0f / n : 0.0f, n ? (float) S.cb_n / n : 0.0f,
+             n ? S.clip_px / 1000.0f / n : 0.0f, n ? (float) S.inv_n / n : 0.0f);
+    ESP_LOGI("zoom", "  na odswiezenie: wysylka do ekranu (flush) %.1f ms, %.1f wysylek, %.0f kpx",
+             n ? S.fl_us / 1000.0f / n : 0.0f, n ? (float) S.fl_n / n : 0.0f, n ? S.fl_px / 1000.0f / n : 0.0f);
   }
 }
 
@@ -536,6 +558,7 @@ inline void apply(const float *a0, const float *len, const int *vis, const uint3
   invalidate(m);
   if (S.perf) {
     S.refr_us = S.rend_us = S.refr_n = S.ticks = 0;
+    S.cb_us = S.wait_us = S.cb_n = S.clip_px = S.inv_n = S.fl_us = S.fl_n = S.fl_px = 0;
     S.anim_t0 = millis();
   }
   lv_anim_t an;
