@@ -199,18 +199,24 @@ inline void band(const Target &t, float cx, float cy, float ro, float w, float a
   if (x2b > t.clip.x2) x2b = t.clip.x2;
   if (y1 > y2 || x1b > x2b) return;
   const float ro1 = ro + 0.5f, ri1 = ri - 0.5f;
-  const float aop = opa / 255.0f;
+  const float rof2 = (ro - 0.5f) * (ro - 0.5f);                 // d^2 <= rof2: pełne pokrycie od zewnątrz
+  const float rif2 = (ri + 0.5f) * (ri + 0.5f);                 // d^2 >= rif2: pełne pokrycie od środka
+  const float ro1_2 = ro1 * ro1, ri1_2 = ri1 > 0 ? ri1 * ri1 : 0.0f;
+  const float a32s = opa * (32.0f / 255.0f);
+  const bool opaque = opa >= 255;
   for (int y = y1; y <= y2; y++) {
-    float dy = y - cy;
-    float o2 = ro1 * ro1 - dy * dy;
+    const float dy = y - cy, dy2 = dy * dy;
+    const float o2 = ro1_2 - dy2;
     if (o2 <= 0) continue;
-    float ox = sqrtf(o2);
-    float i2 = ri1 * ri1 - dy * dy;
-    float ix = i2 > 0 ? sqrtf(i2) : -1.0f;
+    const float ox = sqrtf(o2);
+    const float i2 = ri1_2 - dy2;
+    const float ix = i2 > 0 ? sqrtf(i2) : -1.0f;
     uint16_t *row = (uint16_t *) (t.base + (y - t.buf.y1) * t.stride) - t.buf.x1;
+    // kąty: e0 = c0*dy - s0*dx, e1 = s1*dx - c1*dy (liniowe w dx)
+    const float e0b = c0 * dy + 0.5f, e1b = -c1 * dy + 0.5f;
     for (int side = 0; side < 2; side++) {
       int xa, xb;
-      if (ix < 0) {                                  // wiersz przez sam szczyt/spód: jeden odcinek
+      if (ix < 0) {
         if (side) break;
         xa = (int) floorf(cx - ox); xb = (int) ceilf(cx + ox);
       } else if (side == 0) {
@@ -220,23 +226,29 @@ inline void band(const Target &t, float cx, float cy, float ro, float w, float a
       }
       if (xa < x1b) xa = x1b;
       if (xb > x2b) xb = x2b;
-      for (int x = xa; x <= xb; x++) {
-        float dx = x - cx;
-        float d = sqrtf(dx * dx + dy * dy);
-        float cov = clamp01(ro + 0.5f - d) * clamp01(d - ri + 0.5f);
-        if (cov <= 0.0f) continue;
-        if (!full) {
-          float e0 = c0 * dy - s0 * dx + 0.5f;       // odległość od krawędzi początku (po stronie łuku > 0)
-          float e1 = s1 * dx - c1 * dy + 0.5f;       // odległość od krawędzi końca
-          float ca = wide ? fmaxf(clamp01(e0), clamp01(e1)) : clamp01(e0) * clamp01(e1);
-          if (!wide && (e0 <= 0.0f || e1 <= 0.0f)) continue;
-          if (wide) {                                 // szeroki łuk: wyklucz klin przeciwny (po drugiej stronie środka)
-            if (e0 <= 0.0f && e1 <= 0.0f) continue;
-          }
-          cov *= ca;
+      float dx = xa - cx;
+      float d2 = dx * dx + dy2;
+      for (int x = xa; x <= xb; x++, d2 += 2.0f * dx + 1.0f, dx += 1.0f) {
+        float cov;
+        if (d2 <= rof2 && d2 >= rif2) cov = 1.0f;                // wnętrze pasma: bez pierwiastka
+        else {
+          if (d2 >= ro1_2 || d2 <= ri1_2) continue;
+          float d = sqrtf(d2);
+          cov = clamp01(ro + 0.5f - d) * clamp01(d - ri + 0.5f);
         }
-        uint32_t a32 = (uint32_t) lroundf(cov * aop * 32.0f);
-        blend565(&row[x], col, a32);
+        if (!full) {
+          float e0 = e0b - s0 * dx, e1 = s1 * dx + e1b;
+          if (wide) {
+            if (e0 <= 0.0f && e1 <= 0.0f) continue;
+            if (e0 < 1.0f && e1 < 1.0f) cov *= fmaxf(clamp01(e0), clamp01(e1));
+          } else {
+            if (e0 <= 0.0f || e1 <= 0.0f) continue;
+            if (e0 < 1.0f) cov *= e0;
+            if (e1 < 1.0f) cov *= e1;
+          }
+        }
+        if (opaque && cov >= 0.985f) { row[x] = col; continue; }
+        blend565(&row[x], col, (uint32_t) (cov * a32s + 0.5f));
       }
     }
   }
