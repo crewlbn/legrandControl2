@@ -572,7 +572,7 @@ script:
           // --- Pierścień treści ---
           if (ZOOM) {
             // układ zoom: rysowany przez ring.h (kawałki z ciasnym przycięciem, patrz komentarz w ring.h)
-            if (ring::S.obj == nullptr) { lv_obj_remove_flag(id(ring_canvas), LV_OBJ_FLAG_HIDDEN); ring::init(id(ring_canvas), ${zoom_perf} == 1, ${ring_nb}, ${ring_inv_grp}, ${arc_d} / 2); }
+            if (ring::S.obj == nullptr) { lv_obj_remove_flag(id(ring_canvas), LV_OBJ_FLAG_HIDDEN); ring::init(id(ring_canvas), ${zoom_perf} == 1, ${ring_nb}, ${ring_inv_grp}, ${arc_d} / 2, ${ring_direct} ? static_cast<esphome::display::Display *>(id(main_display)) : nullptr, ${display_big_endian}); }
             lv_obj_add_flag(id(arc_val), LV_OBJ_FLAG_HIDDEN);
             lv_obj_add_flag(id(arc_base), LV_OBJ_FLAG_HIDDEN);
             lv_obj_add_flag(id(dot_cur), LV_OBJ_FLAG_HIDDEN);
@@ -679,7 +679,7 @@ script:
           // ===== Układ zoom: jeden pierścień rysowany przez ring.h (animacja, przycinanie do kubełków 30°) =====
           if (ZOOM) {
             lv_obj_remove_flag(id(ring_canvas), LV_OBJ_FLAG_HIDDEN);
-            if (ring::S.obj == nullptr) ring::init(id(ring_canvas), ${zoom_perf} == 1, ${ring_nb}, ${ring_inv_grp}, ${arc_d} / 2);
+            if (ring::S.obj == nullptr) ring::init(id(ring_canvas), ${zoom_perf} == 1, ${ring_nb}, ${ring_inv_grp}, ${arc_d} / 2, ${ring_direct} ? static_cast<esphome::display::Display *>(id(main_display)) : nullptr, ${display_big_endian});
             const int G = ${total_groups};
             const float gap = ${ring_gap};
             const float span = 360.0f / G;

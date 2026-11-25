@@ -12,13 +12,20 @@
 // LVGL bez wątków (LV_USE_OS = NONE) wykonuje zadania rysowania od razu, więc w DRAW_MAIN bufor
 // zawiera już tło; etykiety rysowane później lądują na wierzchu.
 //
-// Unieważnianie: pierścień dzielimy na S.nb kubełków kątowych; przy zmianie odświeżamy tylko
-// kubełki, przez które przesunęły się końce łuków.
+// Animacja bez LVGL: strefa r >= 146 px należy wyłącznie do pierścieni (teksty LVGL kończą się na r ~ 143).
+// Pierścień nawigacji pokrywa kilkanaście prostokątnych "kafelków" leżących w całości w tej strefie.
+// Zmiana pierścienia nawigacji = narysuj dotknięte kafelki do małego bufora w RAM i wyślij je prosto
+// do ekranu (display->draw_pixels_at, te same parametry co LVGL). LVGL nie przerysowuje wtedy nic.
+// Gdy LVGL sam przerysowuje obszar (np. zmiana treści), draw_cb rysuje ten sam stan, więc obraz jest spójny.
+// Maski zmian: 48 kubełków kątowych po 7,5 stopnia.
 #pragma once
 #include <cmath>
 #include "lvgl.h"
 #include "esphome/core/hal.h"
 #include "esphome/core/log.h"
+#include "esphome/components/display/display.h"
+#include <vector>
+#include <cstring>
 
 namespace ring {
 
@@ -41,7 +48,7 @@ struct State {
   lv_obj_t *obj = nullptr;
   bool busy = false, inited = false, perf = false, perf_hooked = false, rendered = false;
   uint32_t anim_t0 = 0, ticks = 0, refr_t0 = 0, rend_t0 = 0, refr_us = 0, rend_us = 0, refr_n = 0;
-  uint32_t cb_us = 0, wait_us = 0, cb_n = 0, clip_px = 0, inv_n = 0, fl_t0 = 0, fl_us = 0, fl_n = 0, fl_px = 0;   // pomiar: czas w draw_cb, czekanie na LVGL, wywołania, piksele obszarów
+  uint32_t cb_us = 0, wait_us = 0, cb_n = 0, clip_px = 0, inv_n = 0, fl_t0 = 0, fl_us = 0, fl_n = 0, fl_px = 0, tile_us = 0, tile_n = 0, tile_px = 0, push_n = 0;   // pomiar: czas w draw_cb, czekanie na LVGL, wywołania, piksele obszarów
 };
 // Pierścień treści (encja): 0 brak, 1 wartość (270 stopni skali + dół poza skalą), 2 zapalony, 3 zgaszony, 4 przygaszony
 struct Content {
@@ -71,14 +78,16 @@ inline float norm(float a) {
 }
 
 // Maska kubełków, których dotyka łuk (z zapasem na zaokrąglenia i antyaliasing).
+static const int MB = 48;               // kubełki masek zmian
+static const Mask MALL = (((Mask) 1) << MB) - 1;
 inline Mask mask_for(float a0, float len) {
   if (len <= 0.0f) return 0;
-  if (len >= 358.0f) return (((Mask) 1) << S.nb) - 1;
+  if (len >= 358.0f) return MALL;
   float s = norm(a0) - 2.0f, e = s + len + 4.0f;
   Mask m = 0;
-  for (int b = 0; b < S.nb; b++) {
+  for (int b = 0; b < MB; b++) {
     for (int k = -1; k <= 1; k++) {
-      float l = b * BW() + 360.0f * k, h = (b + 1) * BW() + 360.0f * k;
+      float l = b * 7.5f + 360.0f * k, h = (b + 1) * 7.5f + 360.0f * k;
       if (s < h && e > l) m |= ((Mask) 1) << b;
     }
   }
@@ -133,11 +142,13 @@ inline void span_area(float a, float b, lv_area_t *out) {
 }
 inline void bucket_area(int b, lv_area_t *a) { span_area(b * BW() - 2.0f, (b + 1) * BW() + 2.0f, a); }
 
+// Unieważnienie w LVGL (gdy nie ma bezpośredniego wysyłania): S.nb kubełków, po S.grp na prostokąt.
 inline void invalidate(Mask m) {
   if (S.obj == nullptr || m == 0) return;
+  const int per = MB / S.nb;                         // kubełki maski na kubełek LVGL
   for (int g = 0; g * S.grp < S.nb; g++) {
     Mask gm = 0;
-    for (int k = 0; k < S.grp; k++) gm |= ((Mask) 1) << (g * S.grp + k);
+    for (int k = 0; k < S.grp * per; k++) gm |= ((Mask) 1) << (g * S.grp * per + k);
     if (!(m & gm)) continue;
     lv_area_t a;
     span_area(g * S.grp * BW() - 2.0f, (g + 1) * S.grp * BW() + 2.0f, &a);
@@ -165,8 +176,33 @@ static inline void blend565(uint16_t *p, uint16_t c, uint32_t a32) {   // a32: 0
 
 static inline float clamp01(float v) { return v < 0.0f ? 0.0f : (v > 1.0f ? 1.0f : v); }
 
+// Szybka podłoga dla wartości > -4096 (bez wywołań biblioteki).
+static inline int ffloor(float v) { return (int) (v + 4096.0f) - 4096; }
+static inline int fceil(float v) { return 4096 - (int) (4096.0f - v); }
+
+// Pamięć podręczna połówek szerokości wiersza: hw = sqrt(R^2 - dy^2) dla stałych promieni (bez sqrtf w pętli).
+struct HwCache { float R = -1; float cy = 0; int h = 0; float *v = nullptr; };
+inline HwCache hw_cache[16];
+inline const float *hw_rows(float R, float cy, int h) {
+  for (auto &c : hw_cache)
+    if (c.v && fabsf(c.R - R) < 0.01f && fabsf(c.cy - cy) < 0.01f && c.h == h) return c.v;
+  for (auto &c : hw_cache) {
+    if (c.v) continue;
+    c.v = new float[h];
+    c.R = R; c.cy = cy; c.h = h;
+    for (int y = 0; y < h; y++) {
+      float q = R * R - (y - cy) * (y - cy);
+      c.v[y] = q > 0 ? sqrtf(q) : -1.0f;
+    }
+    return c.v;
+  }
+  return nullptr;
+}
+inline int screen_h = 360;
+
 // Pasmo pierścienia: promień zewnętrzny ro (krawędź), grubość w, kąty [a0, a0 + len] stopni
 // (0 = prawo, rosną zgodnie z ruchem wskazówek zegara), krycie 0-255. Ostre, antyaliasowane końce.
+// Pokrycie krawędzi promieniowych liczone liniowo z d^2 (bez pierwiastka na piksel).
 inline void band(const Target &t, float cx, float cy, float ro, float w, float a0, float len, uint32_t rgb, int opa) {
   if (len <= 0.05f || w <= 0.0f || opa <= 0) return;
   const float ri = ro - w;
@@ -176,68 +212,67 @@ inline void band(const Target &t, float cx, float cy, float ro, float w, float a
   const float c1 = cosf((a0 + len) * k), s1 = sinf((a0 + len) * k);
   const bool wide = len > 180.0f;
   const uint16_t col = lv_color_to_u16(lv_color_hex(rgb));
-  // prostokąt pasma (całe koło przy szerokich łukach; dla krótkich: otoczka końców i środka)
   float bx1 = cx - ro - 1, bx2 = cx + ro + 1, by1 = cy - ro - 1, by2 = cy + ro + 1;
   if (!full && len < 90.0f) {
     float xs[4] = {cx + c0 * ro, cx + c0 * ri, cx + c1 * ro, cx + c1 * ri};
     float ys[4] = {cy + s0 * ro, cy + s0 * ri, cy + s1 * ro, cy + s1 * ri};
     bx1 = bx2 = xs[0]; by1 = by2 = ys[0];
     for (int i = 1; i < 4; i++) { bx1 = fminf(bx1, xs[i]); bx2 = fmaxf(bx2, xs[i]); by1 = fminf(by1, ys[i]); by2 = fmaxf(by2, ys[i]); }
-    for (int q = 0; q < 4; q++) {                    // osie 0/90/180/270 wewnątrz łuku poszerzają prostokąt
+    for (int q = 0; q < 4; q++) {
       float qa = q * 90.0f;
       float d = fmodf(qa - a0, 360.0f);
       if (d < 0) d += 360.0f;
       if (d <= len) {
-        float qx = cx + cosf(qa * k) * ro, qy = cy + sinf(qa * k) * ro;
+        float qx = cx + (q == 0 ? ro : (q == 2 ? -ro : 0)), qy = cy + (q == 1 ? ro : (q == 3 ? -ro : 0));
         bx1 = fminf(bx1, qx); bx2 = fmaxf(bx2, qx); by1 = fminf(by1, qy); by2 = fmaxf(by2, qy);
       }
     }
     bx1 -= 1.5f; bx2 += 1.5f; by1 -= 1.5f; by2 += 1.5f;
   }
-  int y1 = (int) floorf(by1), y2 = (int) ceilf(by2), x1b = (int) floorf(bx1), x2b = (int) ceilf(bx2);
+  int y1 = ffloor(by1), y2 = fceil(by2), x1b = ffloor(bx1), x2b = fceil(bx2);
   if (y1 < t.clip.y1) y1 = t.clip.y1;
   if (y2 > t.clip.y2) y2 = t.clip.y2;
   if (x1b < t.clip.x1) x1b = t.clip.x1;
   if (x2b > t.clip.x2) x2b = t.clip.x2;
   if (y1 > y2 || x1b > x2b) return;
   const float ro1 = ro + 0.5f, ri1 = ri - 0.5f;
-  const float rof2 = (ro - 0.5f) * (ro - 0.5f);                 // d^2 <= rof2: pełne pokrycie od zewnątrz
-  const float rif2 = (ri + 0.5f) * (ri + 0.5f);                 // d^2 >= rif2: pełne pokrycie od środka
+  const float rof2 = (ro - 0.5f) * (ro - 0.5f), rif2 = (ri + 0.5f) * (ri + 0.5f);
   const float ro1_2 = ro1 * ro1, ri1_2 = ri1 > 0 ? ri1 * ri1 : 0.0f;
+  const float inv_o = 1.0f / (2.0f * ro + 1.0f), inv_i = ri > 0.6f ? 1.0f / (2.0f * ri - 1.0f) : 1.0f;
   const float a32s = opa * (32.0f / 255.0f);
   const bool opaque = opa >= 255;
+  const float *hwo = (y2 < screen_h) ? hw_rows(ro1, cy, screen_h) : nullptr;
+  const float *hwi = (y2 < screen_h && ri1 > 0) ? hw_rows(ri1, cy, screen_h) : nullptr;
   for (int y = y1; y <= y2; y++) {
     const float dy = y - cy, dy2 = dy * dy;
-    const float o2 = ro1_2 - dy2;
-    if (o2 <= 0) continue;
-    const float ox = sqrtf(o2);
-    const float i2 = ri1_2 - dy2;
-    const float ix = i2 > 0 ? sqrtf(i2) : -1.0f;
+    float ox, ix;
+    if (hwo && y >= 0) ox = hwo[y];
+    else { float o2 = ro1_2 - dy2; ox = o2 > 0 ? sqrtf(o2) : -1.0f; }
+    if (ox < 0) continue;
+    if (ri1 <= 0) ix = -1.0f;
+    else if (hwi && y >= 0) ix = hwi[y];
+    else { float i2 = ri1_2 - dy2; ix = i2 > 0 ? sqrtf(i2) : -1.0f; }
     uint16_t *row = (uint16_t *) (t.base + (y - t.buf.y1) * t.stride) - t.buf.x1;
-    // kąty: e0 = c0*dy - s0*dx, e1 = s1*dx - c1*dy (liniowe w dx)
     const float e0b = c0 * dy + 0.5f, e1b = -c1 * dy + 0.5f;
     for (int side = 0; side < 2; side++) {
       int xa, xb;
       if (ix < 0) {
         if (side) break;
-        xa = (int) floorf(cx - ox); xb = (int) ceilf(cx + ox);
+        xa = ffloor(cx - ox); xb = fceil(cx + ox);
       } else if (side == 0) {
-        xa = (int) floorf(cx - ox); xb = (int) ceilf(cx - ix);
+        xa = ffloor(cx - ox); xb = fceil(cx - ix);
       } else {
-        xa = (int) floorf(cx + ix); xb = (int) ceilf(cx + ox);
+        xa = ffloor(cx + ix); xb = fceil(cx + ox);
       }
       if (xa < x1b) xa = x1b;
       if (xb > x2b) xb = x2b;
       float dx = xa - cx;
       float d2 = dx * dx + dy2;
       for (int x = xa; x <= xb; x++, d2 += 2.0f * dx + 1.0f, dx += 1.0f) {
-        float cov;
-        if (d2 <= rof2 && d2 >= rif2) cov = 1.0f;                // wnętrze pasma: bez pierwiastka
-        else {
-          if (d2 >= ro1_2 || d2 <= ri1_2) continue;
-          float d = sqrtf(d2);
-          cov = clamp01(ro + 0.5f - d) * clamp01(d - ri + 0.5f);
-        }
+        if (d2 >= ro1_2 || d2 <= ri1_2) continue;
+        float cov = 1.0f;
+        if (d2 > rof2) cov = (ro1_2 - d2) * inv_o;               // krawędź zewnętrzna
+        if (d2 < rif2) cov *= (d2 - ri1_2) * inv_i;              // krawędź wewnętrzna
         if (!full) {
           float e0 = e0b - s0 * dx, e1 = s1 * dx + e1b;
           if (wide) {
@@ -277,6 +312,18 @@ inline void draw_content(const Target &t, float cx, float cy) {
   }
 }
 
+inline void draw_nav(const Target &t, float cx, float cy, float r) {
+  for (int pass = 0; pass < 2; pass++) {          // najpierw łuki znikające, na nich pojawiające się
+    for (int i = 0; i < N; i++) {
+      const Seg &g = S.cur[i];
+      if (!g.vis || g.len < 0.2f || g.opa < 4) continue;
+      bool vanishing = S.busy && !S.to[i].vis;
+      if ((pass == 0) != vanishing) continue;
+      band(t, cx, cy, r, g.width, g.a0, g.len, g.color, g.opa);
+    }
+  }
+}
+
 // Rysowanie (zdarzenie DRAW_MAIN obiektu ring_canvas): pierścień treści, potem segmenty nawigacji.
 inline void draw_cb(lv_event_t *e) {
   lv_layer_t *layer = lv_event_get_layer(e);
@@ -305,16 +352,132 @@ inline void draw_cb(lv_event_t *e) {
   const float cy = oc.y1 + (lv_area_get_height(&oc) - 1) / 2.0f;
   const float r = lv_area_get_width(&oc) / 2.0f;
   draw_content(t, cx, cy);
-  for (int pass = 0; pass < 2; pass++) {          // najpierw łuki znikające, na nich pojawiające się
-    for (int i = 0; i < N; i++) {
-      const Seg &g = S.cur[i];
-      if (!g.vis || g.len < 0.2f || g.opa < 4) continue;
-      bool vanishing = S.busy && !S.to[i].vis;
-      if ((pass == 0) != vanishing) continue;
-      band(t, cx, cy, r, g.width, g.a0, g.len, g.color, g.opa);
-    }
-  }
+  draw_nav(t, cx, cy, r);
   S.cb_us += micros() - t_draw;
+}
+
+// ---------- bezpośrednie wysyłanie kafelków pierścienia nawigacji ----------
+struct Tile { int x1, y1, x2, y2; Mask mask; };
+inline std::vector<Tile> tiles;
+inline esphome::display::Display *disp = nullptr;
+inline bool disp_big_endian = true;
+inline uint16_t *tbuf = nullptr;
+inline bool tiles_ready = false;
+static const float R_SAFE = 146.0f;   // poniżej tego promienia rysuje LVGL (teksty kończą się na ~143)
+
+inline void geom_f(float *cx, float *cy, float *r) {
+  lv_area_t oc;
+  lv_obj_get_coords(S.obj, &oc);
+  *cx = oc.x1 + (lv_area_get_width(&oc) - 1) / 2.0f;
+  *cy = oc.y1 + (lv_area_get_height(&oc) - 1) / 2.0f;
+  *r = lv_area_get_width(&oc) / 2.0f;
+}
+
+// Kafelki: pasy wierszy, każdy w całości w strefie r >= R_SAFE, razem pokrywają pasmo nawigacji.
+// Wyrównanie do 2 px (wymóg kontrolera ekranu, jak draw_rounding w LVGL).
+inline void build_tiles() {
+  tiles.clear();
+  lv_obj_update_layout(S.obj);
+  float cx, cy, R;
+  geom_f(&cx, &cy, &R);
+  const int W = lv_display_get_horizontal_resolution(nullptr), H = lv_display_get_vertical_resolution(nullptr);
+  screen_h = H;
+  const float RN = R - 10.0f, RO = R + 1.5f;       // pokryj od wewnętrznej krawędzi pasma (szer. maks. 8) z zapasem
+  auto add = [&](int ya, int yb, float xa, float xb) {
+    int x1 = ffloor(xa), x2 = fceil(xb);
+    x1 &= ~1; if (!(x2 & 1)) x2++;
+    ya &= ~1; if (!(yb & 1)) yb++;
+    if (x1 < 0) x1 = 0;
+    if (x2 > W - 1) x2 = W - 1;
+    if (ya < 0) ya = 0;
+    if (yb > H - 1) yb = H - 1;
+    if (x1 > x2 || ya > yb) return;
+    Tile tl{x1, ya, x2, yb, 0};
+    for (int y = ya; y <= yb; y++)                   // maska kątowa kafelka (piksele pasma nawigacji)
+      for (int x = x1; x <= x2; x++) {
+        float dx = x - cx, dy = y - cy, d = sqrtf(dx * dx + dy * dy);
+        if (d < RN - 2 || d > RO + 1) continue;
+        float a = atan2f(dy, dx) * 57.29578f;
+        if (a < 0) a += 360.0f;
+        int b = (int) (a / 7.5f);
+        if (b >= MB) b = MB - 1;
+        tl.mask |= ((Mask) 1) << b;
+      }
+    tiles.push_back(tl);
+  };
+  // pasy górny i dolny: wiersze, w których pasmo nie ma "dziury" (|dy| >= RN)
+  int yt1 = ffloor(cy - RO), yt2 = fceil(cy - RN), yb1 = ffloor(cy + RN), yb2 = fceil(cy + RO);
+  {
+    float d = cy - (yt2 + 0.0f); float hw = sqrtf(fmaxf(0, RO * RO - d * d));
+    add(yt1, yt2, cx - hw, cx + hw);
+    d = (yb1 + 0.0f) - cy; hw = sqrtf(fmaxf(0, RO * RO - d * d));
+    add(yb1, yb2, cx - hw, cx + hw);
+  }
+  // pasy boczne: rozszerzaj pas, dopóki wewnętrzna krawędź mieści się w strefie R_SAFE
+  int y = yt2 + 1;
+  if (y & 1) y++;
+  while (y < yb1) {
+    int ya = y, yb = y + 1;
+    auto ok = [&](int a, int b) {
+      float dmin = fminf(fabsf(a - cy), fabsf(b - cy)), dmax = fmaxf(fabsf(a - cy), fabsf(b - cy));
+      if (a <= cy && b >= cy) dmin = 0;
+      float allowed = sqrtf(fmaxf(0, R_SAFE * R_SAFE - dmin * dmin)) + 1.0f;   // +1: wyrównanie do 2 px
+      float need = sqrtf(fmaxf(0, RN * RN - dmax * dmax));
+      return allowed <= need;
+    };
+    while (yb + 2 < yb1 && ok(ya, yb + 2)) yb += 2;
+    if (yb >= yb1) yb = yb1 - 1;
+    float dmin = (ya <= cy && yb >= cy) ? 0 : fminf(fabsf(ya - cy), fabsf(yb - cy));
+    float xin = sqrtf(fmaxf(0, R_SAFE * R_SAFE - dmin * dmin)) + 1.0f;
+    float xout = sqrtf(fmaxf(0, RO * RO - dmin * dmin));
+    add(ya, yb, cx + xin, cx + xout);
+    add(ya, yb, cx - xout, cx - xin);
+    y = yb + 1;
+  }
+  size_t mx = 0;
+  for (auto &tl : tiles) mx = std::max(mx, (size_t) (tl.x2 - tl.x1 + 1) * (tl.y2 - tl.y1 + 1));
+  delete[] tbuf;
+  tbuf = new uint16_t[mx];
+  tiles_ready = true;
+  size_t total = 0;
+  for (auto &tl : tiles) total += (size_t) (tl.x2 - tl.x1 + 1) * (tl.y2 - tl.y1 + 1);
+  ESP_LOGI("ring", "kafelki pierscienia: %u, razem %u px, najwiekszy %u px", (unsigned) tiles.size(), (unsigned) total, (unsigned) mx);
+}
+
+inline void push_tiles(Mask m) {
+  if (!tiles_ready) build_tiles();
+  float cx, cy, r;
+  geom_f(&cx, &cy, &r);
+  const uint32_t t0 = micros();
+  for (auto &tl : tiles) {
+    if (!(tl.mask & m)) continue;
+    const int w = tl.x2 - tl.x1 + 1, h = tl.y2 - tl.y1 + 1;
+    memset(tbuf, 0, (size_t) w * h * 2);             // tło: czarne (c_bg)
+    Target t;
+    t.base = (uint8_t *) tbuf;
+    t.stride = w * 2;
+    t.buf = {tl.x1, tl.y1, tl.x2, tl.y2};
+    t.clip = t.buf;
+    draw_content(t, cx, cy);
+    draw_nav(t, cx, cy, r);
+    if (disp_big_endian) {                           // jak LVGL (LV_COLOR_16_SWAP): zamiana bajtów tuż przed wysłaniem
+      uint16_t *q = tbuf;
+      for (int i = w * h; i > 0; i--, q++) *q = (uint16_t) ((*q << 8) | (*q >> 8));
+    }
+    disp->draw_pixels_at(tl.x1, tl.y1, w, h, (const uint8_t *) tbuf, esphome::display::COLOR_ORDER_RGB,
+                         esphome::display::COLOR_BITNESS_565, disp_big_endian, 0, 0, 0);
+    S.tile_n++;
+    S.tile_px += (uint32_t) (w * h);
+  }
+  S.tile_us += micros() - t0;
+  S.push_n++;
+}
+
+// Zmiana pierścienia nawigacji: kafelki prosto do ekranu, a bez wyświetlacza przez LVGL.
+inline void refresh(Mask m) {
+  if (m == 0 || S.obj == nullptr) return;
+  if (disp != nullptr) push_tiles(m);
+  else invalidate(m);
 }
 
 // Unieważnienie pierścienia treści w zakresie kątów [a, b] (cały okrąg: a = 0, b = 360).
@@ -381,17 +544,21 @@ inline void perf_refr_ready(lv_event_t *) {
 inline void configure(int nb, int grp) {
   if (nb < 3) nb = 3;
   if (nb > NB_MAX) nb = NB_MAX;
+  while (MB % nb != 0) nb++;
   if (grp < 1 || nb % grp != 0) grp = 1;
-  if (S.obj) invalidate((((Mask) 1) << S.nb) - 1);   // stary podział: odmaluj wszystko
+  if (S.obj) invalidate(MALL);                       // stary podział: odmaluj wszystko
   S.nb = nb;
   S.grp = grp;
-  if (S.obj) invalidate((((Mask) 1) << S.nb) - 1);
+  if (S.obj) invalidate(MALL);
 }
 
-inline void init(lv_obj_t *obj, bool perf, int nb, int grp, int content_radius) {
+inline void init(lv_obj_t *obj, bool perf, int nb, int grp, int content_radius, esphome::display::Display *d = nullptr,
+                 bool big_endian = true) {
   S.obj = obj;
+  disp = d;
+  disp_big_endian = big_endian;
   content_r = content_radius;
-  S.nb = (nb >= 3 && nb <= NB_MAX) ? nb : 12;
+  S.nb = (nb >= 3 && nb <= NB_MAX && MB % nb == 0) ? nb : 12;
   S.grp = (grp >= 1 && S.nb % grp == 0) ? grp : 1;
   S.perf = perf;
   lv_obj_add_event_cb(obj, draw_cb, LV_EVENT_DRAW_MAIN, nullptr);
@@ -429,7 +596,7 @@ inline void anim_exec(void *, int32_t v) {
     c.opa = op;
     if (!same_look) m |= mask_seg(c);                // ... i nowy cały łuk
   }
-  invalidate(m);
+  refresh(m);
 }
 
 inline void anim_done(lv_anim_t *) {
@@ -449,7 +616,7 @@ inline void anim_done(lv_anim_t *) {
     c.opa = 255;
     if (!same_look) m |= mask_seg(c);
   }
-  invalidate(m);
+  refresh(m);
   if (S.perf) {
     uint32_t ms = millis() - S.anim_t0, n = S.refr_n;
     ESP_LOGI("zoom", "animacja %ums: %u odswiezen (%.1f fps), srednio %.1f ms/odswiezenie (render %.1f ms), %u krokow animacji",
@@ -460,6 +627,10 @@ inline void anim_done(lv_anim_t *) {
              n ? S.clip_px / 1000.0f / n : 0.0f, n ? (float) S.inv_n / n : 0.0f);
     ESP_LOGI("zoom", "  na odswiezenie: wysylka do ekranu (flush) %.1f ms, %.1f wysylek, %.0f kpx",
              n ? S.fl_us / 1000.0f / n : 0.0f, n ? (float) S.fl_n / n : 0.0f, n ? S.fl_px / 1000.0f / n : 0.0f);
+    uint32_t p = S.push_n;
+    ESP_LOGI("zoom", "  kafelki (bez LVGL): %u klatek (%.1f fps), %.1f ms/klatke, %.1f kafelkow, %.0f kpx/klatke",
+             (unsigned) p, p * 1000.0f / (ms ? ms : 1), p ? S.tile_us / 1000.0f / p : 0.0f, p ? (float) S.tile_n / p : 0.0f,
+             p ? S.tile_px / 1000.0f / p : 0.0f);
   }
 }
 
@@ -506,7 +677,7 @@ inline void apply(const float *a0, const float *len, const int *vis, const uint3
         }
       }
     }
-    invalidate(m);
+    refresh(m);
     return;
   }
   if (!S.inited || anim_ms <= 0) {
@@ -524,7 +695,7 @@ inline void apply(const float *a0, const float *len, const int *vis, const uint3
     }
     S.inited = true;
     S.busy = false;
-    invalidate(m);
+    refresh(m);
     return;
   }
   // animacja od aktualnego stanu do celu (przerwana animacja startuje z bieżącej pozycji).
@@ -555,10 +726,11 @@ inline void apply(const float *a0, const float *len, const int *vis, const uint3
       S.to[i].opa = 255;
     }
   }
-  invalidate(m);
+  refresh(m);
   if (S.perf) {
     S.refr_us = S.rend_us = S.refr_n = S.ticks = 0;
     S.cb_us = S.wait_us = S.cb_n = S.clip_px = S.inv_n = S.fl_us = S.fl_n = S.fl_px = 0;
+    S.tile_us = S.tile_n = S.tile_px = S.push_n = 0;
     S.anim_t0 = millis();
   }
   lv_anim_t an;

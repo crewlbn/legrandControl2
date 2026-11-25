@@ -55,3 +55,4 @@
 - Kawałki łuków z ciasnym przycięciem nie pomogły (koszt sam pierścień nawigacji bez zmian, ~50 ms), więc narzut jest w samych wywołaniach rysowania LVGL.
 - `ring.h` ma własny rasteryzator: piksele pasm łuków liczone są wierszami (tylko w paśmie pierścienia) i zapisywane bezpośrednio do bufora RGB565 w zdarzeniu DRAW_MAIN. Antyaliasowane krawędzie, kąty z dokładnością ułamka stopnia.
 - Przenikanie: łuki znikające zostają pełne i są rysowane pierwsze, pojawiające się przenikają na nich.
+- Animacja pierścienia nawigacji omija LVGL: strefa r >= 146 px należy wyłącznie do pierścieni, więc ~22 kafelki tej strefy są rysowane do małego bufora w RAM i wysyłane prosto do ekranu (`ring_direct: "1"`). LVGL przerysowuje tylko środek, gdy zmienia się treść. Warunek: teksty LVGL muszą kończyć się przed r ~ 143 px (szerokość etykiet <= 250 px).

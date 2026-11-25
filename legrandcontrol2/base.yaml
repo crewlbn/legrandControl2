@@ -11,7 +11,7 @@ psram:
   mode: octal
   speed: 80MHz
 logger:
-  level: DEBUG
+  level: INFO
   #hardware_uart: UART0
 api:
 ota:
@@ -19,6 +19,7 @@ ota:
 wifi:
   ssid: !secret wifi_ssid
   password: !secret wifi_password
+  enable_on_boot: false
 packages:
   display: !include display/boe180.yaml # display/gc9b72.yaml
   theme: !include theme.yaml

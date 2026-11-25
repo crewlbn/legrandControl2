@@ -121,7 +121,8 @@ Encja, której nie ma w HA albo jest niedostępna, pokazuje `--`, a OK jest na n
 | `zoom_anim_ms` | `240` | czas animacji pierścienia (0 = bez animacji) |
 | `zoom_anchor` | `0` | 0 = grupa rośnie symetrycznie, 1 = luka tuż przed dawnym początkiem |
 | `zoom_dot_max` | `4` | maks. rozmiar kropki grupy (stopnie) |
-| `ring_nb`, `ring_inv_grp` | `6`, `1` | podział pierścienia przy rysowaniu (najszybszy w pomiarach na ESP32-S3) |
+| `ring_direct` | `1` | animacja pierścienia nawigacji wysyłana prosto do ekranu (kafelki), bez przerysowania LVGL |
+| `ring_nb`, `ring_inv_grp` | `6`, `1` | podział pierścienia przy unieważnianiu w LVGL (gdy `ring_direct: "0"`) |
 | `ring_gap` | `4` | przerwa między segmentami w stopniach |
 | `enc_counts_per_step` | `1` | impulsy enkodera na jeden krok. Enkoder ma `resolution: 1` w `hardware.yaml` (1 impuls na ząbek); zmień tylko, jeśli log `[enc]` pokazuje więcej niż 1 impuls na ząbek |
 | `zoom_perf` | `1` | log `[zoom]` z fps i czasem renderowania po każdej animacji |

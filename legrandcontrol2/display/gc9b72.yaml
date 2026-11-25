@@ -1,3 +1,7 @@
+# Kolejność bajtów pikseli przy wysyłaniu do ekranu. LVGL w ESPHome zamienia bajty przed wysłaniem
+# (LV_COLOR_16_SWAP) i wysyła z big_endian = true; ring.h robi to samo przy bezpośrednim wysyłaniu kafelków.
+substitutions:
+  display_big_endian: "true"
 spi:
   clk_pin: GPIO12
   mosi_pin: GPIO11
