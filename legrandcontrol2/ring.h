@@ -504,7 +504,7 @@ inline void build_tiles() {
   tiles_ready = true;
   size_t total = 0;
   for (auto &tl : tiles) total += (size_t) (tl.x2 - tl.x1 + 1) * (tl.y2 - tl.y1 + 1);
-  ESP_LOGI("ring", "kafelki pierscienia: %u, razem %u px, najwiekszy %u px", (unsigned) tiles.size(), (unsigned) total, (unsigned) mx);
+  ESP_LOGD("ring", "kafelki pierscienia: %u, razem %u px, najwiekszy %u px", (unsigned) tiles.size(), (unsigned) total, (unsigned) mx);
 }
 
 inline void push_tiles(Mask m) {

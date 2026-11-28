@@ -58,7 +58,7 @@ script:
                             } else fill(r["items"].as<JsonArrayConst>());
                             id(meta_loaded) = true;
                             id(meta_fails) = 0;
-                            ESP_LOGI("meta", "nazwy / pomieszczenia z HA: %d encji", n);
+                            ESP_LOGD("meta", "nazwy / pomieszczenia z HA: %d encji", n);
                             id(ui_render).execute();
                       on_error:
                         - lambda: |-

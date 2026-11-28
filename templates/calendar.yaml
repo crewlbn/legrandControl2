@@ -54,7 +54,7 @@ script:
                       }
                       if (cals == 0) ESP_LOGW("cal", "odpowiedz bez kalendarzy - sprawdz entity_id (${entities})");
                       int n = cal::finish(${max} < cal::MAX_EV ? ${max} : cal::MAX_EV);
-                      ESP_LOGI("cal", "wydarzen: %d", n);
+                      ESP_LOGD("cal", "wydarzen: %d", n);
                       id(cal_apply).execute();
                 on_error:
                   - logger.log:

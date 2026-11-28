@@ -88,7 +88,7 @@ script:
                       if ((int) v.size() > fc::MAX_H) v.resize(fc::MAX_H);
                       fc::hours.swap(v);
                       fc::loaded_h = true;
-                      ESP_LOGI("fc", "prognoza godzinowa: %d punktow", (int) fc::hours.size());
+                      ESP_LOGD("fc", "prognoza godzinowa: %d punktow", (int) fc::hours.size());
                 on_error:
                   - logger.log: { tag: fc, level: WARN, format: "weather.get_forecasts (hourly): %s", args: [ 'error.c_str()' ] }
             - homeassistant.action:
@@ -115,7 +115,7 @@ script:
                       if ((int) v.size() > fc::MAX_D) v.resize(fc::MAX_D);
                       fc::days.swap(v);
                       fc::loaded_d = true;
-                      ESP_LOGI("fc", "prognoza dzienna: %d dni", (int) fc::days.size());
+                      ESP_LOGD("fc", "prognoza dzienna: %d dni", (int) fc::days.size());
                       id(ui_render).execute();
                 on_error:
                   - logger.log: { tag: fc, level: WARN, format: "weather.get_forecasts (daily): %s", args: [ 'error.c_str()' ] }
