@@ -61,7 +61,7 @@ struct Content {
   float dot = NAN;           // tryb 1: kropka (np. aktualna temperatura), 0-100
   int width = 10;
   uint32_t c_fill = 0, c_track = 0, c_off = 0;
-  // tryb 5: pierścień prognozy (tylko odczyt): podziałka + łuk temperatur albo słupki opadów
+  // tryb 5: pierścień prognozy (tylko odczyt): łuk temperatur albo słupki opadów + kreska "teraz"
   int fn = 0;                // liczba pozycji (12 godzin albo 6 dni), pozycja k na kącie 270 + k * 360 / fn
   uint32_t fcol[12] = {};    // kolor odcinka łuku temperatur (0 = brak)
   float fbar[12] = {};       // długość słupka opadów w px (0 = brak)
@@ -320,10 +320,8 @@ inline void draw_content(const Target &t, float cx, float cy) {
     for (int k = 0; k < n; k++) {
       const float a = 270.0f + k * step;
       // podziałka: krótkie kreski na zewnątrz pasma, mocniejsze co 3 pozycje (12, 3, 6, 9)
-      const bool major = (n == 12) ? (k % 3 == 0) : true;
       const bool cur = (k == C.fnow);
-      if (cur) band(t, cx, cy, rr + 10, 9.0f, a - 1.2f, 2.4f, C.c_fill, 255);                         // "teraz": dłuższa kreska w akcencie
-      else band(t, cx, cy, rr + 8, major ? 6.0f : 3.0f, a - (major ? 0.7f : 0.5f), major ? 1.4f : 1.0f, C.c_tick, 255);
+      if (cur) band(t, cx, cy, rr + 10, 9.0f, a - 1.2f, 2.4f, C.c_fill, 255);                         // "teraz": kreska w akcencie
       if (C.fcol[k]) {                                                                                   // łuk temperatur: teraz pełny i grubszy, reszta przygaszona
         if (cur) band(t, cx, cy, rr - 1, 8.0f, a - step / 2.0f + 1.5f, step - 3.0f, C.fcol[k], 255);
         else band(t, cx, cy, rr - 3, 4.0f, a - step / 2.0f + 1.5f, step - 3.0f, mix(0x000000, C.fcol[k], 0.5f), 255);
