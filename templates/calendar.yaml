@@ -44,13 +44,20 @@ script:
                 capture_response: true
                 on_success:
                   - lambda: |-
+                      // ESPHome opakowuje dane odpowiedzi w klucz "response":
+                      // {"response": {"calendar.x": {"events": [...]}, "calendar.y": {...}}}
+                      JsonObjectConst root = response["response"].is<JsonObjectConst>() ? response["response"].as<JsonObjectConst>() : response;
                       cal::begin();
-                      for (JsonPairConst kv : response) {
+                      int cals = 0;
+                      for (JsonPairConst kv : root) {
                         JsonArrayConst list = kv.value()["events"].as<JsonArrayConst>();
+                        ESP_LOGD("cal", "%s: %d wydarzen", kv.key().c_str(), (int) list.size());
+                        cals++;
                         for (JsonObjectConst e : list)
                           cal::add(e["start"].as<const char *>(), e["end"].as<const char *>(), e["summary"].as<const char *>(),
                                    e["description"].as<const char *>(), e["location"].as<const char *>());
                       }
+                      if (cals == 0) ESP_LOGW("cal", "odpowiedz bez kalendarzy - sprawdz entity_id (${entities})");
                       int n = cal::finish(${max} < cal::MAX_EV ? ${max} : cal::MAX_EV);
                       ESP_LOGI("cal", "wydarzen: %d", n);
                       id(cal_apply).execute();

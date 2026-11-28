@@ -14,7 +14,7 @@ Lista: `entities/dom.yaml` (wspólna dla urządzenia i symulatora). Encje z praw
 | BRAMY | `cover.nice_cover_2` | garage (`gate`) | BRAMA 2 | nazwa, typ (brama / furtka / drzwi) |
 | POGODA | `sensor.stacja_pogody_..._weather_outdoor_module_temperature` | sensor (°C, 1 miejsce) | NA ZEWNĄTRZ | |
 | POGODA | `sensor.stacja_pogody_..._deszczomierz_rain` | sensor (mm, 1 miejsce) | DESZCZ | jednostka (mm czy mm/h) |
-| KALENDARZ | `calendar.dom` | calendar (7 dni, max 12) | wydarzenia | **wymyślona**: podaj prawdziwe encje `calendar.*` |
+| KALENDARZ | `calendar.family` (CalDAV) | calendar (7 dni, max 12) | wydarzenia | |
 | SYSTEM | połączenie z HA (lokalnie) | link_status | HOME ASSISTANT | |
 | SYSTEM | Wi-Fi (lokalnie) | link_status | WI-FI | |
 

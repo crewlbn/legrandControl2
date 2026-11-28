@@ -23,7 +23,7 @@ packages:
   g3_e0: !include { file: ../templates/sensor.yaml,  vars: { grp: "3", idx: "0", title: "NA ZEWNĄTRZ", entity: "sensor.stacja_pogody_stacja_pogody_stacja_pogody_weather_outdoor_module_temperature", unit: "°C", dec: "1", icon: "\U000F050F", warn_lo: "-100000", err_lo: "-100000" } }
   g3_e1: !include { file: ../templates/sensor.yaml,  vars: { grp: "3", idx: "1", title: "DESZCZ",      entity: "sensor.stacja_pogody_stacja_pogody_stacja_pogody_deszczomierz_rain", unit: "mm", dec: "1", icon: "\U000F0597", warn_lo: "-100000", err_lo: "-100000" } }  # TODO: jednostka (mm lub mm/h)
   # ===== GRUPA 4: KALENDARZ (nadchodzące wydarzenia; kilka kalendarzy = jedna lista po czasie) =====
-  grp_4: !include { file: ../templates/calendar.yaml, vars: { grp: "4", name: "KALENDARZ", icon: "\U000F00ED", entities: "calendar.dom", hours: "168", max: "12", rel_hours: "3" } }  # TODO: prawdziwe encje calendar.*
+  grp_4: !include { file: ../templates/calendar.yaml, vars: { grp: "4", name: "KALENDARZ", icon: "\U000F00ED", entities: "calendar.family", hours: "168", max: "12", rel_hours: "3" } }
   # ===== GRUPA 5: SYSTEM (lokalnie, bez HA) =====
   grp_5: !include { file: ../templates/group_card.yaml, vars: { grp: "5", icon: "\U000F0493", role: "system", name: "SYSTEM", count: "2" } }
   g5_e0: !include { file: ../templates/link_status.yaml, vars: { grp: "5", idx: "0", title: "HOME ASSISTANT", link: "api" } }
