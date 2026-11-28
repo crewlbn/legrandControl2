@@ -75,6 +75,7 @@ font:
       - "\U000F0769"  # ceiling-light
       - "\U000F00ED"  # calendar
       - "\U000F051B"  # timer-outline (ustawienia wygaszacza)
+      - "\U000F03D8"  # palette (kolor akcentu)
       - "\U000F00DF"  # brightness-6
       - "\U000F0D90"  # monitor-off
       - "\U000F0599"

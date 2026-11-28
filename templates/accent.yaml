@@ -1,0 +1,52 @@
+# Kolor akcentu (całe UI): encja "select" w HA (Konfiguracja urządzenia) i pozycja w grupie (np. SYSTEM).
+# Na ekranie: OK = wybór, obrót = kolejny kolor (podgląd na okręgu), OK / BACK = zapis. Działa bez HA.
+# Kolory bez amber / czerwieni (zarezerwowane dla alarmów).
+# Vars: grp idx title
+globals:
+  - { id: accent_rgb, type: uint32_t, restore_value: no, initial_value: '0' }   # 0 = kolory ról grup (theme.yaml)
+select:
+  - platform: template
+    id: accent_sel
+    name: "Kolor akcentu"
+    icon: mdi:palette
+    entity_category: config
+    options: ["Błękit", "Turkus", "Zieleń", "Indygo", "Fiolet", "Róż", "Grafit"]
+    initial_option: "Błękit"
+    optimistic: true
+    restore_value: true
+    on_value:
+      - lambda: |-
+          id(accent_rgb) = accent::COL[i < accent::N ? i : 0];
+          id(ent_val)[${(grp|int) * 6 + (idx|int)}] = i;
+      - script.execute: ui_render
+esphome:
+  on_boot:
+    - priority: 800
+      then:
+        - lambda: 'accent_rgb_fn = []() -> uint32_t { return id(accent_rgb); };'
+    - priority: 600
+      then:
+        - lambda: |-
+            const int E = ${(grp|int) * 6 + (idx|int)};
+            id(ent_kind)[E] = 11; id(ent_state)[E] = 0; id(ent_flag)[E] = 0; id(ent_alert)[E] = 0;
+            id(ent_val)[E] = 0; id(ent_aux)[E] = NAN; id(ent_aux2)[E] = NAN; id(ent_dec)[E] = 0;
+            id(ent_raw)[E] = 0; id(ent_name)[E] = "${title}"; id(ent_icon)[E] = "\U000F03D8";
+            id(ent_min)[E] = 0; id(ent_max)[E] = accent::N - 1; id(ent_step)[E] = 1;
+    - priority: -100
+      then:
+        - lambda: |-
+            auto idx = id(accent_sel).active_index();
+            int i = idx.has_value() ? (int) idx.value() : 0;
+            id(accent_rgb) = accent::COL[i < accent::N ? i : 0];
+            id(ent_val)[${(grp|int) * 6 + (idx|int)}] = i;
+script:
+  - id: !extend act_send
+    then:
+      - if:
+          condition:
+            lambda: 'return id(cur_group) == ${grp} && id(cur_item) == ${idx};'
+          then:
+            - lambda: |-
+                auto call = id(accent_sel).make_call();
+                call.set_index((size_t) lroundf(id(edit_val)));
+                call.perform();

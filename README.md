@@ -61,7 +61,8 @@ Projekt integruje się natywnie z **Home Assistant** (przez API ESPHome) i wykor
 LegrandControl2/
 ├── fonts/                          # Nunito (tekst, cyfry tabelaryczne), Material Design Icons (ikony)
 ├── legrandcontrol2/
-│   ├── ui_hooks.h                  # Haki dla opcjonalnych pakietów (wygaszacz)
+│   ├── ui_hooks.h                  # Haki dla opcjonalnych pakietów (wygaszacz, kolor akcentu)
+│   ├── accent.h                    # Paleta koloru akcentu
 │   ├── calendar.h                  # Kalendarz: parsowanie wydarzeń, czas względny i bezwzględny
 │   ├── forecast.h                  # Prognoza: dane, ikony i nazwy warunków, podsumowania opadów i trendu
 │   ├── display/
@@ -115,6 +116,7 @@ LegrandControl2/
 | `link_status.yaml` | lokalne API / Wi-Fi | `link: api` lub `wifi` | brak (tylko odczyt) |
 | `calendar.yaml` | `calendar.*` (jeden lub kilka, po przecinku) | zamiast `group_card`: `grp`, `name`, `icon`, `entities`, `hours`, `max` (≤ 12), `rel_hours` | szczegóły wydarzenia (godziny, miejsce, opis); OK / BACK / obrót = powrót |
 | `setting.yaml` | lokalna encja `number` (np. czasy wygaszacza) | `entity`→`number`, `unit`, `dec`, `icon`, `zero` (opis wartości minimalnej) | edycja wartości, działa bez HA |
+| `accent.yaml` | lokalna encja `select` „Kolor akcentu” | `grp`, `idx`, `title` | wybór koloru (obrót = podgląd na okręgu), zapis OK / BACK |
 | `saver_ignore.yaml` | dodatek do encji (ten sam `grp`/`idx`) | – | encja nie daje alarmu na wygaszaczu (np. stale otwarta brama) |
 | `forecast.yaml` | `weather.*` (np. Met.no) | `grp`, `idx_h`, `idx_p`, `idx_d`, `entity` | trzy pozycje (tylko odczyt): temperatura i opady 12 h, następne dni |
 | `flag.yaml` | `binary_sensor.*` (dodatek do encji o tym samym `grp`/`idx`) | `entity`, `level` (1 amber, 2 crimson) | okno przy termostacie (`OKNO`), przeszkoda przy bramie (`PRZESZKODA`) |
@@ -126,6 +128,8 @@ LegrandControl2/
 * **OPADY:** 12 godzin, opad w mm przy godzinach z deszczem i słupki na pierścieniu, środek: suma 12 h, `DESZCZ` / `PADA` / `BEZ OPADÓW` i `OD 14:00` / `DO 16:00`.
 * **NASTĘPNE DNI:** dziś (u góry, w pigułce) i 5 kolejnych dni co 60 stopni, środek: dziś max, warunki, min.
 Ekran grupy i wygaszacz (gdy nie ma alarmu ani wydarzenia) pokazują nadchodzące opady.
+
+**Kolor akcentu** (`templates/accent.yaml`, pozycja KOLOR AKCENTU w grupie SYSTEM i encja `select` w HA): Błękit, Turkus, Zieleń, Indygo, Fiolet, Róż, Grafit. Zmienia akcent całego UI (pierścienie, fokus, wartości, „DZIŚ”, ikony grup). Bez amber i czerwieni, bo te kolory oznaczają alarmy. Wybór jest zapamiętywany po restarcie.
 
 **Wygaszacz** (`templates/saver.yaml`, w `entities/dom.yaml`): po `Wygaszacz po` minutach bez obrotu i naciśnięcia (nie w trybie edycji) pokazuje dzień tygodnia i datę, dużą godzinę, temperaturę w domu (`temp_in_entity` + `temp_in_attribute`) i na zewnątrz (`temp_out_entity`) oraz jedną linię: alarm (z pierścieniem w kolorze alarmu) albo najbliższe wydarzenie z kalendarza. Podświetlenie przyciemnia się do `Jasność wygaszacza`, a po `Wyłącz ekran po` minutach gaśnie (0 = nigdy). Pierwszy obrót lub naciśnięcie tylko budzi ekran: powrót do encji z alarmem, bez alarmu do ekranu grup. Nowy alarm krytyczny (np. przeszkoda w bramie) budzi ekran sam. Trzy ustawienia to encje `number` w HA (Konfiguracja urządzenia) i pozycje w grupie SYSTEM. Treść przesuwa się co minutę o 1-2 px (bez powidoków).
 

@@ -13,7 +13,7 @@ substitutions:
   c_accent_hi: "0x7DD3FC"   # akcent w trybie edycji (jaśniejszy + grubszy łuk)
   c_warn:      "0xF59E0B"   # ostrzeżenie (amber)
   c_err:       "0xEF4444"   # awaria (crimson)
-  # --- Kolory ról grup (konfigurowalne). Domyślnie jeden akcent; paleta wielokolorowa poniżej. ---
+  # --- Kolory ról grup (używane, gdy nie ma templates/accent.yaml; wybrany kolor akcentu ma pierwszeństwo). ---
   c_role_light:  "0x0EA5E9"   # alternatywa: 0xFDE68A (ciepły piasek)
   c_role_cover:  "0x0EA5E9"   # alternatywa: 0x818CF8 (indygo)
   c_role_heat:   "0x0EA5E9"   # alternatywa: 0xFB7185 (róż-koral)

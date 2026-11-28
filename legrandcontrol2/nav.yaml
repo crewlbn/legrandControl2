@@ -2,7 +2,7 @@
 #   nav_level 0 = oś GRUP (obrót zmienia grupę), 1 = oś ENCJI (obrót zmienia encję), 2 = EDYCJA wartości.
 #   ENTER: 0 -> 1, 1 -> przełącz / wejdź w edycję, 2 -> zatwierdź.  BACK: 2 -> 1, 1 -> 0.
 # Encje: indeks płaski e = grupa*6 + idx (max 16 grup x 6 encji). cur_item = -1 to pozycja "powrót do grup" (segment u góry pierścienia encji)..
-# Rodzaje (ent_kind): 0 przełącznik, 1 ściemniacz, 2 roleta, 3 garaż, 4 termostat, 5 czujnik, 6 łącze (HA/Wi-Fi), 7 ustawienie (number), 8 prognoza: temperatura 12 h, 9 prognoza: dni, 10 prognoza: opady 12 h.
+# Rodzaje (ent_kind): 0 przełącznik, 1 ściemniacz, 2 roleta, 3 garaż, 4 termostat, 5 czujnik, 6 łącze (HA/Wi-Fi), 7 ustawienie (number), 8 prognoza: temperatura 12 h, 9 prognoza: dni, 10 prognoza: opady 12 h, 11 kolor akcentu.
 globals:
   - { id: nav_level, type: int, restore_value: no, initial_value: '0' }
   - { id: cur_group, type: int, restore_value: no, initial_value: '0' }
@@ -47,6 +47,7 @@ esphome:
     - legrandcontrol2/calendar.h
     - legrandcontrol2/forecast.h
     - legrandcontrol2/ui_hooks.h
+    - legrandcontrol2/accent.h
   on_boot:
     - priority: 800
       then:
@@ -164,11 +165,11 @@ script:
           if (id(nav_level) == 0) {
             if (id(group_sizes)[id(cur_group)] > 0) id(nav_level) = 1;
           } else if (id(nav_level) == 1) {
-            if (!id(ha_online) && k != 6 && k != 7) { ESP_LOGW("enter", "'%s': brak połączenia z HA, OK ignorowane", id(ent_name)[e].c_str()); return; }
+            if (!id(ha_online) && k != 6 && k != 7 && k != 11) { ESP_LOGW("enter", "'%s': brak połączenia z HA, OK ignorowane", id(ent_name)[e].c_str()); return; }
             if (k == 1 && id(ent_flag)[e] == 1) {               // światło bez ściemniania: przełącz
               ESP_LOGD("enter", "'%s': przełącz", id(ent_name)[e].c_str());
               id(act_primary).execute();
-            } else if (k == 1 || k == 2 || k == 4 || k == 7) {   // edytowalne: ściemniacz, roleta, termostat, ustawienie
+            } else if (k == 1 || k == 2 || k == 4 || k == 7 || k == 11) {   // edytowalne: ściemniacz, roleta, termostat, ustawienia
               float v = (k == 4) ? id(ent_aux)[e] : id(ent_val)[e];
               if (k == 1 && id(ent_state)[e] == 0) v = 0;
               if (std::isnan(v)) { ESP_LOGW("enter", "'%s': brak wartości z HA (encja nie istnieje lub niedostępna?), edycja zablokowana", id(ent_name)[e].c_str()); return; }
@@ -302,7 +303,8 @@ script:
           const int MODE = ${layout_mode};   // 0 single, 1 dual, 2 zoom
           const bool DUAL = (MODE == 1), ZOOM = (MODE == 2), SINGLE = (MODE == 0);
           int g = id(cur_group);
-          const lv_color_t C_ACC = lv_color_hex(id(group_color)[g]);                          // akcent = kolor roli bieżącej grupy
+          const uint32_t ACC_RGB = accent_rgb_now();
+          const lv_color_t C_ACC = lv_color_hex(ACC_RGB ? ACC_RGB : id(group_color)[g]);       // akcent: wybrany kolor albo kolor roli grupy
           const lv_color_t C_ACC_HI = lv_color_mix(C_ACC, lv_color_white(), 150);
           const lv_color_t C_WARN = lv_color_hex(${c_warn});
           const lv_color_t C_ERR = lv_color_hex(${c_err});
@@ -343,6 +345,7 @@ script:
           std::string hero = "--", unit, word, badge, ctx, name = id(ent_name)[e], icon = id(ent_icon)[e];
           int badge_lvl = 0;     // 0 neutralny, 1 amber, 2 crimson, 3 akcent
           bool big = false, has_arc = false;   // big = duża ikona stanu zamiast liczby
+          uint32_t ring_fill = 0;              // własny kolor okręgu treści (np. podgląd koloru akcentu)
           bool use_word = false;               // kalendarz: tekst ("ZA 20 MIN", "CAŁY DZIEŃ") zamiast liczby
           std::string detail;                  // kalendarz: szczegóły (czas, tytuł, miejsce, opis; kolorowanie LVGL)
           std::string day;                     // kalendarz: dzień nad czasem
@@ -355,7 +358,7 @@ script:
           lv_color_t big_col = C_T2;
           float cur_pct = NAN;   // termostat: aktualna temperatura na łuku (znacznik)
           float pct = 0;
-          bool unavailable = !back && !CAL && (kind != 6) && (kind != 7) && (kind != 8) && (kind != 9) && (kind != 10) && (!online || st == -1);
+          bool unavailable = !back && !CAL && (kind != 6) && (kind != 7) && (kind != 8) && (kind != 9) && (kind != 10) && (kind != 11) && (!online || st == -1);
           const bool FC = (kind == 8 || kind == 9 || kind == 10);   // prognoza: 8 temperatura, 10 opady (12 h), 9 dni
           char buf[96];
           float v = id(ent_val)[e];
@@ -528,6 +531,13 @@ script:
                 }
               }
             }
+          } else if (kind == 11) {                               // kolor akcentu: nazwa + okrąg w kolorze (podgląd w edycji)
+            int ci = (int) lroundf(edit ? id(edit_val) : v);
+            if (ci < 0 || ci >= accent::N) ci = 0;
+            use_word = true; word = accent::NAME[ci];
+            ring_mode = 2;
+            ring_fill = accent::COL[ci];
+            if (edit) ctx = "OBRÓĆ, ABY ZMIENIĆ";
           } else if (kind == 7) {                                // ustawienie (number)
             has_arc = true; unit = id(ent_unit)[e];
             if (edit) v = id(edit_val);
@@ -545,7 +555,7 @@ script:
             ctx = ok ? "POŁĄCZONO" : "BRAK POŁĄCZENIA";
             if (!ok) { badge = "AWARIA"; badge_lvl = 2; }
           }
-          if (!back && !CAL && kind != 6 && kind != 7 && !FC && !online) { badge = "OFFLINE"; badge_lvl = 1; }
+          if (!back && !CAL && kind != 6 && kind != 7 && kind != 11 && !FC && !online) { badge = "OFFLINE"; badge_lvl = 1; }
           if (has_arc) ring_mode = 1;
           if (edit) { badge = "EDYCJA"; badge_lvl = 3; }
 
@@ -775,7 +785,7 @@ script:
             cn.fill = !unavailable;
             cn.dot = cur_pct;
             auto u32 = [](lv_color_t c) -> uint32_t { return lv_color_to_u32(c) & 0xFFFFFF; };
-            cn.c_fill = u32(edit ? C_ACC_HI : C_ACC);
+            cn.c_fill = ring_fill ? ring_fill : u32(edit ? C_ACC_HI : C_ACC);
             cn.c_track = ${c_track};
             cn.c_off = ${c_offscale};
             if (ring_mode == 5) {

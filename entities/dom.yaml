@@ -26,12 +26,13 @@ packages:
   # ===== GRUPA 4: KALENDARZ (nadchodzące wydarzenia; kilka kalendarzy = jedna lista po czasie) =====
   grp_4: !include { file: ../templates/calendar.yaml, vars: { grp: "4", name: "KALENDARZ", icon: "\U000F00ED", entities: "calendar.family", hours: "168", max: "12", rel_hours: "3" } }
   # ===== GRUPA 5: SYSTEM (lokalnie, bez HA) =====
-  grp_5: !include { file: ../templates/group_card.yaml, vars: { grp: "5", icon: "\U000F0493", role: "system", name: "SYSTEM", count: "5" } }
+  grp_5: !include { file: ../templates/group_card.yaml, vars: { grp: "5", icon: "\U000F0493", role: "system", name: "SYSTEM", count: "6" } }
   g5_e0: !include { file: ../templates/link_status.yaml, vars: { grp: "5", idx: "0", title: "HOME ASSISTANT", link: "api" } }
   g5_e1: !include { file: ../templates/link_status.yaml, vars: { grp: "5", idx: "1", title: "WI-FI",          link: "wifi" } }
   g5_e2: !include { file: ../templates/setting.yaml, vars: { grp: "5", idx: "2", title: "WYGASZACZ PO", number: saver_min, unit: "min", dec: "0", icon: "\U000F051B", zero: "WYGASZACZ WYŁĄCZONY" } }
   g5_e3: !include { file: ../templates/setting.yaml, vars: { grp: "5", idx: "3", title: "JASNOŚĆ WYGASZ.", number: saver_bright, unit: "%", dec: "0", icon: "\U000F00DF", zero: "EKRAN CIEMNY" } }
   g5_e4: !include { file: ../templates/setting.yaml, vars: { grp: "5", idx: "4", title: "WYŁĄCZ EKRAN PO", number: saver_off_min, unit: "min", dec: "0", icon: "\U000F0D90", zero: "NIGDY" } }
+  g5_e5: !include { file: ../templates/accent.yaml, vars: { grp: "5", idx: "5", title: "KOLOR AKCENTU" } }
   # ===== WYGASZACZ =====
   saver: !include { file: ../templates/saver.yaml, vars: { temp_in_entity: "climate.corridor", temp_in_attribute: "current_temperature", temp_out_entity: "sensor.stacja_pogody_stacja_pogody_stacja_pogody_weather_outdoor_module_temperature" } } 
   # Bez alarmu na wygaszaczu (brama wjazdowa zwykle otwarta):
