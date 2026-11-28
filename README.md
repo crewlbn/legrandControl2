@@ -117,7 +117,7 @@ LegrandControl2/
      entities: !include entities/dom.yaml   # albo własna lista, np. entities/salon.yaml
    ```
    Wybór ekranu (BOE / GC9B72) jest w `legrandcontrol2/base.yaml`.
-2. **Grupy i encje** (`entities/dom.yaml`): `total_groups` (max 16), a dla każdej grupy `templates/group_card.yaml` z `grp` (od `0`), `name`, `count` (liczba pozycji, max 12), `icon` (kod MDI dużej ikony ekranu grupy; musi być na liście fontu `f_icon_l` w `ui_base.yaml`) i `role` (`light`, `cover`, `heat`, `cool`, `energy`, `system`; kolory ról w `theme.yaml`, używane tylko bez `accent.yaml`). Kolejność grup na pierścieniu = numer `grp`; ostatnia grupa to USTAWIENIA.
+2. **Grupy i encje** (`entities/dom.yaml`): `total_groups` (max 16), a dla każdej grupy `templates/group_card.yaml` z `grp` (od `0`), `name`, `count` (liczba pozycji, max 12), `icon` (kod MDI dużej ikony ekranu grupy; musi być na liście fontu `f_icon_l` w `ui_base.yaml`) i `role` (`light`, `cover`, `heat`, `cool`, `energy`, `system`; kolory ról w `theme.yaml`, używane tylko bez `accent.yaml`). Kolejność grup na pierścieniu = numer `grp`; pierwsza grupa to WYGASZACZ (`templates/saver_group.yaml`), ostatnia USTAWIENIA.
 3. **Encje** (`grp`, `idx` od `0`, `title`; encje HA: `title` i `room` opcjonalne, patrz niżej):
 
 | Szablon | Encja HA | Dodatkowe zmienne | OK na poziomie encji |
@@ -133,6 +133,7 @@ LegrandControl2/
 | `setting.yaml` | lokalna encja `number` (np. czasy wygaszacza) | `number` (id encji), `unit`, `dec`, `icon`, `zero` (opis wartości minimalnej) | edycja wartości, działa bez HA |
 | `local_switch.yaml` | lokalna encja `switch` (np. `fc_thermal_sw`) | `grp`, `idx`, `title`, `switch`, `icon`, `on_text`, `off_text` | wybór jednej z 2 opcji (pierścień z 2 odcinków: prawy = `off_text`, lewy = `on_text`, wybrany w kolorze akcentu), działa bez HA |
 | `accent.yaml` | lokalna encja `select` „Kolor akcentu” | `grp`, `idx`, `title` | wybór koloru (obrót = podgląd na okręgu), zapis OK / BACK |
+| `saver_group.yaml` | grupa-akcja WYGASZACZ (zamiast `group_card`, zwykle `grp: "0"`) | `grp`, `name`, `icon` (w `f_icon_l`) | OK na ekranie grup włącza wygaszacz od razu; po starcie fokus jest na następnej grupie |
 | `saver_ignore.yaml` | dodatek do encji (ten sam `grp`/`idx`) | – | encja nie daje alarmu na wygaszaczu (np. stale otwarta brama) |
 | `saver.yaml` | wygaszacz (raz na urządzenie, bez `grp`) | `temp_in_entity`, `temp_in_attribute`, `temp_out_entity` | – |
 | `forecast.yaml` | `weather.*` (np. Met.no) | `grp`, `idx_h`, `idx_p`, `idx_d`, `entity` | trzy pozycje (tylko odczyt): temperatura i opady 12 h, następne dni |

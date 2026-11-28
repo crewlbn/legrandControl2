@@ -1,0 +1,20 @@
+# Grupa-akcja "wygaszacz": na ekranie grup OK włącza wygaszacz od razu (bez poziomu encji).
+# Zwykle pierwsza grupa (grp 0); po starcie fokus jest na następnej grupie. Wymaga templates/saver.yaml.
+# Vars: grp name icon (kod MDI, musi być w f_icon_l)
+esphome:
+  on_boot:
+    - priority: 600
+      then:
+        - lambda: |-
+            const int E = ${grp} * MAX_ITEMS;
+            id(group_sizes)[${grp}] = 1;
+            id(group_kind)[${grp}] = 2;
+            id(group_names)[${grp}] = "${name}";
+            id(group_icons)[${grp}] = "${icon}";
+            id(group_color)[${grp}] = ${c_role_system};
+            id(ent_kind)[E] = 13; id(ent_state)[E] = 0; id(ent_flag)[E] = 0; id(ent_alert)[E] = 0;
+            id(ent_val)[E] = NAN; id(ent_aux)[E] = NAN; id(ent_aux2)[E] = NAN; id(ent_dec)[E] = 0;
+            id(ent_raw)[E] = 0; id(ent_name)[E] = "${name}"; id(ent_icon)[E] = "${icon}";
+    - priority: 500
+      then:
+        - lambda: 'if (id(cur_group) == ${grp} && ${total_groups} > 1) id(cur_group) = (${grp} + 1) % ${total_groups};'

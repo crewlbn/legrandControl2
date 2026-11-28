@@ -4,42 +4,44 @@
 # room (opcjonalne): pominięte = obszar encji z HA, "-" = nie pokazuj. Pobiera skrypt HA docs/ha/legrandcontrol_meta.yaml.
 # Ikony: kody Material Design Icons (muszą być na liście glyphs w legrandcontrol2/ui_base.yaml).
 substitutions:
-  total_groups: "6"
+  total_groups: "7"
 packages:
-  # ===== GRUPA 0: OŚWIETLENIE =====
-  grp_0: !include { file: ../templates/group_card.yaml, vars: { grp: "0", icon: "\U000F1253", role: "light", name: "OŚWIETLENIE", count: "4" } }
-  g0_e0: !include { file: ../templates/toggle.yaml,  vars: { grp: "0", idx: "0", title: "TARAS",       entity: "switch.taras", icon: "\U000F1054" } }
-  g0_e1: !include { file: ../templates/dimmer.yaml,  vars: { grp: "0", idx: "1", title: "STÓŁ",        entity: "light.stol" } }
-  g0_e2: !include { file: ../templates/dimmer.yaml,  vars: { grp: "0", idx: "2", title: "SYPIALNIA 1", entity: "light.sypialnia_nad_garazem" } }
-  g0_e3: !include { file: ../templates/dimmer.yaml,  vars: { grp: "0", idx: "3", title: "SYPIALNIA 2", entity: "light.sypialnia_nad_garazem_2" } }
-  # ===== GRUPA 1: OGRZEWANIE =====
-  grp_1: !include { file: ../templates/group_card.yaml, vars: { grp: "1", icon: "\U000F0438", role: "heat", name: "OGRZEWANIE", count: "1" } }
-  g1_e0: !include { file: ../templates/climate.yaml, vars: { grp: "1", idx: "0", title: "BIURO", entity: "climate.office" } }
-  # ===== GRUPA 2: BRAMY =====
-  grp_2: !include { file: ../templates/group_card.yaml, vars: { grp: "2", icon: "\U000F0299", role: "cover", name: "BRAMY", count: "3" } }
-  g2_e0: !include { file: ../templates/garage.yaml,  vars: { grp: "2", idx: "0", title: "WJAZD", entity: "cover.merak_600",    style: "gate" } } 
-  g2_e1: !include { file: ../templates/garage.yaml,  vars: { grp: "2", idx: "1", title: "GARAŻ DOM", entity: "cover.nice_cover",   style: "garage" } }    
-  g2_e2: !include { file: ../templates/garage.yaml,  vars: { grp: "2", idx: "2", title: "GARAŻ ZEWNĘTRZny",        entity: "cover.nice_cover_2", style: "garage" } }
-  # ===== GRUPA 3: POGODA =====
-  grp_3: !include { file: ../templates/group_card.yaml, vars: { grp: "3", icon: "\U000F0595", role: "cool", name: "POGODA", count: "5" } }
-  g3_fc: !include { file: ../templates/forecast.yaml, vars: { grp: "3", idx_h: "0", idx_p: "1", idx_d: "2", entity: "weather.dom" } }
-  g3_e3: !include { file: ../templates/sensor.yaml,  vars: { grp: "3", idx: "3", title: "NA ZEWNĄTRZ", entity: "sensor.stacja_pogody_stacja_pogody_stacja_pogody_weather_outdoor_module_temperature", unit: "°C", dec: "1", icon: "\U000F050F", warn_lo: "-100000", err_lo: "-100000" } }
-  g3_e4: !include { file: ../templates/sensor.yaml,  vars: { grp: "3", idx: "4", title: "DESZCZ",      entity: "sensor.stacja_pogody_stacja_pogody_stacja_pogody_deszczomierz_rain", unit: "mm", dec: "1", icon: "\U000F0597", warn_lo: "-100000", err_lo: "-100000" } }  # TODO: jednostka (mm lub mm/h)
-  # ===== GRUPA 4: KALENDARZ (nadchodzące wydarzenia; kilka kalendarzy = jedna lista po czasie) =====
-  grp_4: !include { file: ../templates/calendar.yaml, vars: { grp: "4", name: "KALENDARZ", icon: "\U000F00ED", entities: "calendar.family", hours: "168", max: "12", rel_hours: "3" } }
-  # ===== GRUPA 5: USTAWIENIA (stan połączeń i ustawienia urządzenia; lokalnie, bez HA) =====
-  grp_5: !include { file: ../templates/group_card.yaml, vars: { grp: "5", icon: "\U000F0493", role: "system", name: "USTAWIENIA", count: "8" } }
-  g5_e0: !include { file: ../templates/link_status.yaml, vars: { grp: "5", idx: "0", title: "HOME ASSISTANT", link: "api" } }
-  g5_e1: !include { file: ../templates/link_status.yaml, vars: { grp: "5", idx: "1", title: "WI-FI",          link: "wifi" } }
-  g5_e2: !include { file: ../templates/setting.yaml, vars: { grp: "5", idx: "2", title: "WYGASZACZ PO", number: saver_min, unit: "min", dec: "0", icon: "\U000F051B", zero: "WYGASZACZ WYŁĄCZONY" } }
-  g5_e3: !include { file: ../templates/setting.yaml, vars: { grp: "5", idx: "3", title: "JASNOŚĆ WYGASZ.", number: saver_bright, unit: "%", dec: "0", icon: "\U000F00DF", zero: "EKRAN CIEMNY" } }
-  g5_e4: !include { file: ../templates/setting.yaml, vars: { grp: "5", idx: "4", title: "WYŁĄCZ EKRAN PO", number: saver_off_min, unit: "min", dec: "0", icon: "\U000F0D90", zero: "NIGDY" } }
-  g5_e5: !include { file: ../templates/accent.yaml, vars: { grp: "5", idx: "5", title: "KOLOR AKCENTU" } }
-  g5_e6: !include { file: ../templates/local_switch.yaml, vars: { grp: "5", idx: "6", title: "KOLORY PROGNOZY", switch: fc_thermal_sw, icon: "\U000F050F", on_text: "CIEPŁO / ZIMNO", off_text: "KOLOR AKCENTU" } }
-  g5_e7: !include { file: ../templates/setting.yaml, vars: { grp: "5", idx: "7", title: "JASNOŚĆ LED", number: led_bright_n, unit: "%", dec: "0", icon: "\U000F032C", zero: "LED WYŁĄCZONE" } }
+  # ===== GRUPA 0: WYGASZACZ (OK na ekranie grup włącza wygaszacz; po starcie fokus na następnej grupie) =====
+  grp_0: !include { file: ../templates/saver_group.yaml, vars: { grp: "0", name: "WYGASZACZ", icon: "\U000F0904" } }
+  # ===== GRUPA 1: OŚWIETLENIE =====
+  grp_1: !include { file: ../templates/group_card.yaml, vars: { grp: "1", icon: "\U000F1253", role: "light", name: "OŚWIETLENIE", count: "4" } }
+  g1_e0: !include { file: ../templates/toggle.yaml,  vars: { grp: "1", idx: "0", title: "TARAS",       entity: "switch.taras", icon: "\U000F1054" } }
+  g1_e1: !include { file: ../templates/dimmer.yaml,  vars: { grp: "1", idx: "1", title: "STÓŁ",        entity: "light.stol" } }
+  g1_e2: !include { file: ../templates/dimmer.yaml,  vars: { grp: "1", idx: "2", title: "SYPIALNIA 1", entity: "light.sypialnia_nad_garazem" } }
+  g1_e3: !include { file: ../templates/dimmer.yaml,  vars: { grp: "1", idx: "3", title: "SYPIALNIA 2", entity: "light.sypialnia_nad_garazem_2" } }
+  # ===== GRUPA 2: OGRZEWANIE =====
+  grp_2: !include { file: ../templates/group_card.yaml, vars: { grp: "2", icon: "\U000F0438", role: "heat", name: "OGRZEWANIE", count: "1" } }
+  g2_e0: !include { file: ../templates/climate.yaml, vars: { grp: "2", idx: "0", title: "BIURO", entity: "climate.office" } }
+  # ===== GRUPA 3: BRAMY =====
+  grp_3: !include { file: ../templates/group_card.yaml, vars: { grp: "3", icon: "\U000F0299", role: "cover", name: "BRAMY", count: "3" } }
+  g3_e0: !include { file: ../templates/garage.yaml,  vars: { grp: "3", idx: "0", title: "WJAZD", entity: "cover.merak_600",    style: "gate" } } 
+  g3_e1: !include { file: ../templates/garage.yaml,  vars: { grp: "3", idx: "1", title: "GARAŻ DOM", entity: "cover.nice_cover",   style: "garage" } }    
+  g3_e2: !include { file: ../templates/garage.yaml,  vars: { grp: "3", idx: "2", title: "GARAŻ ZEWNĘTRZny",        entity: "cover.nice_cover_2", style: "garage" } }
+  # ===== GRUPA 4: POGODA =====
+  grp_4: !include { file: ../templates/group_card.yaml, vars: { grp: "4", icon: "\U000F0595", role: "cool", name: "POGODA", count: "5" } }
+  g4_fc: !include { file: ../templates/forecast.yaml, vars: { grp: "4", idx_h: "0", idx_p: "1", idx_d: "2", entity: "weather.dom" } }
+  g4_e3: !include { file: ../templates/sensor.yaml,  vars: { grp: "4", idx: "3", title: "NA ZEWNĄTRZ", entity: "sensor.stacja_pogody_stacja_pogody_stacja_pogody_weather_outdoor_module_temperature", unit: "°C", dec: "1", icon: "\U000F050F", warn_lo: "-100000", err_lo: "-100000" } }
+  g4_e4: !include { file: ../templates/sensor.yaml,  vars: { grp: "4", idx: "4", title: "DESZCZ",      entity: "sensor.stacja_pogody_stacja_pogody_stacja_pogody_deszczomierz_rain", unit: "mm", dec: "1", icon: "\U000F0597", warn_lo: "-100000", err_lo: "-100000" } }  # TODO: jednostka (mm lub mm/h)
+  # ===== GRUPA 5: KALENDARZ (nadchodzące wydarzenia; kilka kalendarzy = jedna lista po czasie) =====
+  grp_5: !include { file: ../templates/calendar.yaml, vars: { grp: "5", name: "KALENDARZ", icon: "\U000F00ED", entities: "calendar.family", hours: "168", max: "12", rel_hours: "3" } }
+  # ===== GRUPA 6: USTAWIENIA (stan połączeń i ustawienia urządzenia; lokalnie, bez HA) =====
+  grp_6: !include { file: ../templates/group_card.yaml, vars: { grp: "6", icon: "\U000F0493", role: "system", name: "USTAWIENIA", count: "8" } }
+  g6_e0: !include { file: ../templates/link_status.yaml, vars: { grp: "6", idx: "0", title: "HOME ASSISTANT", link: "api" } }
+  g6_e1: !include { file: ../templates/link_status.yaml, vars: { grp: "6", idx: "1", title: "WI-FI",          link: "wifi" } }
+  g6_e2: !include { file: ../templates/setting.yaml, vars: { grp: "6", idx: "2", title: "WYGASZACZ PO", number: saver_min, unit: "min", dec: "0", icon: "\U000F051B", zero: "WYGASZACZ WYŁĄCZONY" } }
+  g6_e3: !include { file: ../templates/setting.yaml, vars: { grp: "6", idx: "3", title: "JASNOŚĆ WYGASZ.", number: saver_bright, unit: "%", dec: "0", icon: "\U000F00DF", zero: "EKRAN CIEMNY" } }
+  g6_e4: !include { file: ../templates/setting.yaml, vars: { grp: "6", idx: "4", title: "WYŁĄCZ EKRAN PO", number: saver_off_min, unit: "min", dec: "0", icon: "\U000F0D90", zero: "NIGDY" } }
+  g6_e5: !include { file: ../templates/accent.yaml, vars: { grp: "6", idx: "5", title: "KOLOR AKCENTU" } }
+  g6_e6: !include { file: ../templates/local_switch.yaml, vars: { grp: "6", idx: "6", title: "KOLORY PROGNOZY", switch: fc_thermal_sw, icon: "\U000F050F", on_text: "CIEPŁO / ZIMNO", off_text: "KOLOR AKCENTU" } }
+  g6_e7: !include { file: ../templates/setting.yaml, vars: { grp: "6", idx: "7", title: "JASNOŚĆ LED", number: led_bright_n, unit: "%", dec: "0", icon: "\U000F032C", zero: "LED WYŁĄCZONE" } }
   # ===== WYGASZACZ =====
   saver: !include { file: ../templates/saver.yaml, vars: { temp_in_entity: "climate.corridor", temp_in_attribute: "current_temperature", temp_out_entity: "sensor.stacja_pogody_stacja_pogody_stacja_pogody_weather_outdoor_module_temperature" } } 
   # Bez alarmu na wygaszaczu (brama wjazdowa zwykle otwarta):
-  g2_e1_saver: !include { file: ../templates/saver_ignore.yaml, vars: { grp: "2", idx: "0" } }
+  g3_e1_saver: !include { file: ../templates/saver_ignore.yaml, vars: { grp: "3", idx: "0" } }
   # Opcjonalnie: czujnik okna dla termostatu / przeszkody dla bramy (ten sam grp/idx co encja):
-  # g1_e0_okno: !include { file: ../templates/flag.yaml, vars: { grp: "1", idx: "0", entity: "binary_sensor.okno_biuro", level: "1" } }
+  # g2_e0_okno: !include { file: ../templates/flag.yaml, vars: { grp: "2", idx: "0", entity: "binary_sensor.okno_biuro", level: "1" } }

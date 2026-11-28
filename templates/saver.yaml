@@ -15,6 +15,7 @@ esphome:
         - lambda: |-
             saver_active_fn = []() -> bool { return id(saver_on); };
             saver_wake_fn = []() { id(saver_wake).execute(); };
+            saver_start_fn = []() { if (!id(saver_on)) id(saver_start).execute(); };
             id(last_input_ms) = millis();
 globals:
   - { id: saver_on,        type: bool, restore_value: no, initial_value: 'false' }

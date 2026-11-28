@@ -2,14 +2,15 @@
 #   nav_level 0 = oś GRUP (obrót zmienia grupę), 1 = oś ENCJI (obrót zmienia encję), 2 = EDYCJA wartości.
 #   ENTER: 0 -> 1, 1 -> przełącz / wejdź w edycję, 2 -> zatwierdź.  BACK: 2 -> 1, 1 -> 0.
 # Encje: indeks płaski e = grupa*12 + idx (max 16 grup x 12 pozycji, MAX_ITEMS w ui_hooks.h). cur_item = -1 to pozycja "powrót do grup" (segment u góry pierścienia encji)..
-# Rodzaje (ent_kind): 0 przełącznik, 1 ściemniacz, 2 roleta, 3 garaż, 4 termostat, 5 czujnik, 6 łącze (HA/Wi-Fi), 7 ustawienie (number), 8 prognoza: temperatura 12 h, 9 prognoza: dni, 10 prognoza: opady 12 h, 11 kolor akcentu, 12 lokalny przełącznik.
+# Grupy (group_kind): 0 zwykła, 1 kalendarz, 2 akcja WYGASZACZ (OK na ekranie grup włącza wygaszacz).
+# Rodzaje (ent_kind): 0 przełącznik, 1 ściemniacz, 2 roleta, 3 garaż, 4 termostat, 5 czujnik, 6 łącze (HA/Wi-Fi), 7 ustawienie (number), 8 prognoza: temperatura 12 h, 9 prognoza: dni, 10 prognoza: opady 12 h, 11 kolor akcentu, 12 lokalny przełącznik, 13 akcja grupy WYGASZACZ.
 globals:
   - { id: nav_level, type: int, restore_value: no, initial_value: '0' }
   - { id: cur_group, type: int, restore_value: no, initial_value: '0' }
   - { id: cur_item,  type: int, restore_value: no, initial_value: '0' }
   - { id: group_sizes, type: 'int[16]', restore_value: no }
   - { id: group_color, type: 'uint32_t[16]', restore_value: no }
-  - { id: group_kind,  type: 'int[16]', restore_value: no }     # 0 zwykła grupa, 1 kalendarz
+  - { id: group_kind,  type: 'int[16]', restore_value: no }     # 0 zwykła grupa, 1 kalendarz, 2 akcja WYGASZACZ
   - { id: cal_group,   type: int, restore_value: no, initial_value: '-1' }
   - { id: cal_rel_s,   type: int, restore_value: no, initial_value: '10800' }   # czas względny do N sekund przed startem
   - { id: group_icons, type: 'std::string[16]', restore_value: no }
@@ -166,6 +167,7 @@ script:
       - lambda: |-
           if (saver_active()) { saver_wake_now(); return; }
           id(last_input_ms) = millis();
+          if (id(nav_level) == 0 && id(group_kind)[id(cur_group)] == 2) { if (saver_start_fn) saver_start_fn(); return; }   // grupa WYGASZACZ
           if (id(nav_level) == 1 && id(cur_item) < 0) { id(nav_level) = 0; id(cur_item) = 0; return; }   // powrót do grup
           if (id(nav_level) >= 1 && id(group_kind)[id(cur_group)] == 1) {                      // kalendarz: szczegóły wydarzenia
             if (id(nav_level) == 1) { if (!cal::evs.empty()) { id(nav_level) = 2; cal::page = 0; } }
@@ -217,7 +219,7 @@ script:
     - lambda: |-
         ESP_LOGI("selftest", "=== wariant A pelny ekran");
         ring::S.no_content = false;
-        id(nav_level) = 0; id(cur_group) = 1; id(cur_item) = 0;
+        id(nav_level) = 0; id(cur_group) = 2; id(cur_item) = 0;
         id(ui_render).execute();
     - delay: 800ms
     - lambda: |-
@@ -239,7 +241,7 @@ script:
     - lambda: |-
         ESP_LOGI("selftest", "=== wariant D bez tekstow i ikon");
         ring::S.no_content = false;
-        id(nav_level) = 0; id(cur_group) = 1; id(cur_item) = 0;
+        id(nav_level) = 0; id(cur_group) = 2; id(cur_item) = 0;
         id(ui_render).execute();
     - delay: 800ms
     - lambda: |-
@@ -261,7 +263,7 @@ script:
     - lambda: |-
         ESP_LOGI("selftest", "=== wariant E tylko pierscien nawigacji");
         ring::S.no_content = true;
-        id(nav_level) = 0; id(cur_group) = 1; id(cur_item) = 0;
+        id(nav_level) = 0; id(cur_group) = 2; id(cur_item) = 0;
         id(ui_render).execute();
     - delay: 800ms
     - lambda: |-
@@ -281,9 +283,9 @@ script:
         lv_obj_add_flag(id(row_num), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_word), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_icon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_bigicon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_name), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_ctx), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(pill), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(bar_group), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gicon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gname), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gstat), LV_OBJ_FLAG_HIDDEN);
     - delay: 900ms
     - lambda: |-
-        ESP_LOGI("selftest", "=== wariant G pelny ekran, grupa 0 (okrag on/off)");
+        ESP_LOGI("selftest", "=== wariant G pelny ekran, grupa 1 (okrag on/off)");
         ring::S.no_content = false;
-        id(nav_level) = 0; id(cur_group) = 0; id(cur_item) = 0;
+        id(nav_level) = 0; id(cur_group) = 1; id(cur_item) = 0;
         id(ui_render).execute();
     - delay: 800ms
     - lambda: |-
@@ -662,6 +664,7 @@ script:
               }
               worst = online ? 0 : 1;
             }
+            if (id(group_kind)[g] == 2) { parts.clear(); parts.push_back("NACIŚNIJ POKRĘTŁO"); worst = 0; links = n; }   // akcja: bez OFFLINE
             for (size_t i = 0; i < parts.size() && i < 2; i++) gstat += (i ? "  ·  " : "") + parts[i];
             if (worst == 2) { badge = "AWARIA"; badge_lvl = 2; }
             else if (!online && links < n) { badge = "OFFLINE"; badge_lvl = 1; }

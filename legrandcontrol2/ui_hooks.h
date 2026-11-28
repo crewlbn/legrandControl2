@@ -6,6 +6,7 @@
 static const int MAX_ITEMS = 12;
 inline bool (*saver_active_fn)() = nullptr;   // ustawia templates/saver.yaml
 inline void (*saver_wake_fn)() = nullptr;
+inline void (*saver_start_fn)() = nullptr;   // ręczne włączenie (grupa WYGASZACZ, templates/saver_group.yaml)
 inline bool saver_active() { return saver_active_fn != nullptr && saver_active_fn(); }
 inline void saver_wake_now() { if (saver_wake_fn != nullptr) saver_wake_fn(); }
 inline uint32_t (*accent_rgb_fn)() = nullptr;  // ustawia templates/accent.yaml (0 = kolory ról grup)

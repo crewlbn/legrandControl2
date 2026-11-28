@@ -131,6 +131,7 @@ font:
     size: 64
     bpp: 4
     glyphs:
+      - "\U000F0904"  # power-sleep (grupa WYGASZACZ)
       - "\U000F1253"  # lightbulb-group
       - "\U000F0438"  # radiator
       - "\U000F0393"  # thermostat
