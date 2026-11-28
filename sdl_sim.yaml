@@ -55,6 +55,14 @@ script:
                         first_clim = false; break;
                 case 5: id(ent_state)[e] = 0; id(ent_ts)[e] = (millis() > 200000 ? millis() - 180000 : 1) | 1;   // czujnik (zmiana 3 min temu)
                         id(ent_val)[e] = (id(ent_unit)[e] == "°C") ? 7.3f : 0.4f; break;
+                case 14: {                                                                         // wywóz śmieci (względem 13.03.2026)
+                  static const int OFF[] = {1, 1, 2, 5, 5, -1, 17, -1};
+                  int off = OFF[i % 8];
+                  if (off < 0) { id(ent_raw)[e] = 0; id(ent_state)[e] = -1; break; }
+                  struct tm t = {}; t.tm_year = 2026 - 1900; t.tm_mon = 2; t.tm_mday = 13 + off; t.tm_hour = 12; t.tm_isdst = -1;
+                  mktime(&t);
+                  id(ent_raw)[e] = (t.tm_year + 1900) * 10000 + (t.tm_mon + 1) * 100 + t.tm_mday; id(ent_state)[e] = 0; break;
+                }
                 default: break;
               }
             }

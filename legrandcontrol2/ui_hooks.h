@@ -63,3 +63,7 @@ inline void ui_state_publish() {
   ui_state.seq++;
   if (ui_state_fn != nullptr) ui_state_fn(ui_state);
 }
+// Wywóz śmieci (templates/waste_group.yaml): tekst przypomnienia ("JUTRO: PAPIER · SZKŁO", pusty = brak) i OK = wystawione.
+inline std::string (*waste_reminder_fn)(size_t max_len) = nullptr;   // max_len: długość listy frakcji (dłuższa: "ZMIESZANE +2")
+inline void (*waste_toggle_fn)(int ymd) = nullptr;
+inline std::string waste_reminder(size_t max_len = 22) { return waste_reminder_fn != nullptr ? waste_reminder_fn(max_len) : std::string(); }

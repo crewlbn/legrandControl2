@@ -5,7 +5,7 @@
 # caption: napis nad dla pozycji lokalnych (kategoria, np. WYGASZACZ), dla encji HA typ urządzenia zamiast domyślnego. Pobiera skrypt HA docs/ha/legrandcontrol_meta.yaml.
 # Ikony: kody Material Design Icons (muszą być na liście glyphs w legrandcontrol2/ui_base.yaml).
 substitutions:
-  total_groups: "7"
+  total_groups: "8"
 packages:
   # ===== GRUPA 0: WYGASZACZ (OK na ekranie grup włącza wygaszacz; po starcie fokus na następnej grupie) =====
   grp_0: !include { file: ../templates/saver_group.yaml, vars: { grp: "0", name: "WYGASZACZ", icon: "\U000F0904" } }
@@ -30,16 +30,26 @@ packages:
   g4_e4: !include { file: ../templates/sensor.yaml,  vars: { grp: "4", idx: "4", title: "DESZCZ",      entity: "sensor.stacja_pogody_stacja_pogody_stacja_pogody_deszczomierz_rain", unit: "mm", dec: "1", icon: "\U000F0597", warn_lo: "-100000", err_lo: "-100000" } }  # TODO: jednostka (mm lub mm/h)
   # ===== GRUPA 5: KALENDARZ (nadchodzące wydarzenia; kilka kalendarzy = jedna lista po czasie) =====
   grp_5: !include { file: ../templates/calendar.yaml, vars: { grp: "5", name: "KALENDARZ", icon: "\U000F00ED", entities: "calendar.family", hours: "168", max: "12", rel_hours: "3" } }
-  # ===== GRUPA 6: USTAWIENIA (stan połączeń i ustawienia urządzenia; lokalnie, bez HA) =====
-  grp_6: !include { file: ../templates/group_card.yaml, vars: { grp: "6", icon: "\U000F0493", role: "system", name: "USTAWIENIA", count: "8" } }
-  g6_e0: !include { file: ../templates/link_status.yaml, vars: { grp: "6", idx: "0", title: "HOME ASSISTANT", caption: "ŁĄCZNOŚĆ", link: "api" } }
-  g6_e1: !include { file: ../templates/link_status.yaml, vars: { grp: "6", idx: "1", title: "WI-FI", caption: "ŁĄCZNOŚĆ", link: "wifi" } }
-  g6_e2: !include { file: ../templates/setting.yaml, vars: { grp: "6", idx: "2", title: "WŁĄCZ PO", caption: "WYGASZACZ", number: saver_min, unit: "min", dec: "0", icon: "\U000F051B", zero: "NIGDY" } }
-  g6_e3: !include { file: ../templates/setting.yaml, vars: { grp: "6", idx: "3", title: "JASNOŚĆ", caption: "WYGASZACZ", number: saver_bright, unit: "%", dec: "0", icon: "\U000F00DF", zero: "EKRAN CIEMNY" } }
-  g6_e4: !include { file: ../templates/setting.yaml, vars: { grp: "6", idx: "4", title: "WYŁĄCZ EKRAN PO", caption: "WYGASZACZ", number: saver_off_min, unit: "min", dec: "0", icon: "\U000F0D90", zero: "NIGDY" } }
-  g6_e5: !include { file: ../templates/accent.yaml, vars: { grp: "6", idx: "5", title: "KOLOR AKCENTU", caption: "EKRAN" } }
-  g6_e6: !include { file: ../templates/local_switch.yaml, vars: { grp: "6", idx: "6", title: "KOLORY", caption: "PROGNOZA", switch: fc_thermal_sw, icon: "\U000F050F", on_text: "CIEPŁO / ZIMNO", off_text: "KOLOR AKCENTU" } }
-  g6_e7: !include { file: ../templates/setting.yaml, vars: { grp: "6", idx: "7", title: "JASNOŚĆ", caption: "PIERŚCIEŃ LED", number: led_bright_n, unit: "%", dec: "0", icon: "\U000F032C", zero: "WYŁĄCZONY" } }
+  # ===== GRUPA 6: ŚMIECI (Waste Collection Schedule; przypomnienia POJUTRZE / JUTRO / DZIŚ do 8:00, budzenie dzień przed od 18:00) =====
+  grp_6: !include { file: ../templates/waste_group.yaml, vars: { grp: "6", name: "ŚMIECI", icon: "\U000F0A79", count: "8", today_until: "8", wake_hour: "18" } }
+  g6_e0: !include { file: ../templates/waste.yaml, vars: { grp: "6", idx: "0", title: "ZMIESZANE", entity: "sensor.all_house_harmonogram_odbioru_smieci_zmieszane", icon: "\U000F0A79" } }
+  g6_e1: !include { file: ../templates/waste.yaml, vars: { grp: "6", idx: "1", title: "BIO", entity: "sensor.all_house_harmonogram_odbioru_smieci_bio", icon: "\U000F032A" } }  # TODO: sprawdzić id encji
+  g6_e2: !include { file: ../templates/waste.yaml, vars: { grp: "6", idx: "2", title: "METALE I TWORZYWA", entity: "sensor.all_house_harmonogram_odbioru_smieci_metale_i_tworzywa_sztuczne", icon: "\U000F044C" } }  # TODO: sprawdzić id encji
+  g6_e3: !include { file: ../templates/waste.yaml, vars: { grp: "6", idx: "3", title: "PAPIER", entity: "sensor.all_house_harmonogram_odbioru_smieci_papier", icon: "\U000F03D7" } }
+  g6_e4: !include { file: ../templates/waste.yaml, vars: { grp: "6", idx: "4", title: "SZKŁO", entity: "sensor.all_house_harmonogram_odbioru_smieci_szklo", icon: "\U000F0854" } }
+  g6_e5: !include { file: ../templates/waste.yaml, vars: { grp: "6", idx: "5", title: "ODPADY ZIELONE", entity: "sensor.all_house_harmonogram_odbioru_smieci_odpady_zielone", icon: "\U000F1510" } }
+  g6_e6: !include { file: ../templates/waste.yaml, vars: { grp: "6", idx: "6", title: "GABARYTY", entity: "sensor.all_house_harmonogram_odbioru_smieci_gabaryty", icon: "\U000F04B9" } }
+  g6_e7: !include { file: ../templates/waste.yaml, vars: { grp: "6", idx: "7", title: "CHOINKI", entity: "sensor.all_house_harmonogram_odbioru_smieci_choinki", icon: "\U000F0405" } }
+  # ===== GRUPA 7: USTAWIENIA (stan połączeń i ustawienia urządzenia; lokalnie, bez HA) =====
+  grp_7: !include { file: ../templates/group_card.yaml, vars: { grp: "7", icon: "\U000F0493", role: "system", name: "USTAWIENIA", count: "8" } }
+  g7_e0: !include { file: ../templates/link_status.yaml, vars: { grp: "7", idx: "0", title: "HOME ASSISTANT", caption: "ŁĄCZNOŚĆ", link: "api" } }
+  g7_e1: !include { file: ../templates/link_status.yaml, vars: { grp: "7", idx: "1", title: "WI-FI", caption: "ŁĄCZNOŚĆ", link: "wifi" } }
+  g7_e2: !include { file: ../templates/setting.yaml, vars: { grp: "7", idx: "2", title: "WŁĄCZ PO", caption: "WYGASZACZ", number: saver_min, unit: "min", dec: "0", icon: "\U000F051B", zero: "NIGDY" } }
+  g7_e3: !include { file: ../templates/setting.yaml, vars: { grp: "7", idx: "3", title: "JASNOŚĆ", caption: "WYGASZACZ", number: saver_bright, unit: "%", dec: "0", icon: "\U000F00DF", zero: "EKRAN CIEMNY" } }
+  g7_e4: !include { file: ../templates/setting.yaml, vars: { grp: "7", idx: "4", title: "WYŁĄCZ EKRAN PO", caption: "WYGASZACZ", number: saver_off_min, unit: "min", dec: "0", icon: "\U000F0D90", zero: "NIGDY" } }
+  g7_e5: !include { file: ../templates/accent.yaml, vars: { grp: "7", idx: "5", title: "KOLOR AKCENTU", caption: "EKRAN" } }
+  g7_e6: !include { file: ../templates/local_switch.yaml, vars: { grp: "7", idx: "6", title: "KOLORY", caption: "PROGNOZA", switch: fc_thermal_sw, icon: "\U000F050F", on_text: "CIEPŁO / ZIMNO", off_text: "KOLOR AKCENTU" } }
+  g7_e7: !include { file: ../templates/setting.yaml, vars: { grp: "7", idx: "7", title: "JASNOŚĆ", caption: "PIERŚCIEŃ LED", number: led_bright_n, unit: "%", dec: "0", icon: "\U000F032C", zero: "WYŁĄCZONY" } }
   # ===== WYGASZACZ =====
   saver: !include { file: ../templates/saver.yaml, vars: { temp_in_entity: "climate.corridor", temp_in_attribute: "current_temperature", temp_out_entity: "sensor.stacja_pogody_stacja_pogody_stacja_pogody_weather_outdoor_module_temperature" } } 
   # Bez alarmu na wygaszaczu (brama wjazdowa zwykle otwarta):

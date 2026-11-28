@@ -3,7 +3,7 @@
 #   ENTER: 0 -> 1, 1 -> przełącz / wejdź w edycję, 2 -> zatwierdź.  BACK: 2 -> 1, 1 -> 0.
 # Encje: indeks płaski e = grupa*12 + idx (max 16 grup x 12 pozycji, MAX_ITEMS w ui_hooks.h). cur_item = -1 to pozycja "powrót do grup" (segment u góry pierścienia encji)..
 # Grupy (group_kind): 0 zwykła, 1 kalendarz, 2 akcja WYGASZACZ (OK na ekranie grup włącza wygaszacz).
-# Rodzaje (ent_kind): 0 przełącznik, 1 ściemniacz, 2 roleta, 3 garaż, 4 termostat, 5 czujnik, 6 łącze (HA/Wi-Fi), 7 ustawienie (number), 8 prognoza: temperatura 12 h, 9 prognoza: dni, 10 prognoza: opady 12 h, 11 kolor akcentu, 12 lokalny przełącznik, 13 akcja grupy WYGASZACZ.
+# Rodzaje (ent_kind): 0 przełącznik, 1 ściemniacz, 2 roleta, 3 garaż, 4 termostat, 5 czujnik, 6 łącze (HA/Wi-Fi), 7 ustawienie (number), 8 prognoza: temperatura 12 h, 9 prognoza: dni, 10 prognoza: opady 12 h, 11 kolor akcentu, 12 lokalny przełącznik, 13 akcja grupy WYGASZACZ, 14 frakcja wywozu śmieci.
 globals:
   - { id: nav_level, type: int, restore_value: no, initial_value: '0' }
   - { id: cur_group, type: int, restore_value: no, initial_value: '0' }
@@ -58,6 +58,7 @@ esphome:
     - legrandcontrol2/forecast.h
     - legrandcontrol2/ui_hooks.h
     - legrandcontrol2/accent.h
+    - legrandcontrol2/waste.h
   on_boot:
     - priority: 800
       then:
@@ -181,7 +182,7 @@ script:
           if (id(nav_level) == 0) {
             if (id(group_sizes)[id(cur_group)] > 0) id(nav_level) = 1;
           } else if (id(nav_level) == 1) {
-            if (!id(ha_online) && k != 6 && k != 7 && k != 11 && k != 12) { ESP_LOGW("enter", "'%s': brak połączenia z HA, OK ignorowane", id(ent_name)[e].c_str()); return; }
+            if (!id(ha_online) && k != 6 && k != 7 && k != 11 && k != 12 && k != 14) { ESP_LOGW("enter", "'%s': brak połączenia z HA, OK ignorowane", id(ent_name)[e].c_str()); return; }
             if (k == 1 && id(ent_flag)[e] == 1) {               // światło bez ściemniania: przełącz
               ESP_LOGD("enter", "'%s': przełącz", id(ent_name)[e].c_str());
               id(act_primary).execute();
@@ -192,6 +193,8 @@ script:
               id(edit_val) = v;
               id(nav_level) = 2;
               ESP_LOGD("enter", "'%s': edycja, wartość %.1f", id(ent_name)[e].c_str(), v);
+            } else if (k == 14) {                                // wywóz śmieci: wystawione / cofnij
+              if (waste_toggle_fn) waste_toggle_fn(id(ent_raw)[e]);
             } else if (k == 0 || k == 3 || k == 12) {
               ESP_LOGD("enter", "'%s': akcja", id(ent_name)[e].c_str());
               id(act_primary).execute();
@@ -381,7 +384,7 @@ script:
           lv_color_t big_col = C_T2;
           float cur_pct = NAN;   // termostat: aktualna temperatura na łuku (znacznik)
           float pct = 0;
-          bool unavailable = !back && !CAL && (kind != 6) && (kind != 7) && (kind != 8) && (kind != 9) && (kind != 10) && (kind != 11) && (kind != 12) && (!online || st == -1);
+          bool unavailable = !back && !CAL && (kind != 6) && (kind != 7) && (kind != 8) && (kind != 9) && (kind != 10) && (kind != 11) && (kind != 12) && (kind != 14) && (!online || st == -1);
           const bool FC = (kind == 8 || kind == 9 || kind == 10);   // prognoza: 8 temperatura, 10 opady (12 h), 9 dni
           char buf[192];
           float v = id(ent_val)[e];
@@ -582,6 +585,17 @@ script:
                 }
               }
             }
+          } else if (kind == 14) {                               // wywóz śmieci: data względna, data, przypomnienie
+            const int64_t now = cal::now();
+            const int ymd = id(ent_raw)[e], d = waste::days_to(ymd, now);
+            use_word = true;
+            if (!ymd) { word = "--"; ctx = "BRAK TERMINU"; }
+            else {
+              word = (d < 0) ? std::string("--") : waste::rel(d, ymd);
+              ctx = waste::date_short(ymd);
+              if (ymd == waste::done_ymd) ctx = "WYSTAWIONE";
+              else if (d >= 0 && waste::active(d, now)) { badge = "PRZYPOMNIENIE"; badge_lvl = 3; }
+            }
           } else if (kind == 12) {                               // lokalny wybór z 2 opcji: pierścień z 2 odcinków, wybrany w akcencie
             big = true;
             ring_mode = 6; choice_n = 2; choice_sel = (st == 1) ? 1 : 0;   // odcinek 0 (prawy) = off_text, 1 (lewy) = on_text
@@ -639,7 +653,8 @@ script:
             badge.clear();
             badge_lvl = 0;
             int sw = 0, on = 0, cov = 0, open = 0, links = 0, links_ok = 0, worst = 0, heating = 0;
-            int clim = -1, sens = -1;
+            int clim = -1, sens = -1, wd = 1000, wymd = 0;   // wywóz: najbliższa data
+            std::vector<std::string> wnames;
             bool fcg = false;
             for (int i = 0; i < n && i < MAXE && !CAL; i++) {
               int ee = g * MAXE + i, k = id(ent_kind)[ee], s0 = id(ent_state)[ee];
@@ -651,6 +666,11 @@ script:
               else if (k == 4) { if (clim < 0) clim = ee; if (s0 == 1) heating++; }
               else if (k == 5) { if (sens < 0) sens = ee; }
               else if (k == 8) fcg = true;
+              else if (k == 14 && id(ent_raw)[ee]) {
+                int d0 = waste::days_to(id(ent_raw)[ee], cal::now());
+                if (d0 >= 0 && d0 < wd) { wd = d0; wymd = id(ent_raw)[ee]; wnames.assign(1, id(ent_name)[ee]); }
+                else if (d0 >= 0 && d0 == wd) wnames.push_back(id(ent_name)[ee]);
+              }
               else if (k == 6) { links++; if (alert_of(ee) == 0) links_ok++; }
             }
             std::vector<std::string> parts;
@@ -672,6 +692,10 @@ script:
                 parts.push_back(fc::rain_summary(cal::now(), true));
               }
               if (links && parts.empty()) parts.push_back(links_ok == links ? "POŁĄCZONO" : "BRAK POŁĄCZENIA");
+              if (wymd) {                                       // wywóz: przypomnienie albo najbliższy termin
+                std::string r = (g == waste::grp) ? waste_reminder(14) : std::string();   // status grupy: f_name 22, krótsza lista
+                parts.push_back(r.empty() ? waste::rel(wd, wymd) + ": " + waste::join(wnames, 14) : r);
+              }
             }
             if (CAL) {                                          // kalendarz: dziś + najbliższe
               parts.clear();

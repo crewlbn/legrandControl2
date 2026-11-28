@@ -1,0 +1,25 @@
+# Frakcja wywozu śmieci: sensor integracji Waste Collection Schedule (stan "on Wed, 09.12.2026" albo data ISO).
+# Pozycja w grupie templates/waste_group.yaml: data względna (JUTRO, PIĄTEK, ZA 10 DNI), data, przypomnienie.
+# Vars: grp idx [title] [room] entity icon (MDI, lista f_icon w ui_base.yaml)
+esphome:
+  on_boot:
+    - priority: 600
+      then:
+        - lambda: |-
+            const int E = ${(grp|int) * 12 + (idx|int)};
+            id(ent_kind)[E] = 14; id(ent_state)[E] = -1; id(ent_flag)[E] = 0; id(ent_alert)[E] = 0;
+            id(ent_val)[E] = NAN; id(ent_aux)[E] = NAN; id(ent_aux2)[E] = NAN; id(ent_dec)[E] = 0;
+            id(ent_raw)[E] = 0; id(ent_name)[E] = "${title | default('')}"; id(ent_eid)[E] = "${entity}";
+            id(ent_room)[E] = "-"; meta_lock_init(id(ent_name)[E], id(ent_room)[E], id(ent_meta_lock)[E], id(ent_eid)[E]);
+            id(ent_icon)[E] = "${icon}"; id(ent_cap)[E] = "${caption | default('WYWÓZ')}";
+text_sensor:
+  - platform: homeassistant
+    id: ha_waste_g${grp}_e${idx}
+    entity_id: ${entity}
+    internal: true
+    on_value:
+      - lambda: |-
+          const int E = ${(grp|int) * 12 + (idx|int)};
+          id(ent_raw)[E] = waste::parse_ymd(x);
+          id(ent_state)[E] = id(ent_raw)[E] ? 0 : -1;
+      - script.execute: ui_render

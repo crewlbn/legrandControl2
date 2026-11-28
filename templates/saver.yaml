@@ -273,6 +273,9 @@ script:
           if (lvl > 0) {
             info = std::string(alert_glyph(lvl)) + id(saver_al_text);
             ic = lv_color_hex(lvl == 2 ? ${c_err} : ${c_warn});
+          } else if (!(info = waste_reminder()).empty()) {          // przypomnienie o wywozie śmieci (kolor akcentu)
+            const uint32_t acc = accent_rgb_now();
+            ic = lv_color_hex(acc ? acc : ${c_accent});
           } else if (now && !cal::evs.empty()) {
             const cal::Ev &ev = cal::evs[0];
             int64_t dt = ev.start - now;
