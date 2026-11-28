@@ -953,6 +953,7 @@ script:
             for (int i = 0; i < 16; i++) { ta0[i] = slot_a0(i); tl[i] = slot_len; tv[i] = (i < G) ? 1 : 0; }
             for (int j = 0; j < RE; j++) { ta0[16 + j] = slot_a0(g) + j * slot_len / n; tl[16 + j] = (j < n) ? slot_len / n : 0.0f; tv[16 + j] = 0; }
             ta0[MK] = 264.0f; tl[MK] = 12.0f; tv[MK] = 0;
+            float gap_c = NAN;                                         // środek luki (pozycja "powrót do grup")
             if (zoomed) {
               int D = G - 1;
               float dlen = 0, dgap = 0, W = 12.0f;                      // przy jednej grupie: marker powrotu 12°
@@ -966,6 +967,7 @@ script:
               float Wg = W + 2 * pad;                                    // luka = ostatni element grupy (powrót do grup)
               float c = 270.0f + (g + 0.5f) * span;
               float gc = ${zoom_anchor} ? (slot_a0(g) - gap / 2.0f - Wg / 2.0f) : (c + 180.0f);   // środek luki
+              gap_c = gc;
               float Es = gc + Wg / 2.0f, Er = 360.0f - Wg, espan = Er / n;
               for (int j = 0; j < n && j < RE; j++) { ta0[16 + j] = Es + j * espan + gap / 2.0f; tl[16 + j] = espan - gap; tv[16 + j] = 1; }
               tv[g] = 0;
@@ -990,7 +992,7 @@ script:
                 else if (al == 2) c = gf ? C_ERR : lv_color_mix(C_ERR, BLACK, 150);
                 else if (gf) c = C_ACC;
                 tc[i] = col(c);
-                tp[i] = al ? 1 : 0;
+                tp[i] = al;
                 tw[i] = gf ? ${grp_w_focus} : ${grp_w};
               }
             } else {
@@ -999,7 +1001,7 @@ script:
                 int al = group_alert(i);
                 lv_color_t c = (al == 1) ? C_WARN : ((al == 2) ? C_ERR : (back ? C_T2 : C_DOT));
                 tc[i] = col(c);
-                tp[i] = al ? 1 : 0;
+                tp[i] = al;
                 tw[i] = back ? ${ring_w_focus} - 2 : ${ring_w};
               }
               for (int j = 0; j < n && j < RE; j++) {
@@ -1010,13 +1012,22 @@ script:
                 else if (al == 2) c = focus ? C_ERR : lv_color_mix(C_ERR, BLACK, 150);
                 else if (focus) c = edit ? C_ACC_HI : C_ACC;
                 tc[16 + j] = col(c);
-                tp[16 + j] = al ? 1 : 0;
+                tp[16 + j] = al;
                 tw[16 + j] = focus ? ${ring_w_focus} : ${ring_w};
               }
               tc[MK] = col(back ? C_T2 : C_IDLE);
               tw[MK] = back ? ${ring_w_focus} : ${ring_w};
             }
             ring::set_pattern(tp);
+            {                                                          // kąty dla pierścienia LED (od góry, zgodnie z ruchem wskazówek)
+              auto top = [](float a) { return ring::norm(a - 270.0f); };
+              UiState &u = ui_state;
+              int fi = !zoomed ? g : (back ? -1 : 16 + it);
+              u.focus_a = (fi >= 0 && fi < ring::N && tv[fi]) ? top(ta0[fi] + tl[fi] / 2.0f) : (std::isnan(gap_c) ? NAN : top(gap_c));
+              u.alert_n = 0;
+              for (int i = 0; i < ring::N && u.alert_n < UiState::MAXA; i++)
+                if (tv[i] && tp[i] > 0) { u.alert_a[u.alert_n] = top(ta0[i] + tl[i] / 2.0f); u.alert_l[u.alert_n] = (uint8_t) tp[i]; u.alert_n++; }
+            }
             ring::apply(ta0, tl, tv, tc, tw, zoomed, ${zoom_anim_ms});
           } else {
             lv_obj_add_flag(id(ring_canvas), LV_OBJ_FLAG_HIDDEN);
@@ -1027,6 +1038,11 @@ script:
             u.level = lvl; u.group = g; u.groups = ${total_groups};
             u.item = back ? -1 : it; u.items = n; u.kind = kind; u.state = (back || CAL) ? -1 : st;
             u.pct = (ring_mode == 1 && !unavailable) ? pct : NAN;
+            u.dot = (ring_mode == 1 && !unavailable) ? cur_pct : NAN;
+            u.ring_mode = ring_mode; u.edit = edit; u.back = back;
+            u.choice_n = choice_n; u.choice_sel = choice_sel;
+            u.preview = (kind == 11) ? word_rgb : 0;
+            if (!ZOOM) { u.focus_a = NAN; u.alert_n = 0; }
             u.accent = lv_color_to_u32(C_ACC) & 0xFFFFFF;
             u.alert = 0; u.alert_group = -1;
             for (int i = 0; i < ${total_groups} && i < 16; i++) {

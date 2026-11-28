@@ -58,7 +58,13 @@ Projekt integruje się natywnie z **Home Assistant** (przez API ESPHome) i wykor
 | **DIN** | `GPIO13` | Dane (`esp32_rmt_led_strip`, `legrandcontrol2/led_ring.yaml`) |
 | **VCC** | `VIN` | Zasilanie |
 | **GND** | `GND` | Masa |
-Diody stoją co 45° (pionowo, poziomo, po skosach). Kalibracja w `legrandcontrol2.yaml`: `led_calib: "1"` zapala diodę nr 0 na biało i nr 1 na zielono; pozycja białej = `led_top` (0-7 od góry), zielona po prawej stronie białej = `led_cw: "1"`, po lewej = `"0"`. Potem `led_calib: "2"`: góra biała, prawo zielone, dół niebieski oznacza poprawne ustawienia; na koniec `"0"`. Ustawione: `led_top: "2"`, `led_cw: "1"`. Jasność pracy: pozycja JASNOŚĆ LED w grupie USTAWIENIA i encja HA `Jasność pierścienia LED` (domyślnie 70%).
+Diody stoją co 45° (pionowo, poziomo, po skosach). Kalibracja w `legrandcontrol2.yaml`: `led_calib: "1"` zapala diodę nr 0 na biało i nr 1 na zielono; pozycja białej = `led_top` (0-7 od góry), zielona po prawej stronie białej = `led_cw: "1"`, po lewej = `"0"`. Potem `led_calib: "2"`: góra biała, prawo zielone, dół niebieski oznacza poprawne ustawienia; na koniec `"0"`. Ustawione: `led_top: "2"`, `led_cw: "1"`. **Działanie** (ten sam język co pierścienie na ekranie, kąty od góry zgodnie z ruchem wskazówek zegara):
+* tło: wszystkie diody zawsze słabo w kolorze akcentu (w nocy widać pokrętło); wygaszacz ciemniej, zgaszony ekran jeszcze ciemniej, ale nigdy całkiem;
+* fokus: jasny punkt pod segmentem z fokusem na ekranie (między diodami dzielony proporcjonalnie, płynny przy obrocie); pozycja „powrót do grup” szara;
+* encja włączona / otwarta: cały pierścień jaśniej, w ruchu trochę jaśniej; wybór z 2 opcji: połowa pierścienia;
+* edycja: wartość jako wypełnienie 7 diod (lewy dół → góra → prawy dół, jak łuk 270°), termostat: biała dioda = aktualna temperatura; kolor akcentu: cały pierścień w wybranym odcieniu;
+* alarmy: dioda pod segmentem z alarmem oddycha cały czas (UWAGA amber co 3 s, AWARIA crimson co 1,6 s); na wygaszaczu oddycha cały pierścień (jak pierścień alarmu wygaszacza), także przy zgaszonym ekranie.
+Jasność pracy: pozycja JASNOŚĆ LED w grupie USTAWIENIA i encja HA `Jasność pierścienia LED` (domyślnie 70%).
 *Wskazówka sprzętowa: W przypadku tanich modułów enkoderów (np. KY-040) zaleca się wlutowanie dwóch kondensatorów ceramicznych **100 nF** (oznaczenie **`104`**) pomiędzy `CLK–GND` oraz `DT–GND` w celu sprzętowej filtracji drgań styków.*
 
 ---

@@ -4,14 +4,23 @@
 # Kalibracja (led_calib):
 #   "1" = surowe numery: dioda 0 biała, dioda 1 zielona (pozycja białej = led_top, zielona obok pokazuje kierunek)
 #   "2" = sprawdzenie ustawień: góra biała, prawo (godz. 3) zielone, dół niebieski
-#   "0" = normalna praca (zachowanie pierścienia: następny krok; na razie zgaszony)
-# Jasność pracy: led_bright_n (led_ring_cfg.yaml, domyślnie 70%); kalibracja świeci z led_bright.
+#   "0" = normalna praca (efekt "UI" poniżej)
+# Normalna praca: ten sam język co pierścienie na ekranie (stan z ui_state, ui_hooks.h), warstwy od dołu:
+#   1. tło: wszystkie diody słabo w kolorze akcentu (zawsze, także w nocy: widać, gdzie jest pokrętło)
+#   2. okrąg treści bieżącej encji (poziom encji): włączona = cały pierścień jaśniej, w ruchu = trochę jaśniej,
+#      wybór z 2 opcji = połowa pierścienia; w edycji: wartość jako wypełnienie 7 diod (270°, dół = poza skalą),
+#      termostat: biała dioda = aktualna temperatura, kolor akcentu: cały pierścień w wybranym odcieniu
+#   3. fokus (poziom grup i encji): jasny punkt pod segmentem z fokusem (między diodami dzielony proporcjonalnie)
+#   4. alarmy: dioda pod segmentem z alarmem oddycha (UWAGA amber co 3 s, AWARIA crimson co 1,6 s);
+#      na wygaszaczu cały pierścień oddycha kolorem alarmu (jak pierścień alarmu na ekranie wygaszacza)
+# Wygaszacz: tło ciemniejsze, ekran zgaszony: tło jeszcze ciemniejsze (nigdy całkiem zgaszone), alarmy bez zmian.
+# Jasność: led_bright_n (led_ring_cfg.yaml, domyślnie 70%, 0 = wyłączony). Zmiany przechodzą płynnie (~100 ms).
 substitutions:
   led_pin: GPIO13
   led_top: "0"
   led_cw: "1"
   led_calib: "0"
-  led_bright: "1.0"
+  led_bright: "1.0"           # jasność kalibracji
 light:
   - platform: esp32_rmt_led_strip
     id: led_ring
@@ -21,6 +30,7 @@ light:
     num_leds: 8
     chipset: WS2812
     channel_colors: GRB
+    gamma_correct: 1.0          # poziomy liczy efekt (niskie wartości tła muszą zostać widoczne)
     default_transition_length: 0s
     restore_mode: ALWAYS_OFF
     effects:
@@ -39,6 +49,92 @@ light:
               it[phys(2)] = Color(0, 255, 0);
               it[phys(4)] = Color(0, 0, 255);
             }
+      - addressable_lambda:
+          name: "UI"
+          update_interval: 30ms
+          lambda: |-
+            const int T = ${led_top}, CW = ${led_cw};
+            auto phys = [&](int k) { return ((T + (CW ? k : -k)) % 8 + 8) % 8; };
+            // poziomy (ułamek jasności ustawienia)
+            const float L_BG = 0.10f, L_BG_SAVER = 0.06f, L_BG_DARK = 0.035f, L_ON = 0.35f, L_MOVE = 0.20f, L_FILL = 0.85f, L_FOCUS = 1.0f;
+            struct F { float r = 0, g = 0, b = 0; };
+            auto rgb = [](uint32_t c, float l) { F f; f.r = ((c >> 16) & 0xFF) * l; f.g = ((c >> 8) & 0xFF) * l; f.b = (c & 0xFF) * l; return f; };
+            auto over = [](F &d, const F &s) { d.r = fmaxf(d.r, s.r); d.g = fmaxf(d.g, s.g); d.b = fmaxf(d.b, s.b); };
+            static F cur[8];
+            F px[8];
+            const UiState &u = ui_state;
+            const float B = id(led_bright_n).has_state() ? id(led_bright_n).state / 100.0f : 0.7f;
+            const uint32_t ACC = u.accent ? u.accent : ${c_accent};
+            const float t = millis() / 1000.0f;
+            auto breath = [&](int lvl) {                   // 0.2 .. 1.0; UWAGA wolniej, AWARIA szybciej (rytm = drugi znak obok koloru)
+              const float P = (lvl == 2) ? 1.6f : 3.0f;
+              return 0.2f + 0.8f * (0.5f - 0.5f * cosf(6.2831853f * t / P));
+            };
+            auto acol = [](int lvl) -> uint32_t { return lvl == 2 ? ${c_err} : ${c_warn}; };
+            // punkt pod kątem a (stopnie od góry): jasność dzielona między dwie sąsiednie diody
+            auto at = [&](float a, uint32_t c, float l) {
+              if (std::isnan(a)) return;
+              float p = ring::norm(a) / 45.0f;
+              int k0 = (int) floorf(p) % 8, k1 = (k0 + 1) % 8;
+              float w1 = p - floorf(p), w0 = 1.0f - w1;
+              over(px[k0], rgb(c, l * w0));
+              over(px[k1], rgb(c, l * w1));
+            };
+            if (u.saver) {
+              const float bg = u.saver_dark ? L_BG_DARK : L_BG_SAVER;
+              for (int k = 0; k < 8; k++) px[k] = rgb(ACC, bg);
+              if (u.saver_alert > 0) for (int k = 0; k < 8; k++) over(px[k], rgb(acol(u.saver_alert), breath(u.saver_alert)));
+            } else {
+              for (int k = 0; k < 8; k++) px[k] = rgb(ACC, L_BG);
+              if (u.level >= 1 && !u.back) {
+                switch (u.ring_mode) {
+                  case 2: for (int k = 0; k < 8; k++) over(px[k], rgb(ACC, L_ON)); break;      // włączona / otwarta
+                  case 4: for (int k = 0; k < 8; k++) over(px[k], rgb(ACC, L_MOVE)); break;    // w ruchu
+                  case 6:                                                                      // wybór: odcinki jak na ekranie
+                    if (u.choice_n > 0 && u.choice_sel >= 0)
+                      for (int k = 0; k < 8; k++) {
+                        float a = k * 45.0f;
+                        int seg = (int) floorf(a / (360.0f / u.choice_n));
+                        bool edge = fmodf(a, 360.0f / u.choice_n) < 0.01f;                   // dioda na przerwie między odcinkami
+                        if (seg == u.choice_sel && !edge) over(px[k], rgb(ACC, L_ON));
+                      }
+                    break;
+                  case 7: if (u.edit && u.preview) for (int k = 0; k < 8; k++) px[k] = rgb(u.preview, L_FILL); break;
+                  case 1:
+                    if (u.edit && !std::isnan(u.pct)) {                                        // wartość: 7 diod od lewego dołu (225°) przez górę
+                      float f = fminf(fmaxf(u.pct, 0.0f), 100.0f) / 100.0f * 7.0f;
+                      for (int j = 0; j < 7; j++) {
+                        float l = fminf(fmaxf(f - j, 0.0f), 1.0f);
+                        if (l > 0) over(px[(5 + j) % 8], rgb(ACC, L_FILL * l));
+                      }
+                      if (!std::isnan(u.dot)) {                                                // termostat: aktualna temperatura (biała)
+                        float a = 225.0f + fminf(fmaxf(u.dot, 0.0f), 100.0f) * 2.7f;
+                        float p = ring::norm(a) / 45.0f;
+                        int k = (int) lroundf(p) % 8;
+                        px[k] = rgb(0xF1F5F9, 0.6f);
+                      }
+                    }
+                    break;
+                  default: break;
+                }
+              }
+              if (!u.edit) at(u.focus_a, u.back ? 0xF1F5F9 : ACC, u.back ? 0.45f : L_FOCUS);   // fokus (powrót do grup: szary)
+              for (int i = 0; i < u.alert_n; i++) {                                          // alarmy: kolor + oddech
+                const int lvl = u.alert_l[i];
+                at(u.alert_a[i], acol(lvl), breath(lvl));
+              }
+            }
+            // płynne przejścia (~100 ms) i wysyłka
+            for (int k = 0; k < 8; k++) {
+              F &c = cur[k];
+              const float q = 0.3f;
+              c.r += (px[k].r * B - c.r) * q; c.g += (px[k].g * B - c.g) * q; c.b += (px[k].b * B - c.b) * q;
+              auto ch = [&](float v) -> uint8_t {
+                if (B > 0 && v > 0.2f && v < 1.0f) return 1;                                  // tło nigdy nie znika przez zaokrąglenie
+                return (uint8_t) fminf(255.0f, lroundf(v));
+              };
+              it[phys(k)] = Color(ch(c.r), ch(c.g), ch(c.b));
+            }
 esphome:
   on_boot:
     - priority: -100
@@ -56,13 +152,8 @@ esphome:
                   tag: led
                   format: "kalibracja %d: led_top=%d led_cw=%d"
                   args: [ '${led_calib}', '${led_top}', '${led_cw}' ]
-number:
-  - id: !extend led_bright_n
-    on_value:
-      - if:
-          condition:
-            lambda: 'return ${led_calib} == 0 && id(led_ring).current_values.is_on();'
-          then:
-            - light.turn_on:
-                id: led_ring
-                brightness: !lambda 'return x / 100.0f;'
+            else:
+              - light.turn_on:
+                  id: led_ring
+                  brightness: 1.0
+                  effect: "UI"

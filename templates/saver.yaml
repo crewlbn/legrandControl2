@@ -229,6 +229,9 @@ script:
           id(saver_al_g) = bg;
           id(saver_al_i) = bi;
           id(saver_al_crit) = crit;
+          ui_state.saver_alert = best;
+          if (id(saver_on)) ui_state.saver = true;
+          ui_state.saver_dark = id(saver_dark);
   # Treść wygaszacza (co sekundę; LVGL przerysowuje tylko zmienione etykiety)
   - id: saver_update
     then:

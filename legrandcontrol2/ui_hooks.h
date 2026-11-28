@@ -39,6 +39,21 @@ struct UiState {
   int alert_group = -1;          // grupa z najgorszym alarmem
   uint8_t group_alert[16] = {};  // alarm każdej grupy
   bool ha_online = false, wifi_ok = false, saver = false;
+  // pierścień treści bieżącej pozycji (jak na ekranie): tryb 0-7 (nav.yaml ring_mode), edycja, kreska, wybór, podgląd koloru
+  int ring_mode = 0;
+  bool edit = false, back = false;
+  float dot = NAN;               // termostat: aktualna temperatura 0-100 na skali
+  int choice_n = 0, choice_sel = -1;
+  uint32_t preview = 0;          // kolor akcentu: podgląd odcienia
+  // pierścień nawigacji (układ zoom): kąty od góry zgodnie z ruchem wskazówek (jak diody LED)
+  static const int MAXA = 32;
+  float focus_a = NAN;           // segment z fokusem (albo luka "powrót do grup")
+  int alert_n = 0;
+  float alert_a[MAXA] = {};      // segmenty z alarmem: kąt i poziom (1 UWAGA, 2 AWARIA)
+  uint8_t alert_l[MAXA] = {};
+  // wygaszacz (ustawia templates/saver.yaml): ekran zgaszony, alarm wygaszacza (bez saver_ignore)
+  bool saver_dark = false;
+  int saver_alert = 0;
   uint32_t seq = 0;              // licznik publikacji (wykrywanie zmian)
 };
 inline UiState ui_state;
