@@ -116,6 +116,7 @@ LegrandControl2/
 | `link_status.yaml` | lokalne API / Wi-Fi | `link: api` lub `wifi` | brak (tylko odczyt) |
 | `calendar.yaml` | `calendar.*` (jeden lub kilka, po przecinku) | zamiast `group_card`: `grp`, `name`, `icon`, `entities`, `hours`, `max` (≤ 12), `rel_hours` | szczegóły wydarzenia (godziny, miejsce, opis); OK / BACK / obrót = powrót |
 | `setting.yaml` | lokalna encja `number` (np. czasy wygaszacza) | `entity`→`number`, `unit`, `dec`, `icon`, `zero` (opis wartości minimalnej) | edycja wartości, działa bez HA |
+| `local_switch.yaml` | lokalna encja `switch` (np. `fc_thermal_sw`) | `grp`, `idx`, `title`, `switch`, `icon`, `on_text`, `off_text` | przełącz, działa bez HA |
 | `accent.yaml` | lokalna encja `select` „Kolor akcentu” | `grp`, `idx`, `title` | wybór koloru (obrót = podgląd na okręgu), zapis OK / BACK |
 | `saver_ignore.yaml` | dodatek do encji (ten sam `grp`/`idx`) | – | encja nie daje alarmu na wygaszaczu (np. stale otwarta brama) |
 | `forecast.yaml` | `weather.*` (np. Met.no) | `grp`, `idx_h`, `idx_p`, `idx_d`, `entity` | trzy pozycje (tylko odczyt): temperatura i opady 12 h, następne dni |
@@ -127,7 +128,7 @@ LegrandControl2/
 * **TEMPERATURA:** 12 kolejnych godzin na pozycjach tarczy zegara (węzeł bieżącej godziny w pigułce), środek: teraz, warunki, `MAX · MIN` dnia.
 * **OPADY:** 12 godzin, opad w mm przy godzinach z deszczem i słupki na pierścieniu, środek: suma 12 h, `DESZCZ` / `PADA` / `BEZ OPADÓW` i `OD 14:00` / `DO 16:00`.
 * **NASTĘPNE DNI:** dziś (u góry, w pigułce) i 5 kolejnych dni co 60 stopni, środek: dziś max, warunki, min.
-Ekran grupy i wygaszacz (gdy nie ma alarmu ani wydarzenia) pokazują nadchodzące opady.
+Kolory łuku temperatur: kolor akcentu (cieplej = jaśniej) albo skala ciepło-zimno (błękit, szary, koral); przełącznik „Prognoza: kolory ciepło-zimno” w HA i pozycja KOLORY PROGNOZY w grupie POGODA. Ekran grupy i wygaszacz (gdy nie ma alarmu ani wydarzenia) pokazują nadchodzące opady.
 
 **Kolor akcentu** (`templates/accent.yaml`, pozycja KOLOR AKCENTU w grupie SYSTEM i encja `select` w HA): Błękit, Turkus, Zieleń, Indygo, Fiolet, Róż, Grafit. Zmienia akcent całego UI (pierścienie, fokus, wartości, „DZIŚ”, ikony grup). Bez amber i czerwieni, bo te kolory oznaczają alarmy. Wybór jest zapamiętywany po restarcie.
 

@@ -114,6 +114,7 @@ font:
       - "\U000F07D0"  # home-assistant
       - "\U000F0060"  # arrow-up-bold-circle-outline
       - "\U000F00F4"  # calendar-remove (brak wydarzeń)
+      - "\U000F050F"  # thermometer (lokalny przełącznik: kolory temperatury)
   # Duże ikony ekranu grupy (poziom 0). Nowa ikona grupy = dopisz kod tutaj.
   - file: "fonts/materialdesignicons-webfont.ttf"
     id: f_icon_l

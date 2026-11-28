@@ -19,9 +19,10 @@ packages:
   g2_e1: !include { file: ../templates/garage.yaml,  vars: { grp: "2", idx: "1", title: "GARAŻ DOM", entity: "cover.nice_cover",   style: "garage" } }    
   g2_e2: !include { file: ../templates/garage.yaml,  vars: { grp: "2", idx: "2", title: "GARAŻ ZEWNĘTRZny",        entity: "cover.nice_cover_2", style: "garage" } }
   # ===== GRUPA 3: POGODA =====
-  grp_3: !include { file: ../templates/group_card.yaml, vars: { grp: "3", icon: "\U000F0595", role: "cool", name: "POGODA", count: "5" } }
+  grp_3: !include { file: ../templates/group_card.yaml, vars: { grp: "3", icon: "\U000F0595", role: "cool", name: "POGODA", count: "6" } }
   g3_fc: !include { file: ../templates/forecast.yaml, vars: { grp: "3", idx_h: "0", idx_p: "1", idx_d: "2", entity: "weather.dom" } }
   g3_e3: !include { file: ../templates/sensor.yaml,  vars: { grp: "3", idx: "3", title: "NA ZEWNĄTRZ", entity: "sensor.stacja_pogody_stacja_pogody_stacja_pogody_weather_outdoor_module_temperature", unit: "°C", dec: "1", icon: "\U000F050F", warn_lo: "-100000", err_lo: "-100000" } }
+  g3_e5: !include { file: ../templates/local_switch.yaml, vars: { grp: "3", idx: "5", title: "KOLORY PROGNOZY", switch: fc_thermal_sw, icon: "\U000F050F", on_text: "CIEPŁO / ZIMNO", off_text: "KOLOR AKCENTU" } }
   g3_e4: !include { file: ../templates/sensor.yaml,  vars: { grp: "3", idx: "4", title: "DESZCZ",      entity: "sensor.stacja_pogody_stacja_pogody_stacja_pogody_deszczomierz_rain", unit: "mm", dec: "1", icon: "\U000F0597", warn_lo: "-100000", err_lo: "-100000" } }  # TODO: jednostka (mm lub mm/h)
   # ===== GRUPA 4: KALENDARZ (nadchodzące wydarzenia; kilka kalendarzy = jedna lista po czasie) =====
   grp_4: !include { file: ../templates/calendar.yaml, vars: { grp: "4", name: "KALENDARZ", icon: "\U000F00ED", entities: "calendar.family", hours: "168", max: "12", rel_hours: "3" } }

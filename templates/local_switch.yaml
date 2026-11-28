@@ -1,0 +1,29 @@
+# Lokalny przełącznik urządzenia (encja "switch" z ESPHome, widoczna też w HA) jako pozycja w grupie.
+# OK = przełącz. Działa bez HA. Wygląd jak przełącznik: duża ikona, okrąg zapalony / zgaszony.
+# Vars: grp idx title switch (id encji) icon (musi być w f_icon_xl) on_text off_text
+esphome:
+  on_boot:
+    - priority: 600
+      then:
+        - lambda: |-
+            const int E = ${(grp|int) * 6 + (idx|int)};
+            id(ent_kind)[E] = 12; id(ent_state)[E] = 0; id(ent_flag)[E] = 0; id(ent_alert)[E] = 0;
+            id(ent_val)[E] = NAN; id(ent_aux)[E] = NAN; id(ent_aux2)[E] = NAN; id(ent_dec)[E] = 0;
+            id(ent_raw)[E] = 0; id(ent_name)[E] = "${title}"; id(ent_icon)[E] = "${icon}";
+            id(ent_unit)[E] = "${on_text}"; id(ent_note)[E] = "${off_text}";
+    - priority: -100
+      then:
+        - lambda: 'id(ent_state)[${(grp|int) * 6 + (idx|int)}] = id(${switch}).state ? 1 : 0;'
+switch:
+  - id: !extend ${switch}
+    on_state:
+      - lambda: 'id(ent_state)[${(grp|int) * 6 + (idx|int)}] = x ? 1 : 0;'
+      - script.execute: ui_render
+script:
+  - id: !extend act_primary
+    then:
+      - if:
+          condition:
+            lambda: 'return id(cur_group) == ${grp} && id(cur_item) == ${idx};'
+          then:
+            - switch.toggle: ${switch}

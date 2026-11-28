@@ -20,6 +20,25 @@ esphome:
               id(ent_raw)[E] = 0; id(ent_name)[E] = NAME[k];
               id(ent_icon)[E] = "\U000F0595";
             }
+    - priority: -100
+      then:
+        - lambda: 'fc::thermal = id(fc_thermal_sw).state;'
+# Kolory łuku temperatur: akcent (cieplej = jaśniej) albo skala ciepło-zimno (błękit, szary, koral).
+# Encja w HA (Konfiguracja urządzenia); na ekranie: templates/local_switch.yaml z switch: fc_thermal_sw.
+switch:
+  - platform: template
+    id: fc_thermal_sw
+    name: "Prognoza: kolory ciepło-zimno"
+    icon: mdi:thermometer
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    on_turn_on:
+      - lambda: 'fc::thermal = true;'
+      - script.execute: ui_render
+    on_turn_off:
+      - lambda: 'fc::thermal = false;'
+      - script.execute: ui_render
 text_sensor:
   - platform: homeassistant
     id: fc_cond

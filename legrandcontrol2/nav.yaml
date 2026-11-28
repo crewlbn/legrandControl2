@@ -2,7 +2,7 @@
 #   nav_level 0 = oś GRUP (obrót zmienia grupę), 1 = oś ENCJI (obrót zmienia encję), 2 = EDYCJA wartości.
 #   ENTER: 0 -> 1, 1 -> przełącz / wejdź w edycję, 2 -> zatwierdź.  BACK: 2 -> 1, 1 -> 0.
 # Encje: indeks płaski e = grupa*6 + idx (max 16 grup x 6 encji). cur_item = -1 to pozycja "powrót do grup" (segment u góry pierścienia encji)..
-# Rodzaje (ent_kind): 0 przełącznik, 1 ściemniacz, 2 roleta, 3 garaż, 4 termostat, 5 czujnik, 6 łącze (HA/Wi-Fi), 7 ustawienie (number), 8 prognoza: temperatura 12 h, 9 prognoza: dni, 10 prognoza: opady 12 h, 11 kolor akcentu.
+# Rodzaje (ent_kind): 0 przełącznik, 1 ściemniacz, 2 roleta, 3 garaż, 4 termostat, 5 czujnik, 6 łącze (HA/Wi-Fi), 7 ustawienie (number), 8 prognoza: temperatura 12 h, 9 prognoza: dni, 10 prognoza: opady 12 h, 11 kolor akcentu, 12 lokalny przełącznik.
 globals:
   - { id: nav_level, type: int, restore_value: no, initial_value: '0' }
   - { id: cur_group, type: int, restore_value: no, initial_value: '0' }
@@ -165,7 +165,7 @@ script:
           if (id(nav_level) == 0) {
             if (id(group_sizes)[id(cur_group)] > 0) id(nav_level) = 1;
           } else if (id(nav_level) == 1) {
-            if (!id(ha_online) && k != 6 && k != 7 && k != 11) { ESP_LOGW("enter", "'%s': brak połączenia z HA, OK ignorowane", id(ent_name)[e].c_str()); return; }
+            if (!id(ha_online) && k != 6 && k != 7 && k != 11 && k != 12) { ESP_LOGW("enter", "'%s': brak połączenia z HA, OK ignorowane", id(ent_name)[e].c_str()); return; }
             if (k == 1 && id(ent_flag)[e] == 1) {               // światło bez ściemniania: przełącz
               ESP_LOGD("enter", "'%s': przełącz", id(ent_name)[e].c_str());
               id(act_primary).execute();
@@ -176,7 +176,7 @@ script:
               id(edit_val) = v;
               id(nav_level) = 2;
               ESP_LOGD("enter", "'%s': edycja, wartość %.1f", id(ent_name)[e].c_str(), v);
-            } else if (k == 0 || k == 3) {
+            } else if (k == 0 || k == 3 || k == 12) {
               ESP_LOGD("enter", "'%s': akcja", id(ent_name)[e].c_str());
               id(act_primary).execute();
             } else {
@@ -358,7 +358,7 @@ script:
           lv_color_t big_col = C_T2;
           float cur_pct = NAN;   // termostat: aktualna temperatura na łuku (znacznik)
           float pct = 0;
-          bool unavailable = !back && !CAL && (kind != 6) && (kind != 7) && (kind != 8) && (kind != 9) && (kind != 10) && (kind != 11) && (!online || st == -1);
+          bool unavailable = !back && !CAL && (kind != 6) && (kind != 7) && (kind != 8) && (kind != 9) && (kind != 10) && (kind != 11) && (kind != 12) && (!online || st == -1);
           const bool FC = (kind == 8 || kind == 9 || kind == 10);   // prognoza: 8 temperatura, 10 opady (12 h), 9 dni
           char buf[96];
           float v = id(ent_val)[e];
@@ -474,6 +474,12 @@ script:
             const uint32_t acc_u = lv_color_to_u32(C_ACC) & 0xFFFFFF;
             auto tcol = [&](float t) -> uint32_t {
               if (std::isnan(t)) return 0;
+              if (fc::thermal) {                                  // skala ciepło-zimno: błękit <= 0°, jasny slate ~12°, koral >= 25°
+                if (t <= 0) return 0x38BDF8;
+                if (t < 12) return ring::mix(0x38BDF8, 0xCBD5E1, t / 12.0f);
+                if (t < 25) return ring::mix(0xCBD5E1, 0xFB7185, (t - 12) / 13.0f);
+                return 0xFB7185;
+              }
               float q = (thi - tlo) > 0.5f ? (t - tlo) / (thi - tlo) : 0.5f;
               return ring::mix(0x000000, acc_u, 0.35f + 0.45f * q);   // 35%..80% jasności akcentu
             };
@@ -534,6 +540,11 @@ script:
                 }
               }
             }
+          } else if (kind == 12) {                               // lokalny przełącznik
+            big = true;
+            ring_mode = (st == 1) ? 2 : 3;
+            big_col = (st == 1) ? C_ACC : C_T2;
+            ctx = (st == 1) ? id(ent_unit)[e] : id(ent_note)[e];
           } else if (kind == 11) {                               // kolor akcentu: nazwa + okrąg w kolorze (podgląd w edycji)
             int ci = (int) lroundf(edit ? id(edit_val) : v);
             if (ci < 0 || ci >= accent::N) ci = 0;
@@ -558,7 +569,7 @@ script:
             ctx = ok ? "POŁĄCZONO" : "BRAK POŁĄCZENIA";
             if (!ok) { badge = "AWARIA"; badge_lvl = 2; }
           }
-          if (!back && !CAL && kind != 6 && kind != 7 && kind != 11 && !FC && !online) { badge = "OFFLINE"; badge_lvl = 1; }
+          if (!back && !CAL && kind != 6 && kind != 7 && kind != 11 && kind != 12 && !FC && !online) { badge = "OFFLINE"; badge_lvl = 1; }
           if (has_arc) ring_mode = 1;
           if (edit) { badge = "EDYCJA"; badge_lvl = 3; }
 
@@ -793,7 +804,7 @@ script:
             cn.c_off = ${c_offscale};
             if (ring_mode == 5) {
               cn.fn = fcc.fn; cn.c_tick = fcc.c_tick; cn.c_fill = fcc.c_fill; cn.fnow = fcn_pos[0];
-              if (cn.fnow >= 0 && fcc.fcol[cn.fnow]) fcc.fcol[cn.fnow] = fcc.c_fill;   // "teraz": pełny akcent
+              if (cn.fnow >= 0 && fcc.fcol[cn.fnow] && !fc::thermal) fcc.fcol[cn.fnow] = fcc.c_fill;   // "teraz": pełny akcent
               memcpy(cn.fcol, fcc.fcol, sizeof(cn.fcol));
               memcpy(cn.fbar, fcc.fbar, sizeof(cn.fbar));
             }

@@ -22,6 +22,7 @@ inline std::vector<Pt> hours, days;
 inline bool loaded_h = false, loaded_d = false;
 inline std::string cur_cond;     // stan encji weather (aktualne warunki)
 inline float cur_temp = NAN;
+inline bool thermal = false;     // łuk temperatur: skala ciepło-zimno zamiast akcentu
 
 inline const char *icon(const std::string &c) {
   if (c == "sunny") return "\U000F0599";
