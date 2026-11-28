@@ -2,7 +2,7 @@
 # i pozycja w grupie (np. USTAWIENIA). Na ekranie: pierścień = koło barw ze znacznikiem wybranego odcienia;
 # OK = edycja, obrót = odcień co 5° (przez 0° w kółko), OK / BACK = zapis. Działa bez HA.
 # Uwaga: odcienie czerwieni i bursztynu (ok. 0-60°) mylą się z kolorami alarmów.
-# Vars: grp idx title
+# Vars: grp idx title [caption]
 globals:
   - { id: accent_rgb, type: uint32_t, restore_value: no, initial_value: '0' }   # 0 = kolory ról grup (theme.yaml)
 number:
@@ -35,7 +35,7 @@ esphome:
             const int E = ${(grp|int) * 12 + (idx|int)};
             id(ent_kind)[E] = 11; id(ent_state)[E] = 0; id(ent_flag)[E] = 0; id(ent_alert)[E] = 0;
             id(ent_val)[E] = accent::DEFAULT_HUE; id(ent_aux)[E] = NAN; id(ent_aux2)[E] = NAN; id(ent_dec)[E] = 0;
-            id(ent_raw)[E] = 0; id(ent_name)[E] = "${title}"; id(ent_icon)[E] = "\U000F03D8";
+            id(ent_raw)[E] = 0; id(ent_name)[E] = "${title}"; id(ent_cap)[E] = "${caption | default('')}"; id(ent_icon)[E] = "\U000F03D8";
             id(ent_min)[E] = 0; id(ent_max)[E] = 355; id(ent_step)[E] = 5;
     - priority: -100
       then:

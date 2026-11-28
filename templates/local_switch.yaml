@@ -1,6 +1,6 @@
 # Lokalny przełącznik urządzenia (encja "switch" z ESPHome, widoczna też w HA) jako pozycja w grupie.
 # OK = przełącz. Działa bez HA. Wygląd jak przełącznik: duża ikona, okrąg zapalony / zgaszony.
-# Vars: grp idx title switch (id encji) icon (musi być w f_icon_xl) on_text off_text
+# Vars: grp idx title [caption] switch (id encji) icon (musi być w f_icon_xl) on_text off_text
 esphome:
   on_boot:
     - priority: 600
@@ -9,7 +9,7 @@ esphome:
             const int E = ${(grp|int) * 12 + (idx|int)};
             id(ent_kind)[E] = 12; id(ent_state)[E] = 0; id(ent_flag)[E] = 0; id(ent_alert)[E] = 0;
             id(ent_val)[E] = NAN; id(ent_aux)[E] = NAN; id(ent_aux2)[E] = NAN; id(ent_dec)[E] = 0;
-            id(ent_raw)[E] = 0; id(ent_name)[E] = "${title}"; id(ent_icon)[E] = "${icon}";
+            id(ent_raw)[E] = 0; id(ent_name)[E] = "${title}"; id(ent_cap)[E] = "${caption | default('')}"; id(ent_icon)[E] = "${icon}";
             id(ent_unit)[E] = "${on_text}"; id(ent_note)[E] = "${off_text}";
     - priority: -100
       then:

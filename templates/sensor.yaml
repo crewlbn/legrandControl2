@@ -10,6 +10,7 @@ esphome:
             id(ent_val)[E] = NAN; id(ent_aux)[E] = NAN; id(ent_aux2)[E] = NAN; id(ent_dec)[E] = 0;
             id(ent_raw)[E] = 0; id(ent_name)[E] = "${title | default('')}"; id(ent_eid)[E] = "${entity}";
             id(ent_room)[E] = "${room | default('')}"; meta_lock_init(id(ent_name)[E], id(ent_room)[E], id(ent_meta_lock)[E], id(ent_eid)[E]);
+            id(ent_cap)[E] = "${caption | default('')}"; if (id(ent_cap)[E].empty()) id(ent_cap)[E] = "CZUJNIK";   // napis nad, gdy brak pomieszczenia
             id(ent_icon)[E] = "${icon}"; id(ent_unit)[E] = "${unit}"; id(ent_dec)[E] = ${dec};
 sensor:
   - platform: homeassistant
@@ -19,6 +20,7 @@ sensor:
     on_value:
       - lambda: |-
           const int E = ${(grp|int) * 12 + (idx|int)};
+          if (!(x == id(ent_val)[E])) id(ent_ts)[E] = millis() | 1;   // czas ostatniej zmiany (podpis "N MIN TEMU")
           id(ent_val)[E] = x;
           id(ent_state)[E] = std::isnan(x) ? -1 : 0;
           id(ent_alert)[E] = std::isnan(x) ? 0 : ((x < ${err_lo}) ? 2 : ((x < ${warn_lo}) ? 1 : 0));

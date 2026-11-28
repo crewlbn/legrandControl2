@@ -1,27 +1,29 @@
 # Siatka pionowa sceny centralnej (wspólna dla wszystkich ekranów; y = 0 to środek ekranu, minus = w górę).
-# Każdy ekran ma jeden element skupiający w R0; rzędy mają stałe role i czcionki:
-#   T  nazwa grupy (pasek)                f_cap_b 16
-#   R1 napis nad (pomieszczenie, WI-FI)   f_cap 16
-#   R2 mała ikona / dzień w kalendarzu /  f_icon 34, f_name 22;
-#      ikona grupy na ekranie grupy       f_icon_l 64
-#   R0 element skupiający: liczba, słowo, duża ikona, nazwa grupy (f_hero 72, f_word 36, f_icon_xl 76)
-#   R3 nazwa encji / status grupy         f_name 22
-#   R4 podpis                             f_cap 16
+# Każdy ekran encji ma ten sam szkielet: para "grupa / napis nad" tuż nad elementem skupiającym, nazwa i podpis
+# pod nim (oba zawsze wypełnione); mała ikona na samej górze (tylko encje z wartością; prognoza: przy wartości).
+#   T  mała ikona                         f_icon 34
+#   R1 nazwa grupy (pasek)                f_cap_b 16
+#   R2 napis nad: pomieszczenie / typ urządzenia / kategoria / dzień    f_cap 16
+#   R0 element skupiający: liczba, słowo, duża ikona (f_hero 72, f_word 36, f_icon_xl 76)
+#   R3 nazwa encji                        f_name 22
+#   R4 podpis (zawsze)                    f_cap 16
 #   R5 pigułka                            f_cap_b 16
+# Ekran grupy: ikona grupy g_gicon (f_icon_l 64), nazwa grupy w R0 (f_word 36), status w R3.
 # Wartości to środki optyczne (tusz wielkich liter / cyfr); poprawki czcionek (g_off_*) z pomiaru metryk.
-# R0 = +4: środek optyczny całego stosu T..R5. Odstępy (tusz): T-R1 ok. 10 px (para nazwa grupy / pomieszczenie),
-# R1-R2 ok. 12 px, R2-R0 ok. 25 px (ikona nie zlewa się z wartością / nazwą grupy), R0-R3 ok. 22 px.
+# R0 = +4: środek optyczny całego stosu. Odstępy (tusz): ikona - grupa ok. 12 px, grupa - napis ok. 8 px (para),
+# napis - element skupiający ok. 25 px, element skupiający - nazwa ok. 22 px.
 # Szerokości: cięciwa koła r = 143 px na wysokości dolnej krawędzi tekstu, minus zapas.
 # Wygaszacz ma własny układ (s_*), symetryczny wokół godziny, w tych samych rolach czcionek.
 substitutions:
-  g_top: "-108"
-  g_r1: "-88"
-  g_r2: "-58"
+  g_t_icon: "-106"
+  g_r1: "-76"
+  g_r2: "-56"
+  g_gicon: "-58"      # ekran grupy: ikona grupy nad nazwą
   g_r0: "4"
   g_r3: "60"
   g_r4: "84"
   g_r5: "112"
-  g_w_r1: "210"
+  g_w_r2: "240"
   g_w_r0: "250"
   g_w_r3: "240"
   g_w_r3_fc: "180"     # prognoza: węzły na okręgu zawężają nazwę

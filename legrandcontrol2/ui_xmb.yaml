@@ -734,7 +734,7 @@ lvgl:
         - obj:
             id: bar_group
             align: CENTER
-            y: ${g_top}
+            y: ${g_r1}
             width: SIZE_CONTENT
             height: SIZE_CONTENT
             radius: 999
@@ -774,7 +774,7 @@ lvgl:
         - label:
             id: lbl_icon
             align: CENTER
-            y: ${g_r2}
+            y: ${g_t_icon}
             text: ""
             text_font: f_icon
             text_color: ${c_text_2}
@@ -847,8 +847,8 @@ lvgl:
         - label:
             id: lbl_room
             align: CENTER
-            y: ${g_r1}
-            width: ${g_w_r1}
+            y: ${g_r2}
+            width: ${g_w_r2}
             height: 23
             long_mode: DOT
             text_align: CENTER
@@ -869,7 +869,7 @@ lvgl:
         - label:
             id: lbl_gicon
             align: CENTER
-            y: ${g_r2}
+            y: ${g_gicon}
             hidden: true
             text: ""
             text_font: f_icon_l
