@@ -162,7 +162,7 @@ Encja, której nie ma w HA albo jest niedostępna, pokazuje `--`, a OK jest na n
 
 | Parametr | Domyślnie | Znaczenie |
 |---|---|---|
-| `zoom_anim_ms` | `240` | czas animacji pierścienia (0 = bez animacji) |
+| `zoom_anim_ms` | `480` | czas animacji pierścienia (0 = bez animacji) |
 | `zoom_anchor` | `1` | 1 = lewa krawędź łuku grupy stoi, łuk rozwija się zgodnie z ruchem wskazówek zegara (pozostałe grupy zjeżdżają w lukę przed nim), 0 = grupa rośnie symetrycznie |
 | `zoom_dot_max` | `4` | maks. rozmiar kropki grupy (stopnie) |
 | `ring_direct` | `1` | animacja pierścienia nawigacji wysyłana prosto do ekranu (kafelki), bez przerysowania LVGL |

@@ -13,7 +13,7 @@ substitutions:
   arc_d:         "316"     # R_in = 178 - 20 = 158
   arc_w:         "10"
   arc_w_edit:    "16"
-  zoom_anim_ms:  "240"     # czas animacji; 0 = bez animacji
+  zoom_anim_ms:  "480"     # czas animacji; 0 = bez animacji
   zoom_anchor:   "1"       # 1 = lewa krawędź łuku grupy stoi, encje rozwijają się zgodnie z ruchem wskazówek (luka tuż przed), 0 = symetrycznie wokół środka (luka naprzeciw)
   zoom_dot_max:  "4"       # maks. rozmiar kropki grupy w stopniach (przy wielu grupach maleje do 1.5)
   zoom_perf:     "0"       # 1 = log [zoom] po każdej animacji: fps, ms/klatkę, czas przerysowania środka
