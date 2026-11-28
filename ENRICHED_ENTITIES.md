@@ -10,11 +10,13 @@ Lista: `entities/dom.yaml` (wspólna dla urządzenia i symulatora). Encje z praw
 | OŚWIETLENIE | `light.sypialnia_nad_garazem_2` | dimmer | SYPIALNIA 2 | nazwa |
 | OGRZEWANIE | `climate.office` | climate | BIURO | zakres z `min_temp`/`max_temp`; brak czujnika okna |
 | BRAMY | `cover.merak_600` | garage (`garage`) | BRAMA GARAŻOWA | która brama to która |
-| BRAMY | `cover.nice_cover` | garage (`gate`) | BRAMA WJAZDOWA | która brama to która |
+| BRAMY | `cover.nice_cover` | garage (`gate`) | BRAMA WJAZDOWA | która brama to która; bez alarmu na wygaszaczu (`saver_ignore`) |
 | BRAMY | `cover.nice_cover_2` | garage (`gate`) | BRAMA 2 | nazwa, typ (brama / furtka / drzwi) |
 | POGODA | `sensor.stacja_pogody_..._weather_outdoor_module_temperature` | sensor (°C, 1 miejsce) | NA ZEWNĄTRZ | |
 | POGODA | `sensor.stacja_pogody_..._deszczomierz_rain` | sensor (mm, 1 miejsce) | DESZCZ | jednostka (mm czy mm/h) |
 | KALENDARZ | `calendar.family` (CalDAV) | calendar (7 dni, max 12) | wydarzenia | |
+| WYGASZACZ | `climate.office` (`current_temperature`) | saver: temperatura w domu | | **do wyboru**: właściwa encja temperatury w domu |
+| WYGASZACZ | `sensor.stacja_..._weather_outdoor_module_temperature` | saver: temperatura na zewnątrz | | |
 | SYSTEM | połączenie z HA (lokalnie) | link_status | HOME ASSISTANT | |
 | SYSTEM | Wi-Fi (lokalnie) | link_status | WI-FI | |
 

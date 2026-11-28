@@ -2,7 +2,7 @@
 #   nav_level 0 = oś GRUP (obrót zmienia grupę), 1 = oś ENCJI (obrót zmienia encję), 2 = EDYCJA wartości.
 #   ENTER: 0 -> 1, 1 -> przełącz / wejdź w edycję, 2 -> zatwierdź.  BACK: 2 -> 1, 1 -> 0.
 # Encje: indeks płaski e = grupa*6 + idx (max 16 grup x 6 encji). cur_item = -1 to pozycja "powrót do grup" (segment u góry pierścienia encji)..
-# Rodzaje (ent_kind): 0 przełącznik, 1 ściemniacz, 2 roleta, 3 garaż, 4 termostat, 5 czujnik, 6 łącze (HA/Wi-Fi).
+# Rodzaje (ent_kind): 0 przełącznik, 1 ściemniacz, 2 roleta, 3 garaż, 4 termostat, 5 czujnik, 6 łącze (HA/Wi-Fi), 7 ustawienie (number).
 globals:
   - { id: nav_level, type: int, restore_value: no, initial_value: '0' }
   - { id: cur_group, type: int, restore_value: no, initial_value: '0' }
@@ -29,15 +29,27 @@ globals:
   - { id: ent_name,  type: 'std::string[96]', restore_value: no }
   - { id: ent_unit,  type: 'std::string[96]', restore_value: no }
   - { id: ent_icon,  type: 'std::string[96]', restore_value: no }
+  - { id: ent_note,  type: 'std::string[96]', restore_value: no }   # ustawienie: opis wartości minimalnej (np. WYŁĄCZONE)
+  - { id: ent_saver_ign, type: 'bool[96]', restore_value: no }     # wygaszacz: pomijaj alarmy tej encji
+  - { id: last_input_ms, type: uint32_t, restore_value: no, initial_value: '0' }
   - { id: edit_val,  type: float, restore_value: no, initial_value: '0' }
   - { id: ha_online, type: bool, restore_value: no, initial_value: 'false' }
   - { id: wifi_ok,   type: bool, restore_value: no, initial_value: 'false' }
 
+# Zegar z Home Assistant (kalendarz, wygaszacz). Symulator bez HA używa cal::fake_now.
+time:
+  - platform: homeassistant
+    id: ha_time
+    timezone: Europe/Warsaw
 esphome:
   includes:
     - legrandcontrol2/ring.h
     - legrandcontrol2/calendar.h
+    - legrandcontrol2/ui_hooks.h
   on_boot:
+    - priority: 800
+      then:
+        - lambda: 'cal::now_fn = []() -> int64_t { auto t = id(ha_time).now(); return t.is_valid() ? (int64_t) t.timestamp : 0; };'
     - priority: -200
       then:
         - if:
@@ -65,6 +77,8 @@ script:
     parameters: { dir: int }
     then:
       - lambda: |-
+          if (saver_active()) { saver_wake_now(); return; }
+          id(last_input_ms) = millis();
           if (id(nav_level) == 2) return;
           id(cur_group) = (id(cur_group) + dir + ${total_groups}) % ${total_groups};
           id(cur_item) = 0;
@@ -74,6 +88,8 @@ script:
     parameters: { dir: int }
     then:
       - lambda: |-
+          if (saver_active()) { saver_wake_now(); return; }
+          id(last_input_ms) = millis();
           if (id(nav_level) == 2) return;
           int n = id(group_sizes)[id(cur_group)];
           if (n <= 0) return;
@@ -89,6 +105,8 @@ script:
     parameters: { diff: int }
     then:
       - lambda: |-
+          if (saver_active()) { saver_wake_now(); return; }
+          id(last_input_ms) = millis();
           // diff = impulsy enkodera; ${enc_counts_per_step} impulsów = 1 krok (reszta przechodzi na następne zdarzenie)
           static int acc = 0;
           acc += diff;
@@ -119,6 +137,8 @@ script:
     parameters: { diff: int }
     then:
       - lambda: |-
+          if (saver_active()) { saver_wake_now(); return; }
+          id(last_input_ms) = millis();
           if (id(group_kind)[id(cur_group)] == 1) { cal::page += diff > 0 ? 1 : -1; return; }   // kalendarz: strony szczegółów
           int e = id(cur_group) * 6 + id(cur_item);
           float v = id(edit_val) + diff * id(ent_step)[e];
@@ -130,6 +150,8 @@ script:
   - id: dispatch_enter
     then:
       - lambda: |-
+          if (saver_active()) { saver_wake_now(); return; }
+          id(last_input_ms) = millis();
           if (id(nav_level) == 1 && id(cur_item) < 0) { id(nav_level) = 0; id(cur_item) = 0; return; }   // powrót do grup
           if (id(nav_level) >= 1 && id(group_kind)[id(cur_group)] == 1) {                      // kalendarz: szczegóły wydarzenia
             if (id(nav_level) == 1) { if (!cal::evs.empty()) { id(nav_level) = 2; cal::page = 0; } }
@@ -141,11 +163,11 @@ script:
           if (id(nav_level) == 0) {
             if (id(group_sizes)[id(cur_group)] > 0) id(nav_level) = 1;
           } else if (id(nav_level) == 1) {
-            if (!id(ha_online) && k != 6) { ESP_LOGW("enter", "'%s': brak połączenia z HA, OK ignorowane", id(ent_name)[e].c_str()); return; }
+            if (!id(ha_online) && k != 6 && k != 7) { ESP_LOGW("enter", "'%s': brak połączenia z HA, OK ignorowane", id(ent_name)[e].c_str()); return; }
             if (k == 1 && id(ent_flag)[e] == 1) {               // światło bez ściemniania: przełącz
               ESP_LOGD("enter", "'%s': przełącz", id(ent_name)[e].c_str());
               id(act_primary).execute();
-            } else if (k == 1 || k == 2 || k == 4) {             // edytowalne: ściemniacz, roleta, termostat
+            } else if (k == 1 || k == 2 || k == 4 || k == 7) {   // edytowalne: ściemniacz, roleta, termostat, ustawienie
               float v = (k == 4) ? id(ent_aux)[e] : id(ent_val)[e];
               if (k == 1 && id(ent_state)[e] == 0) v = 0;
               if (std::isnan(v)) { ESP_LOGW("enter", "'%s': brak wartości z HA (encja nie istnieje lub niedostępna?), edycja zablokowana", id(ent_name)[e].c_str()); return; }
@@ -167,6 +189,8 @@ script:
   - id: dispatch_back
     then:
       - lambda: |-
+          if (saver_active()) { saver_wake_now(); return; }
+          id(last_input_ms) = millis();
           if (id(nav_level) == 2) { id(nav_level) = 1; id(act_send_debounced).stop(); id(act_send).execute(); }
           else if (id(nav_level) == 1) id(nav_level) = 0;
       - script.execute: ui_render
@@ -271,6 +295,7 @@ script:
     mode: restart
     then:
       - lambda: |-
+          if (saver_active()) return;          // wygaszacz: ekran główny się nie zmienia
           const int MAXE = 6;
           const lv_color_t BLACK = lv_color_hex(0x000000);
           const int MODE = ${layout_mode};   // 0 single, 1 dual, 2 zoom
@@ -305,6 +330,7 @@ script:
               bool ok = (id(ent_flag)[ee] == 1) ? id(wifi_ok) : id(ha_online);
               return ok ? 0 : 2;
             }
+            if (k == 7) return 0;                                  // ustawienia lokalne
             if (!online) return 1;
             return id(ent_alert)[ee];
           };
@@ -324,7 +350,7 @@ script:
           lv_color_t big_col = C_T2;
           float cur_pct = NAN;   // termostat: aktualna temperatura na łuku (znacznik)
           float pct = 0;
-          bool unavailable = !back && !CAL && (kind != 6) && (!online || st == -1);
+          bool unavailable = !back && !CAL && (kind != 6) && (kind != 7) && (!online || st == -1);
           char buf[96];
           float v = id(ent_val)[e];
 
@@ -427,6 +453,15 @@ script:
             if (!unavailable && !std::isnan(v)) { snprintf(buf, sizeof(buf), "%.*f", id(ent_dec)[e], v); hero = buf; }
             if (!unavailable && id(ent_alert)[e] == 2) { badge = "AWARIA"; badge_lvl = 2; }
             else if (!unavailable && id(ent_alert)[e] == 1) { badge = "UWAGA"; badge_lvl = 1; }
+          } else if (kind == 7) {                                // ustawienie (number)
+            has_arc = true; unit = id(ent_unit)[e];
+            if (edit) v = id(edit_val);
+            float sp = id(ent_max)[e] - id(ent_min)[e];
+            if (!std::isnan(v)) {
+              snprintf(buf, sizeof(buf), "%.*f", id(ent_dec)[e], v); hero = buf;
+              pct = sp > 0 ? (v - id(ent_min)[e]) / sp * 100.0f : 0;
+              if (v <= id(ent_min)[e] && !id(ent_note)[e].empty()) ctx = id(ent_note)[e];
+            }
           } else if (kind == 6) {
             big = true;
             bool ok = (id(ent_flag)[e] == 1) ? id(wifi_ok) : id(ha_online);
@@ -435,7 +470,7 @@ script:
             ctx = ok ? "POŁĄCZONO" : "BRAK POŁĄCZENIA";
             if (!ok) { badge = "AWARIA"; badge_lvl = 2; }
           }
-          if (!back && !CAL && kind != 6 && !online) { badge = "OFFLINE"; badge_lvl = 1; }
+          if (!back && !CAL && kind != 6 && kind != 7 && !online) { badge = "OFFLINE"; badge_lvl = 1; }
           if (has_arc) ring_mode = 1;
           if (edit) { badge = "EDYCJA"; badge_lvl = 3; }
 

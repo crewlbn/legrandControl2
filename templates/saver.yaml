@@ -1,0 +1,355 @@
+# Wygaszacz ekranu: po N minutach bez obrotu / naciśnięcia (nie w trybie edycji) pokazuje datę, godzinę,
+# temperaturę w domu i na zewnątrz oraz jedną linię informacji: alarm (pierścień w kolorze alarmu)
+# albo najbliższe wydarzenie z kalendarza. Po kolejnych M minutach może zgasić podświetlenie.
+# Pierwszy obrót / naciśnięcie tylko budzi: powrót do encji z alarmem, a bez alarmu do ekranu grup.
+# Nowy alarm krytyczny (np. przeszkoda w bramie) budzi ekran sam.
+# Encję można wyłączyć z alarmów wygaszacza: templates/saver_ignore.yaml.
+# Czasy i jasność: encje "number" w HA (Konfiguracja urządzenia) albo pozycje w grupie SYSTEM (templates/setting.yaml).
+# Vars:
+#   temp_in_entity, temp_in_attribute   temperatura w domu (np. climate.office + current_temperature)
+#   temp_out_entity                     temperatura na zewnątrz (sensor.*, stan liczbowy)
+esphome:
+  on_boot:
+    - priority: 800
+      then:
+        - lambda: |-
+            saver_active_fn = []() -> bool { return id(saver_on); };
+            saver_wake_fn = []() { id(saver_wake).execute(); };
+            id(last_input_ms) = millis();
+globals:
+  - { id: saver_on,        type: bool, restore_value: no, initial_value: 'false' }
+  - { id: saver_t0,        type: uint32_t, restore_value: no, initial_value: '0' }
+  - { id: saver_dark,      type: bool, restore_value: no, initial_value: 'false' }
+  - { id: saver_bl_prev,   type: float, restore_value: no, initial_value: '1.0' }
+  - { id: saver_crit0,     type: int, restore_value: no, initial_value: '0' }
+  - { id: saver_min_last,  type: int, restore_value: no, initial_value: '-1' }
+  - { id: saver_t_in,      type: float, restore_value: no, initial_value: 'NAN' }
+  - { id: saver_t_out,     type: float, restore_value: no, initial_value: 'NAN' }
+  # wynik skanowania alarmów: poziom (0 brak, 1 amber, 2 crimson), tekst, encja, liczba krytycznych
+  - { id: saver_al_lvl,    type: int, restore_value: no, initial_value: '0' }
+  - { id: saver_al_text,   type: std::string, restore_value: no }
+  - { id: saver_al_g,      type: int, restore_value: no, initial_value: '-1' }
+  - { id: saver_al_i,      type: int, restore_value: no, initial_value: '0' }
+  - { id: saver_al_crit,   type: int, restore_value: no, initial_value: '0' }
+
+number:
+  - platform: template
+    id: saver_min
+    name: "Wygaszacz po"
+    icon: mdi:timer-outline
+    entity_category: config
+    unit_of_measurement: min
+    min_value: 0
+    max_value: 60
+    step: 1
+    initial_value: 2
+    restore_value: true
+    optimistic: true
+  - platform: template
+    id: saver_bright
+    name: "Jasność wygaszacza"
+    icon: mdi:brightness-6
+    entity_category: config
+    unit_of_measurement: "%"
+    min_value: 0
+    max_value: 100
+    step: 5
+    initial_value: 20
+    restore_value: true
+    optimistic: true
+  - platform: template
+    id: saver_off_min
+    name: "Wyłącz ekran po"
+    icon: mdi:monitor-off
+    entity_category: config
+    unit_of_measurement: min
+    min_value: 0
+    max_value: 240
+    step: 5
+    initial_value: 0
+    restore_value: true
+    optimistic: true
+
+sensor:
+  - platform: homeassistant
+    id: saver_ha_t_in
+    entity_id: ${temp_in_entity}
+    attribute: ${temp_in_attribute}
+    internal: true
+    on_value:
+      - lambda: 'id(saver_t_in) = x;'
+  - platform: homeassistant
+    id: saver_ha_t_out
+    entity_id: ${temp_out_entity}
+    internal: true
+    on_value:
+      - lambda: 'id(saver_t_out) = x;'
+
+lvgl:
+  pages:
+    - id: page_saver
+      bg_color: ${c_bg}
+      scrollable: false
+      scrollbar_mode: "OFF"
+      pad_all: 0
+      border_width: 0
+      widgets:
+        # cienki pierścień w kolorze alarmu (tylko gdy jest alarm)
+        - arc:
+            id: saver_ring
+            align: CENTER
+            width: ${ent_ring_d}
+            height: ${ent_ring_d}
+            start_angle: 0
+            end_angle: 360
+            min_value: 0
+            max_value: 100
+            value: 0
+            adjustable: false
+            hidden: true
+            scrollable: false
+            scrollbar_mode: "OFF"
+            pad_all: 0
+            border_width: 0
+            bg_opa: TRANSP
+            arc_width: ${ring_w}
+            arc_color: ${c_warn}
+            arc_rounded: false
+            indicator:
+              arc_width: 0
+              arc_opa: TRANSP
+        # cała treść w jednym kontenerze (przesuwany co minutę o 1-2 px: bez powidoków)
+        - obj:
+            id: saver_box
+            align: CENTER
+            width: 300
+            height: 300
+            bg_opa: TRANSP
+            border_width: 0
+            pad_all: 0
+            clickable: false
+            scrollable: false
+            scrollbar_mode: "OFF"
+            widgets:
+              - label:
+                  id: saver_date
+                  align: CENTER
+                  y: -78
+                  text: ""
+                  text_font: f_name
+                  text_color: ${c_text_2}
+              - label:
+                  id: saver_time
+                  align: CENTER
+                  y: -14
+                  text: "--:--"
+                  text_font: f_clock
+                  text_color: ${c_text}
+              - obj:
+                  id: saver_temps
+                  align: CENTER
+                  y: 58
+                  width: SIZE_CONTENT
+                  height: SIZE_CONTENT
+                  bg_opa: TRANSP
+                  border_width: 0
+                  pad_all: 0
+                  clickable: false
+                  scrollable: false
+                  scrollbar_mode: "OFF"
+                  layout:
+                    type: flex
+                    flex_flow: ROW
+                    flex_align_main: CENTER
+                    flex_align_cross: CENTER
+                  widgets:
+                    - label:
+                        text: "\U000F02DC"
+                        text_font: f_icon_s
+                        text_color: ${c_text_3}
+                        pad_right: 6
+                    - label:
+                        id: saver_tin
+                        text: "--"
+                        text_font: f_name
+                        text_color: ${c_text_2}
+                        pad_right: 22
+                    - label:
+                        text: "\U000F0595"
+                        text_font: f_icon_s
+                        text_color: ${c_text_3}
+                        pad_right: 6
+                    - label:
+                        id: saver_tout
+                        text: "--"
+                        text_font: f_name
+                        text_color: ${c_text_2}
+              - label:
+                  id: saver_info
+                  align: CENTER
+                  y: 96
+                  width: 210
+                  height: 22
+                  long_mode: DOT
+                  text_align: CENTER
+                  text: ""
+                  text_font: f_cap_b
+                  text_color: ${c_text_2}
+
+script:
+  # Skan alarmów dla wygaszacza (bez encji z saver_ignore): najgorszy poziom, tekst, encja docelowa
+  - id: saver_scan
+    then:
+      - lambda: |-
+          int best = 0, bg = -1, bi = 0, crit = 0;
+          std::string text;
+          for (int g = 0; g < ${total_groups}; g++) {
+            if (id(group_kind)[g] != 0) continue;
+            int n = id(group_sizes)[g];
+            for (int i = 0; i < n && i < 6; i++) {
+              int e = g * 6 + i;
+              if (id(ent_saver_ign)[e]) continue;
+              int k = id(ent_kind)[e], st = id(ent_state)[e];
+              int lvl = 0;
+              std::string t;
+              if (k == 6) continue;                                    // łącza: osobno (niżej)
+              if (k == 3 && id(ent_flag)[e]) { lvl = 2; t = "PRZESZKODA · " + id(ent_name)[e]; }
+              else if (k == 3 && st >= 1 && st <= 4) {
+                static const char *G[] = {"", "OTWARTA", "OTWIERA SIĘ", "ZAMYKA SIĘ", "ZATRZYMANA"};
+                lvl = 1; t = id(ent_name)[e] + " · " + G[st];
+              } else if (k == 4 && id(ent_flag)[e]) { lvl = 1; t = "OKNO OTWARTE · " + id(ent_name)[e]; }
+              else if (id(ent_alert)[e] >= 1) { lvl = id(ent_alert)[e]; t = (lvl == 2 ? "AWARIA · " : "UWAGA · ") + id(ent_name)[e]; }
+              if (lvl == 2) crit++;
+              if (lvl > best) { best = lvl; text = t; bg = g; bi = i; }
+            }
+          }
+          if (best == 0 && !id(ha_online)) { best = 1; text = "BRAK POŁĄCZENIA Z HA"; }
+          id(saver_al_lvl) = best;
+          id(saver_al_text) = text;
+          id(saver_al_g) = bg;
+          id(saver_al_i) = bi;
+          id(saver_al_crit) = crit;
+  # Treść wygaszacza (co sekundę; LVGL przerysowuje tylko zmienione etykiety)
+  - id: saver_update
+    then:
+      - script.execute: saver_scan
+      - lambda: |-
+          const int64_t now = cal::now();
+          char b[48];
+          if (now) {
+            struct tm t = cal::local(now);
+            static const char *WD[] = {"NIEDZIELA", "PONIEDZIAŁEK", "WTOREK", "ŚRODA", "CZWARTEK", "PIĄTEK", "SOBOTA"};
+            snprintf(b, sizeof(b), "%d:%02d", t.tm_hour, t.tm_min);
+            lv_label_set_text(id(saver_time), b);
+            snprintf(b, sizeof(b), "%s %d.%02d", WD[t.tm_wday], t.tm_mday, t.tm_mon + 1);
+            lv_label_set_text(id(saver_date), b);
+            if (t.tm_min != id(saver_min_last)) {                    // co minutę: przesunięcie o 1-2 px
+              id(saver_min_last) = t.tm_min;
+              static const int8_t DX[] = {0, 2, 2, 0, -2, -2, 0, 1};
+              static const int8_t DY[] = {0, 0, 2, 2, 2, 0, -2, -1};
+              int k = t.tm_min % 8;
+              lv_obj_align(id(saver_box), LV_ALIGN_CENTER, DX[k], DY[k]);
+            }
+          } else {
+            lv_label_set_text(id(saver_time), "--:--");
+            lv_label_set_text(id(saver_date), "");
+          }
+          if (std::isnan(id(saver_t_in))) lv_label_set_text(id(saver_tin), "--");
+          else { snprintf(b, sizeof(b), "%.1f°", id(saver_t_in)); lv_label_set_text(id(saver_tin), b); }
+          if (std::isnan(id(saver_t_out))) lv_label_set_text(id(saver_tout), "--");
+          else { snprintf(b, sizeof(b), "%.1f°", id(saver_t_out)); lv_label_set_text(id(saver_tout), b); }
+          // linia informacji: alarm, a bez alarmu najbliższe wydarzenie (do cal_rel_s)
+          std::string info;
+          lv_color_t ic = lv_color_hex(${c_text_2});
+          int lvl = id(saver_al_lvl);
+          if (lvl > 0) {
+            info = id(saver_al_text);
+            ic = lv_color_hex(lvl == 2 ? ${c_err} : ${c_warn});
+          } else if (now && !cal::evs.empty()) {
+            const cal::Ev &ev = cal::evs[0];
+            int64_t dt = ev.start - now;
+            if (ev.start <= now && now < ev.end) info = "TERAZ · " + ev.title;
+            else if (!ev.allday && dt >= 0 && dt < id(cal_rel_s)) {
+              int m = (int) ((dt + 59) / 60);
+              if (m < 60) snprintf(b, sizeof(b), "ZA %d MIN · ", m);
+              else snprintf(b, sizeof(b), "ZA %d:%02d H · ", m / 60, m % 60);
+              info = std::string(b) + ev.title;
+            }
+          }
+          lv_label_set_text(id(saver_info), info.c_str());
+          lv_obj_set_style_text_color(id(saver_info), ic, 0);
+          if (lvl > 0) {
+            lv_obj_set_style_arc_color(id(saver_ring), ic, LV_PART_MAIN);
+            lv_obj_remove_flag(id(saver_ring), LV_OBJ_FLAG_HIDDEN);
+          } else lv_obj_add_flag(id(saver_ring), LV_OBJ_FLAG_HIDDEN);
+  - id: saver_start
+    mode: single
+    then:
+      - lambda: |-
+          id(saver_on) = true;
+          id(saver_dark) = false;
+          id(saver_t0) = millis();
+          id(saver_min_last) = -1;
+          auto &bl = id(back_light)->current_values;
+          id(saver_bl_prev) = bl.is_on() ? bl.get_brightness() : 1.0f;
+          if (id(saver_bl_prev) < 0.05f) id(saver_bl_prev) = 1.0f;
+          auto call = id(back_light)->turn_on();
+          call.set_brightness(id(saver_bright).state / 100.0f);
+          call.set_transition_length(800);
+          call.perform();
+      - script.execute: saver_update
+      - lambda: 'id(saver_crit0) = id(saver_al_crit);'
+      - lvgl.page.show:
+          id: page_saver
+          animation: FADE_IN
+          time: 300ms
+  # Wybudzenie: do encji z alarmem albo do ekranu grup
+  - id: saver_wake
+    mode: single
+    then:
+      - script.execute: saver_scan
+      - lambda: |-
+          id(saver_on) = false;
+          id(last_input_ms) = millis();
+          if (id(saver_al_lvl) > 0 && id(saver_al_g) >= 0) {
+            id(cur_group) = id(saver_al_g);
+            id(cur_item) = id(saver_al_i);
+            id(nav_level) = 1;
+          } else {
+            id(nav_level) = 0;
+            id(cur_item) = 0;
+          }
+          auto call = id(back_light)->turn_on();
+          call.set_brightness(id(saver_bl_prev));
+          call.set_transition_length(300);
+          call.perform();
+          id(saver_dark) = false;
+      - lvgl.page.show:
+          id: page_main
+          animation: NONE
+      - script.execute: ui_render
+
+interval:
+  - interval: 1s
+    then:
+      - lambda: |-
+          const uint32_t now = millis();
+          if (!id(saver_on)) {
+            int m = (int) id(saver_min).state;
+            if (m > 0 && id(nav_level) != 2 && now - id(last_input_ms) > (uint32_t) m * 60000u) id(saver_start).execute();
+            return;
+          }
+          id(saver_update).execute();
+          if (id(saver_al_crit) > id(saver_crit0)) {                      // nowy alarm krytyczny: budzi ekran
+            ESP_LOGI("saver", "alarm krytyczny: %s", id(saver_al_text).c_str());
+            id(saver_wake).execute();
+            return;
+          }
+          id(saver_crit0) = id(saver_al_crit);
+          int off = (int) id(saver_off_min).state;
+          if (off > 0 && !id(saver_dark) && now - id(saver_t0) > (uint32_t) off * 60000u) {
+            id(saver_dark) = true;
+            auto call = id(back_light)->turn_off();
+            call.set_transition_length(1500);
+            call.perform();
+          }

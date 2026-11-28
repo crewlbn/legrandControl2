@@ -55,6 +55,8 @@ script:
               }
             }
           }
+          id(saver_t_in) = 21.4f;                       // wygaszacz: temperatury
+          id(saver_t_out) = 7.3f;
           if (id(cal_group) >= 0) {                     // kalendarz: stały "teraz" i przykładowe wydarzenia
             struct tm tmv = {};
             tmv.tm_year = 2026 - 1900; tmv.tm_mon = 2; tmv.tm_mday = 13; tmv.tm_hour = 9; tmv.tm_min = 40; tmv.tm_isdst = -1;

@@ -28,6 +28,11 @@ font:
     bpp: 4
     glyphs: '!%()+,-./0123456789:°? ABCDEFGHIJKLMNOPQRSTUVWXYZĄĆĘŁŃÓŚŹŻ–—'
   - file: "fonts/Nunito-Bold.ttf"
+    id: f_clock                # wygaszacz: godzina
+    size: 104
+    bpp: 4
+    glyphs: '0123456789:-'
+  - file: "fonts/Nunito-Bold.ttf"
     id: f_hero
     size: 72
     bpp: 4
@@ -69,6 +74,9 @@ font:
       - "\U000F1054"  # outdoor-lamp
       - "\U000F0769"  # ceiling-light
       - "\U000F00ED"  # calendar
+      - "\U000F051B"  # timer-outline (ustawienia wygaszacza)
+      - "\U000F00DF"  # brightness-6
+      - "\U000F0D90"  # monitor-off
   # Ikony stanu encji boolean (przełącznik, brama, łącze, powrót). Nowa ikona przełącznika = dopisz kod tutaj.
   - file: "fonts/materialdesignicons-webfont.ttf"
     id: f_icon_xl
@@ -116,3 +124,5 @@ font:
     glyphs:
       - "\U000F0141"
       - "\U000F0142"
+      - "\U000F02DC"  # home (wygaszacz: temperatura w domu)
+      - "\U000F0595"  # weather-partly-cloudy (na zewnątrz)

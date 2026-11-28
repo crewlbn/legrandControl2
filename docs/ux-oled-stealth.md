@@ -72,3 +72,9 @@ Pomiar: `zoom_perf: "1"` + `zoom_selftest: "1"` w `layout_zoom.yaml`.
 - Wydarzenie: dzień (22 px, `DZIŚ` w akcencie) zamiast małej ikony, czas jako główny element (`ZA 25 MIN` / `15:40` / `DO 10:10` / `CAŁY DZIEŃ`), tytuł. Trwające: pigułka `TERAZ`.
 - Szczegóły (OK): ramka 210 px x 6 linii (22 px) w kole r < 143: dzień i godziny (akcent), pełny tytuł (jasny), miejsce i opis (przygaszone). Obrót przewija strony po 6 linii, pigułka `1 / N`.
 - Ekran grupy: `DZIŚ: 3 · TERAZ` / `DZIŚ: 1 · 15:40` / `JUTRO 9:00` / `BRAK WYDARZEŃ`.
+
+## Wygaszacz
+- Osobna strona LVGL (`page_saver`); ekran główny (i bezpośrednie kafelki pierścienia) nie są wtedy odświeżane.
+- Hierarchia: godzina 104 px (jedyny duży element) > data 22 px > temperatury 22 px z ikonami > linia informacji 16 px pogrubiona.
+- Kolor tylko przy alarmie: linia i cienki pierścień amber (ostrzeżenie, np. brama otwarta, okno, brak HA) albo crimson (awaria, np. przeszkoda). Bez alarmu cały ekran w neutralnych odcieniach.
+- Alarmy: przeszkoda w bramie (2), brama otwarta / w ruchu / zatrzymana (1), okno przy termostacie (1), alerty czujników (1/2), brak HA (1). Encje z `saver_ignore` pomijane. Nowy alarm poziomu 2 budzi ekran i prowadzi do encji.

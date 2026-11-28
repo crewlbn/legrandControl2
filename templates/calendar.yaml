@@ -22,11 +22,6 @@ esphome:
             id(group_kind)[${grp}] = 1;
             id(cal_group) = ${grp};
             id(cal_rel_s) = ${rel_hours} * 3600;
-            cal::now_fn = []() -> int64_t { auto t = id(ha_time).now(); return t.is_valid() ? (int64_t) t.timestamp : 0; };
-time:
-  - platform: homeassistant
-    id: ha_time
-    timezone: Europe/Warsaw
 script:
   - id: cal_fetch
     mode: single
