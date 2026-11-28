@@ -77,6 +77,19 @@ font:
       - "\U000F051B"  # timer-outline (ustawienia wygaszacza)
       - "\U000F00DF"  # brightness-6
       - "\U000F0D90"  # monitor-off
+      - "\U000F0599"
+      - "\U000F0594"
+      - "\U000F0595"
+      - "\U000F0590"
+      - "\U000F0596"
+      - "\U000F0598"
+      - "\U000F067F"
+      - "\U000F0591"
+      - "\U000F0592"
+      - "\U000F0593"
+      - "\U000F067E"
+      - "\U000F059D"
+      - "\U000F059E"
   # Ikony stanu encji boolean (przełącznik, brama, łącze, powrót). Nowa ikona przełącznika = dopisz kod tutaj.
   - file: "fonts/materialdesignicons-webfont.ttf"
     id: f_icon_xl
@@ -126,3 +139,17 @@ font:
       - "\U000F0142"
       - "\U000F02DC"  # home (wygaszacz: temperatura w domu)
       - "\U000F0595"  # weather-partly-cloudy (na zewnątrz)
+
+      - "\U000F0599"
+      - "\U000F0594"
+      - "\U000F0590"
+      - "\U000F0597"
+      - "\U000F0596"
+      - "\U000F0598"
+      - "\U000F067F"
+      - "\U000F0591"
+      - "\U000F0592"
+      - "\U000F0593"
+      - "\U000F067E"
+      - "\U000F059D"
+      - "\U000F059E"

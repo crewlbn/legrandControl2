@@ -939,6 +939,207 @@ lvgl:
                         text: ""
                         text_font: f_name
                         text_color: ${c_text_2}
+        # Prognoza pogody: teraz (ikona + temperatura), opady, trend, 4 punkty (godziny albo dni). Wszystko w kole r < 143.
+        - obj:
+            id: fc_box
+            align: CENTER
+            width: 260
+            height: 260
+            hidden: true
+            bg_opa: TRANSP
+            border_width: 0
+            pad_all: 0
+            clickable: false
+            scrollable: false
+            scrollbar_mode: "OFF"
+            widgets:
+              - obj:
+                  align: CENTER
+                  y: -42
+                  width: SIZE_CONTENT
+                  height: SIZE_CONTENT
+                  bg_opa: TRANSP
+                  border_width: 0
+                  pad_all: 0
+                  clickable: false
+                  scrollable: false
+                  scrollbar_mode: "OFF"
+                  layout:
+                    type: flex
+                    flex_flow: ROW
+                    flex_align_main: CENTER
+                    flex_align_cross: CENTER
+                  widgets:
+                    - label:
+                        id: fc_icon
+                        text: ""
+                        text_font: f_icon
+                        text_color: ${c_text_2}
+                        pad_right: 10
+                    - label:
+                        id: fc_temp
+                        text: "--"
+                        text_font: f_hero
+                        text_color: ${c_text}
+              - label:
+                  id: fc_sum
+                  align: CENTER
+                  y: 12
+                  width: 236
+                  height: 31
+                  long_mode: DOT
+                  text_align: CENTER
+                  text: ""
+                  text_font: f_name
+                  text_color: ${c_text}
+              - label:
+                  id: fc_trend
+                  align: CENTER
+                  y: 34
+                  width: 236
+                  height: 22
+                  long_mode: DOT
+                  text_align: CENTER
+                  text: ""
+                  text_font: f_cap
+                  text_color: ${c_text_2}
+              - obj:
+                  align: CENTER
+                  y: 80
+                  width: SIZE_CONTENT
+                  height: SIZE_CONTENT
+                  bg_opa: TRANSP
+                  border_width: 0
+                  pad_all: 0
+                  clickable: false
+                  scrollable: false
+                  scrollbar_mode: "OFF"
+                  layout:
+                    type: flex
+                    flex_flow: ROW
+                    flex_align_main: CENTER
+                    flex_align_cross: START
+                  widgets:
+                    - obj:
+                        width: 40
+                        height: SIZE_CONTENT
+                        bg_opa: TRANSP
+                        border_width: 0
+                        pad_all: 0
+                        clickable: false
+                        scrollable: false
+                        scrollbar_mode: "OFF"
+                        layout:
+                          type: flex
+                          flex_flow: COLUMN
+                          flex_align_main: START
+                          flex_align_cross: CENTER
+                        widgets:
+                          - label:
+                              id: fc_st0
+                              text: ""
+                              text_font: f_cap
+                              text_color: ${c_text_3}
+                          - label:
+                              id: fc_si0
+                              text: ""
+                              text_font: f_icon_s
+                              text_color: ${c_text_2}
+                          - label:
+                              id: fc_sv0
+                              text: ""
+                              text_font: f_cap_b
+                              text_color: ${c_text_2}
+                    - obj:
+                        width: 40
+                        height: SIZE_CONTENT
+                        bg_opa: TRANSP
+                        border_width: 0
+                        pad_all: 0
+                        clickable: false
+                        scrollable: false
+                        scrollbar_mode: "OFF"
+                        layout:
+                          type: flex
+                          flex_flow: COLUMN
+                          flex_align_main: START
+                          flex_align_cross: CENTER
+                        widgets:
+                          - label:
+                              id: fc_st1
+                              text: ""
+                              text_font: f_cap
+                              text_color: ${c_text_3}
+                          - label:
+                              id: fc_si1
+                              text: ""
+                              text_font: f_icon_s
+                              text_color: ${c_text_2}
+                          - label:
+                              id: fc_sv1
+                              text: ""
+                              text_font: f_cap_b
+                              text_color: ${c_text_2}
+                    - obj:
+                        width: 40
+                        height: SIZE_CONTENT
+                        bg_opa: TRANSP
+                        border_width: 0
+                        pad_all: 0
+                        clickable: false
+                        scrollable: false
+                        scrollbar_mode: "OFF"
+                        layout:
+                          type: flex
+                          flex_flow: COLUMN
+                          flex_align_main: START
+                          flex_align_cross: CENTER
+                        widgets:
+                          - label:
+                              id: fc_st2
+                              text: ""
+                              text_font: f_cap
+                              text_color: ${c_text_3}
+                          - label:
+                              id: fc_si2
+                              text: ""
+                              text_font: f_icon_s
+                              text_color: ${c_text_2}
+                          - label:
+                              id: fc_sv2
+                              text: ""
+                              text_font: f_cap_b
+                              text_color: ${c_text_2}
+                    - obj:
+                        width: 40
+                        height: SIZE_CONTENT
+                        bg_opa: TRANSP
+                        border_width: 0
+                        pad_all: 0
+                        clickable: false
+                        scrollable: false
+                        scrollbar_mode: "OFF"
+                        layout:
+                          type: flex
+                          flex_flow: COLUMN
+                          flex_align_main: START
+                          flex_align_cross: CENTER
+                        widgets:
+                          - label:
+                              id: fc_st3
+                              text: ""
+                              text_font: f_cap
+                              text_color: ${c_text_3}
+                          - label:
+                              id: fc_si3
+                              text: ""
+                              text_font: f_icon_s
+                              text_color: ${c_text_2}
+                          - label:
+                              id: fc_sv3
+                              text: ""
+                              text_font: f_cap_b
+                              text_color: ${c_text_2}
         # Pigułka statusu (radius 999), ukryta gdy brak statusu
         - obj:
             id: pill

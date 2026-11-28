@@ -63,6 +63,7 @@ LegrandControl2/
 ├── legrandcontrol2/
 │   ├── ui_hooks.h                  # Haki dla opcjonalnych pakietów (wygaszacz)
 │   ├── calendar.h                  # Kalendarz: parsowanie wydarzeń, czas względny i bezwzględny
+│   ├── forecast.h                  # Prognoza: dane, ikony i nazwy warunków, podsumowania opadów i trendu
 │   ├── display/
 │   │   ├── boe180.yaml             # Ekran 1.8" BOE ST77916 (QSPI)
 │   │   ├── gc9b72.yaml             # Ekran 2.1" GC9B72 (SPI)
@@ -115,9 +116,12 @@ LegrandControl2/
 | `calendar.yaml` | `calendar.*` (jeden lub kilka, po przecinku) | zamiast `group_card`: `grp`, `name`, `icon`, `entities`, `hours`, `max` (≤ 12), `rel_hours` | szczegóły wydarzenia (godziny, miejsce, opis); OK / BACK / obrót = powrót |
 | `setting.yaml` | lokalna encja `number` (np. czasy wygaszacza) | `entity`→`number`, `unit`, `dec`, `icon`, `zero` (opis wartości minimalnej) | edycja wartości, działa bez HA |
 | `saver_ignore.yaml` | dodatek do encji (ten sam `grp`/`idx`) | – | encja nie daje alarmu na wygaszaczu (np. stale otwarta brama) |
+| `forecast.yaml` | `weather.*` (np. Met.no) | `grp`, `idx_h`, `idx_d`, `entity` | dwie pozycje (tylko odczyt): najbliższe godziny i dni |
 | `flag.yaml` | `binary_sensor.*` (dodatek do encji o tym samym `grp`/`idx`) | `entity`, `level` (1 amber, 2 crimson) | okno przy termostacie (`OKNO`), przeszkoda przy bramie (`PRZESZKODA`) |
 
 **Kalendarz** (`templates/calendar.yaml`) to cała grupa: urządzenie co 5 minut wywołuje `calendar.get_events` (zakres `hours` od teraz) i składa wydarzenia ze wszystkich podanych kalendarzy w jedną listę po czasie. Każde wydarzenie to jedna pozycja w grupie (liczba pozycji zmienia się sama, max 12). Ekran wydarzenia: dzień u góry (`DZIŚ` w kolorze akcentu, `JUTRO`, `PN 16.03`), pod nim czas: względny dla najbliższych (`ZA 25 MIN`, do `rel_hours` godzin), dalej godzina (`15:40`), trwające `DO 10:10` z pigułką `TERAZ`, całodniowe `CAŁY DZIEŃ`; niżej tytuł (skrócony). OK = szczegóły: dzień i godziny, pełny tytuł, miejsce, opis; obrót przewija strony (pigułka `1 / 3`), OK lub BACK zamyka. Brak wydarzeń: `BRAK WYDARZEŃ`. Emoji i znaki spoza czcionek są pomijane. Czas z HA (`time: homeassistant`, Europe/Warsaw). Wymaga zgody na akcje HA (rozdział 4); błąd widać w logu `[cal]`. Obecnie jedna grupa kalendarza na urządzenie.
+
+**Prognoza** (`templates/forecast.yaml`): co 30 minut `weather.get_forecasts` (godzinowa i dzienna; HA przycina odpowiedź do 13 godzin i 5 dni). Pozycja PROGNOZA: aktualne warunki i temperatura, opady w ciągu 12 h (`DESZCZ OD 14:00`, `PADA DO 16:00`, `BEZ OPADÓW`; w kolorze akcentu, gdy będzie padać), trend (`CIEPLEJ, DO 12° O 14:00` / `CHŁODNIEJ…`) i 4 punkty co 3 h. Pozycja NASTĘPNE DNI: dziś (warunki, max, min) i 4 kolejne dni. Ikony z opadami w kolorze akcentu. Ekran grupy i wygaszacz (gdy nie ma alarmu ani wydarzenia) pokazują nadchodzące opady.
 
 **Wygaszacz** (`templates/saver.yaml`, w `entities/dom.yaml`): po `Wygaszacz po` minutach bez obrotu i naciśnięcia (nie w trybie edycji) pokazuje dzień tygodnia i datę, dużą godzinę, temperaturę w domu (`temp_in_entity` + `temp_in_attribute`) i na zewnątrz (`temp_out_entity`) oraz jedną linię: alarm (z pierścieniem w kolorze alarmu) albo najbliższe wydarzenie z kalendarza. Podświetlenie przyciemnia się do `Jasność wygaszacza`, a po `Wyłącz ekran po` minutach gaśnie (0 = nigdy). Pierwszy obrót lub naciśnięcie tylko budzi ekran: powrót do encji z alarmem, bez alarmu do ekranu grup. Nowy alarm krytyczny (np. przeszkoda w bramie) budzi ekran sam. Trzy ustawienia to encje `number` w HA (Konfiguracja urządzenia) i pozycje w grupie SYSTEM. Treść przesuwa się co minutę o 1-2 px (bez powidoków).
 

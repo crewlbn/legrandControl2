@@ -2,7 +2,7 @@
 #   nav_level 0 = oś GRUP (obrót zmienia grupę), 1 = oś ENCJI (obrót zmienia encję), 2 = EDYCJA wartości.
 #   ENTER: 0 -> 1, 1 -> przełącz / wejdź w edycję, 2 -> zatwierdź.  BACK: 2 -> 1, 1 -> 0.
 # Encje: indeks płaski e = grupa*6 + idx (max 16 grup x 6 encji). cur_item = -1 to pozycja "powrót do grup" (segment u góry pierścienia encji)..
-# Rodzaje (ent_kind): 0 przełącznik, 1 ściemniacz, 2 roleta, 3 garaż, 4 termostat, 5 czujnik, 6 łącze (HA/Wi-Fi), 7 ustawienie (number).
+# Rodzaje (ent_kind): 0 przełącznik, 1 ściemniacz, 2 roleta, 3 garaż, 4 termostat, 5 czujnik, 6 łącze (HA/Wi-Fi), 7 ustawienie (number), 8 prognoza godzinowa, 9 prognoza dzienna.
 globals:
   - { id: nav_level, type: int, restore_value: no, initial_value: '0' }
   - { id: cur_group, type: int, restore_value: no, initial_value: '0' }
@@ -45,6 +45,7 @@ esphome:
   includes:
     - legrandcontrol2/ring.h
     - legrandcontrol2/calendar.h
+    - legrandcontrol2/forecast.h
     - legrandcontrol2/ui_hooks.h
   on_boot:
     - priority: 800
@@ -330,7 +331,7 @@ script:
               bool ok = (id(ent_flag)[ee] == 1) ? id(wifi_ok) : id(ha_online);
               return ok ? 0 : 2;
             }
-            if (k == 7) return 0;                                  // ustawienia lokalne
+            if (k == 7 || k == 8 || k == 9) return 0;              // ustawienia lokalne, prognoza
             if (!online) return 1;
             return id(ent_alert)[ee];
           };
@@ -350,7 +351,8 @@ script:
           lv_color_t big_col = C_T2;
           float cur_pct = NAN;   // termostat: aktualna temperatura na łuku (znacznik)
           float pct = 0;
-          bool unavailable = !back && !CAL && (kind != 6) && (kind != 7) && (!online || st == -1);
+          bool unavailable = !back && !CAL && (kind != 6) && (kind != 7) && (kind != 8) && (kind != 9) && (!online || st == -1);
+          const bool FC = (kind == 8 || kind == 9);
           char buf[96];
           float v = id(ent_val)[e];
 
@@ -453,6 +455,58 @@ script:
             if (!unavailable && !std::isnan(v)) { snprintf(buf, sizeof(buf), "%.*f", id(ent_dec)[e], v); hero = buf; }
             if (!unavailable && id(ent_alert)[e] == 2) { badge = "AWARIA"; badge_lvl = 2; }
             else if (!unavailable && id(ent_alert)[e] == 1) { badge = "UWAGA"; badge_lvl = 1; }
+          } else if (FC) {                                       // prognoza pogody (osobne etykiety fc_*)
+            const int64_t now = cal::now();
+            lv_obj_t *st_[4] = { id(fc_st0), id(fc_st1), id(fc_st2), id(fc_st3) };
+            lv_obj_t *si_[4] = { id(fc_si0), id(fc_si1), id(fc_si2), id(fc_si3) };
+            lv_obj_t *sv_[4] = { id(fc_sv0), id(fc_sv1), id(fc_sv2), id(fc_sv3) };
+            std::string sum, trend, fi, ft;
+            lv_color_t sum_c = C_T1;
+            for (int k2 = 0; k2 < 4; k2++) { lv_label_set_text(st_[k2], ""); lv_label_set_text(si_[k2], ""); lv_label_set_text(sv_[k2], ""); }
+            if (kind == 8) {
+              fi = fc::cur_cond.empty() ? "\U000F0590" : fc::icon(fc::cur_cond);
+              ft = fc::deg(fc::cur_temp);
+              if (fc::hours.empty()) sum = fc::loaded_h ? "BRAK PROGNOZY" : "WCZYTYWANIE";
+              else {
+                sum = fc::rain_summary(now);
+                bool soon = sum.rfind("BEZ", 0) != 0;
+                if (soon) sum_c = C_ACC;
+                trend = fc::trend_summary(fc::cur_temp);
+                for (int k2 = 0; k2 < 4; k2++) {                  // co 3 h
+                  int hi = 3 * (k2 + 1);
+                  if (hi >= (int) fc::hours.size()) break;
+                  const fc::Pt &pt = fc::hours[hi];
+                  char hb[8]; snprintf(hb, sizeof(hb), "%d", cal::local(pt.t).tm_hour);
+                  lv_label_set_text(st_[k2], hb);
+                  lv_label_set_text(si_[k2], fc::icon(pt.cond));
+                  lv_obj_set_style_text_color(si_[k2], fc::wet(pt) ? C_ACC : C_T2, 0);
+                  lv_label_set_text(sv_[k2], fc::deg(pt.temp).c_str());
+                }
+              }
+            } else {
+              if (fc::days.empty()) { fi = "\U000F0590"; ft = "--"; sum = fc::loaded_d ? "BRAK PROGNOZY" : "WCZYTYWANIE"; }
+              else {
+                const fc::Pt &d0 = fc::days[0];
+                fi = fc::icon(d0.cond);
+                ft = fc::deg(d0.temp);
+                sum = std::string(now && cal::day_diff(d0.t, now) > 0 ? "JUTRO: " : "DZIŚ: ") + fc::name(d0.cond);
+                if (fc::wet(d0)) sum_c = C_ACC;
+                trend = "MIN " + fc::deg(d0.tlow);
+                for (int k2 = 0; k2 < 4; k2++) {
+                  if (k2 + 1 >= (int) fc::days.size()) break;
+                  const fc::Pt &pt = fc::days[k2 + 1];
+                  lv_label_set_text(st_[k2], fc::weekday(pt.t));
+                  lv_label_set_text(si_[k2], fc::icon(pt.cond));
+                  lv_obj_set_style_text_color(si_[k2], fc::wet(pt) ? C_ACC : C_T2, 0);
+                  lv_label_set_text(sv_[k2], fc::deg(pt.temp).c_str());
+                }
+              }
+            }
+            lv_label_set_text(id(fc_icon), fi.c_str());
+            lv_label_set_text(id(fc_temp), ft.c_str());
+            lv_label_set_text(id(fc_sum), sum.c_str());
+            lv_obj_set_style_text_color(id(fc_sum), sum_c, 0);
+            lv_label_set_text(id(fc_trend), trend.c_str());
           } else if (kind == 7) {                                // ustawienie (number)
             has_arc = true; unit = id(ent_unit)[e];
             if (edit) v = id(edit_val);
@@ -470,7 +524,7 @@ script:
             ctx = ok ? "POŁĄCZONO" : "BRAK POŁĄCZENIA";
             if (!ok) { badge = "AWARIA"; badge_lvl = 2; }
           }
-          if (!back && !CAL && kind != 6 && kind != 7 && !online) { badge = "OFFLINE"; badge_lvl = 1; }
+          if (!back && !CAL && kind != 6 && kind != 7 && !FC && !online) { badge = "OFFLINE"; badge_lvl = 1; }
           if (has_arc) ring_mode = 1;
           if (edit) { badge = "EDYCJA"; badge_lvl = 3; }
 
@@ -486,6 +540,7 @@ script:
             badge_lvl = 0;
             int sw = 0, on = 0, cov = 0, open = 0, links = 0, links_ok = 0, worst = 0, heating = 0;
             int clim = -1, sens = -1;
+            bool fcg = false;
             for (int i = 0; i < n && i < MAXE && !CAL; i++) {
               int ee = g * MAXE + i, k = id(ent_kind)[ee], s0 = id(ent_state)[ee];
               int al = alert_of(ee);
@@ -495,6 +550,7 @@ script:
               else if (k == 3) { cov++; if (s0 > 0) open++; }
               else if (k == 4) { if (clim < 0) clim = ee; if (s0 == 1) heating++; }
               else if (k == 5) { if (sens < 0) sens = ee; }
+              else if (k == 8) fcg = true;
               else if (k == 6) { links++; if (alert_of(ee) == 0) links_ok++; }
             }
             std::vector<std::string> parts;
@@ -510,6 +566,10 @@ script:
               } else if (sens >= 0 && !std::isnan(id(ent_val)[sens])) {
                 snprintf(b2, sizeof(b2), "%.*f %s", id(ent_dec)[sens], id(ent_val)[sens], id(ent_unit)[sens].c_str());
                 parts.push_back(b2);
+              }
+              if (fcg && !fc::hours.empty()) {
+                if (parts.empty() && !std::isnan(fc::cur_temp)) parts.push_back(fc::deg(fc::cur_temp));
+                parts.push_back(fc::rain_summary(cal::now(), true));
               }
               if (links && parts.empty()) parts.push_back(links_ok == links ? "POŁĄCZONO" : "BRAK POŁĄCZENIA");
             }
@@ -535,7 +595,7 @@ script:
             else if (worst == 1) { badge = "UWAGA"; badge_lvl = 1; }
             else if (heating) { badge = "GRZEJE"; badge_lvl = 0; }
           }
-          lv_obj_t *ent_w[8] = { id(lbl_icon), id(row_num), id(lbl_word), id(lbl_name), id(lbl_ctx), id(lbl_bigicon), id(detail_box), id(lbl_day) };
+          lv_obj_t *ent_w[9] = { id(lbl_icon), id(row_num), id(lbl_word), id(lbl_name), id(lbl_ctx), id(lbl_bigicon), id(detail_box), id(lbl_day), id(fc_box) };
           lv_obj_t *grp_w[3] = { id(lbl_gicon), id(lbl_gname), id(lbl_gstat) };
           if (gview) {
             lv_label_set_text(id(lbl_gicon), id(group_icons)[g].c_str());
@@ -579,7 +639,16 @@ script:
             lv_obj_remove_flag(id(lbl_ctx), LV_OBJ_FLAG_HIDDEN);
             lv_obj_add_flag(id(lbl_word), LV_OBJ_FLAG_HIDDEN);
             lv_obj_add_flag(id(lbl_day), LV_OBJ_FLAG_HIDDEN);
-            if (cal_detail) {       // szczegóły wydarzenia: czas, pełny tytuł, miejsce, opis; obrót = strony
+            if (FC) lv_obj_remove_flag(id(fc_box), LV_OBJ_FLAG_HIDDEN);
+            else lv_obj_add_flag(id(fc_box), LV_OBJ_FLAG_HIDDEN);
+            if (FC) {                 // prognoza: tylko własne etykiety
+              lv_obj_add_flag(id(lbl_icon), LV_OBJ_FLAG_HIDDEN);
+              lv_obj_add_flag(id(row_num), LV_OBJ_FLAG_HIDDEN);
+              lv_obj_add_flag(id(lbl_bigicon), LV_OBJ_FLAG_HIDDEN);
+              lv_obj_add_flag(id(lbl_name), LV_OBJ_FLAG_HIDDEN);
+              lv_obj_add_flag(id(lbl_ctx), LV_OBJ_FLAG_HIDDEN);
+              lv_obj_add_flag(id(detail_box), LV_OBJ_FLAG_HIDDEN);
+            } else if (cal_detail) {       // szczegóły wydarzenia: czas, pełny tytuł, miejsce, opis; obrót = strony
               lv_obj_add_flag(id(lbl_icon), LV_OBJ_FLAG_HIDDEN);
               lv_obj_add_flag(id(row_num), LV_OBJ_FLAG_HIDDEN);
               lv_obj_add_flag(id(lbl_bigicon), LV_OBJ_FLAG_HIDDEN);

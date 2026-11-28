@@ -57,6 +57,20 @@ script:
           }
           id(saver_t_in) = 21.4f;                       // wygaszacz: temperatury
           id(saver_t_out) = 7.3f;
+          {                                             // prognoza: punkty godzinowe i dzienne
+            struct tm tf = {};
+            tf.tm_year = 2026 - 1900; tf.tm_mon = 2; tf.tm_mday = 13; tf.tm_hour = 9; tf.tm_isdst = -1;
+            int64_t h0 = (int64_t) mktime(&tf);
+            static const char *HC[] = {"partlycloudy", "partlycloudy", "cloudy", "cloudy", "cloudy", "rainy", "rainy", "pouring", "rainy", "cloudy", "cloudy", "clear-night", "clear-night"};
+            static const float HT[] = {7, 8, 9, 10, 11, 12, 11, 10, 9, 8, 6, 5, 4};
+            fc::hours.clear();
+            for (int i = 0; i < 13; i++) { fc::Pt p; p.t = h0 + i * 3600; p.temp = HT[i]; p.cond = HC[i]; p.precip = (i >= 5 && i <= 8) ? 1.2f : 0; fc::hours.push_back(p); }
+            static const char *DC[] = {"rainy", "partlycloudy", "sunny", "snowy-rainy", "cloudy"};
+            static const float DT[] = {12, 14, 16, 5, 8}, DL[] = {4, 6, 7, -1, 2};
+            fc::days.clear();
+            for (int i = 0; i < 5; i++) { fc::Pt p; p.t = h0 + i * 86400; p.temp = DT[i]; p.tlow = DL[i]; p.cond = DC[i]; fc::days.push_back(p); }
+            fc::cur_cond = "partlycloudy"; fc::cur_temp = 7.3f; fc::loaded_h = fc::loaded_d = true;
+          }
           if (id(cal_group) >= 0) {                     // kalendarz: stały "teraz" i przykładowe wydarzenia
             struct tm tmv = {};
             tmv.tm_year = 2026 - 1900; tmv.tm_mon = 2; tmv.tm_mday = 13; tmv.tm_hour = 9; tmv.tm_min = 40; tmv.tm_isdst = -1;

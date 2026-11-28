@@ -276,6 +276,10 @@ script:
               info = std::string(b) + ev.title;
             }
           }
+          if (info.empty() && now && !fc::hours.empty()) {             // bez alarmu i wydarzenia: nadchodzące opady
+            std::string r = fc::rain_summary(now);
+            if (r.rfind("BEZ", 0) != 0) info = r;
+          }
           lv_label_set_text(id(saver_info), info.c_str());
           lv_obj_set_style_text_color(id(saver_info), ic, 0);
           if (lvl > 0) {

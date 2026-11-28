@@ -1,0 +1,109 @@
+# Prognoza pogody z encji weather.* (np. Met.no): dwie pozycje w grupie.
+#   idx_h: najbliższe godziny (teraz, opady, trend temperatury, 4 punkty co 3 h)
+#   idx_d: najbliższe dni (dziś, 4 kolejne dni: ikona, max / min)
+# Tylko odczyt. Pobieranie co 30 min (weather.get_forecasts), HA przycina odpowiedź szablonem.
+# Vars: grp idx_h idx_d entity
+# Wymaga zgody na akcje HA (jak kalendarz).
+esphome:
+  on_boot:
+    - priority: 600
+      then:
+        - lambda: |-
+            for (int k = 0; k < 2; k++) {
+              const int E = ${grp} * 6 + (k == 0 ? ${idx_h} : ${idx_d});
+              id(ent_kind)[E] = (k == 0) ? 8 : 9; id(ent_state)[E] = 0; id(ent_flag)[E] = 0; id(ent_alert)[E] = 0;
+              id(ent_val)[E] = NAN; id(ent_aux)[E] = NAN; id(ent_aux2)[E] = NAN; id(ent_dec)[E] = 0;
+              id(ent_raw)[E] = 0; id(ent_name)[E] = (k == 0) ? "PROGNOZA" : "NASTĘPNE DNI";
+              id(ent_icon)[E] = "\U000F0595";
+            }
+text_sensor:
+  - platform: homeassistant
+    id: fc_cond
+    entity_id: ${entity}
+    internal: true
+    on_value:
+      - lambda: 'fc::cur_cond = x;'
+      - script.execute: ui_render
+sensor:
+  - platform: homeassistant
+    id: fc_temp_now
+    entity_id: ${entity}
+    attribute: temperature
+    internal: true
+    on_value:
+      - lambda: 'fc::cur_temp = x;'
+      - script.execute: ui_render
+script:
+  - id: fc_fetch
+    mode: single
+    then:
+      - if:
+          condition:
+            api.connected:
+          then:
+            - homeassistant.action:
+                action: weather.get_forecasts
+                data:
+                  entity_id: ${entity}
+                  type: hourly
+                capture_response: true
+                response_template: "{{ response['${entity}'].forecast[:13] | tojson }}"
+                on_success:
+                  - lambda: |-
+                      std::vector<fc::Pt> v;
+                      auto fill = [&](JsonArrayConst a) {
+                        for (JsonObjectConst p : a)
+                          fc::add(v, p["datetime"].as<const char *>(), p["temperature"] | NAN, p["templow"] | NAN,
+                                  p["precipitation"] | NAN, p["condition"].as<const char *>());
+                      };
+                      JsonVariantConst r = response["response"];
+                      if (r.is<JsonArrayConst>()) fill(r.as<JsonArrayConst>());
+                      else if (r.is<const char *>()) {             // szablon zwrócony jako tekst JSON
+                        JsonDocument doc;
+                        if (!deserializeJson(doc, r.as<const char *>())) fill(doc.as<JsonArrayConst>());
+                      }
+                      if ((int) v.size() > fc::MAX_H) v.resize(fc::MAX_H);
+                      fc::hours.swap(v);
+                      fc::loaded_h = true;
+                      ESP_LOGI("fc", "prognoza godzinowa: %d punktow", (int) fc::hours.size());
+                on_error:
+                  - logger.log: { tag: fc, level: WARN, format: "weather.get_forecasts (hourly): %s", args: [ 'error.c_str()' ] }
+            - homeassistant.action:
+                action: weather.get_forecasts
+                data:
+                  entity_id: ${entity}
+                  type: daily
+                capture_response: true
+                response_template: "{{ response['${entity}'].forecast[:5] | tojson }}"
+                on_success:
+                  - lambda: |-
+                      std::vector<fc::Pt> v;
+                      auto fill = [&](JsonArrayConst a) {
+                        for (JsonObjectConst p : a)
+                          fc::add(v, p["datetime"].as<const char *>(), p["temperature"] | NAN, p["templow"] | NAN,
+                                  p["precipitation"] | NAN, p["condition"].as<const char *>());
+                      };
+                      JsonVariantConst r = response["response"];
+                      if (r.is<JsonArrayConst>()) fill(r.as<JsonArrayConst>());
+                      else if (r.is<const char *>()) {
+                        JsonDocument doc;
+                        if (!deserializeJson(doc, r.as<const char *>())) fill(doc.as<JsonArrayConst>());
+                      }
+                      if ((int) v.size() > fc::MAX_D) v.resize(fc::MAX_D);
+                      fc::days.swap(v);
+                      fc::loaded_d = true;
+                      ESP_LOGI("fc", "prognoza dzienna: %d dni", (int) fc::days.size());
+                      id(ui_render).execute();
+                on_error:
+                  - logger.log: { tag: fc, level: WARN, format: "weather.get_forecasts (daily): %s", args: [ 'error.c_str()' ] }
+interval:
+  - interval: 30min
+    then:
+      - script.execute: fc_fetch
+  - interval: 25s                                    # pierwsze pobranie po połączeniu z HA (ponawiane do skutku)
+    then:
+      - if:
+          condition:
+            lambda: 'return !fc::loaded_h || !fc::loaded_d;'
+          then:
+            - script.execute: fc_fetch
