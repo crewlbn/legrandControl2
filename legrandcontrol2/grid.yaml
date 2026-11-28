@@ -9,22 +9,24 @@
 #   R4 podpis                             f_cap 16
 #   R5 pigułka                            f_cap_b 16
 # Wartości to środki optyczne (tusz wielkich liter / cyfr); poprawki czcionek (g_off_*) z pomiaru metryk.
+# R0 = +4: środek optyczny całego stosu T..R5. Odstępy (tusz): T-R1 ok. 10 px (para nazwa grupy / pomieszczenie),
+# R1-R2 ok. 12 px, R2-R0 ok. 25 px (ikona nie zlewa się z wartością / nazwą grupy), R0-R3 ok. 22 px.
 # Szerokości: cięciwa koła r = 143 px na wysokości dolnej krawędzi tekstu, minus zapas.
 # Wygaszacz ma własny układ (s_*), symetryczny wokół godziny, w tych samych rolach czcionek.
 substitutions:
   g_top: "-108"
-  g_r1: "-82"
-  g_r2: "-52"
-  g_r0: "0"
-  g_r3: "58"
-  g_r4: "82"
+  g_r1: "-88"
+  g_r2: "-58"
+  g_r0: "4"
+  g_r3: "60"
+  g_r4: "84"
   g_r5: "112"
   g_w_r1: "210"
   g_w_r0: "250"
   g_w_r3: "240"
   g_w_r3_fc: "180"     # prognoza: węzły na okręgu zawężają nazwę
   g_w_r4: "210"
-  g_off_hero: "2"      # f_hero: cyfry 2 px nad środkiem ramki
+  g_off_hero: "6"      # f_hero w R0: R0 + 2 (cyfry 2 px nad środkiem ramki)
   # wygaszacz
   s_date: "-66"
   s_time: "2"          # f_clock: poprawka optyczna jak f_hero
