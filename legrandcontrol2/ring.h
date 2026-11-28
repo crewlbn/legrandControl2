@@ -321,9 +321,9 @@ inline void draw_content(const Target &t, float cx, float cy) {
       const float a = 270.0f + k * step;
       // podziałka: krótkie kreski na zewnątrz pasma, mocniejsze co 3 pozycje (12, 3, 6, 9)
       const bool cur = (k == C.fnow);
-      if (C.fcol[k]) {                                                                                   // łuk temperatur: teraz pełny i grubszy, reszta przygaszona
+      if (C.fcol[k]) {                                                                                   // łuk temperatur: teraz grubszy (kolory liczy nav.yaml)
         if (cur) band(t, cx, cy, rr - 1, 8.0f, a - step / 2.0f + 1.5f, step - 3.0f, C.fcol[k], 255);
-        else band(t, cx, cy, rr - 3, 4.0f, a - step / 2.0f + 1.5f, step - 3.0f, mix(0x000000, C.fcol[k], 0.5f), 255);
+        else band(t, cx, cy, rr - 3, 4.0f, a - step / 2.0f + 1.5f, step - 3.0f, C.fcol[k], 255);
       }
       if (C.fbar[k] > 0.5f) band(t, cx, cy, rr - 2, C.fbar[k], a - 2.6f, 5.2f, cur ? C.c_fill : mix(0x000000, C.c_fill, 0.7f), 255);   // słupek opadów
     }

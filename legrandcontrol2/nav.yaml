@@ -467,12 +467,15 @@ script:
             ring_mode = 5;
             fcc.c_tick = lv_color_to_u32(C_T3) & 0xFFFFFF;
             fcc.c_fill = lv_color_to_u32(C_ACC) & 0xFFFFFF;
-            auto tcol = [](float t) -> uint32_t {                 // zimno: błękit, ~12°: jasny slate, ciepło: koral
+            // łuk temperatur w kolorze akcentu: cieplej = jaśniej (zakres min..max z widocznych punktów)
+            float tlo = 1000, thi = -1000;
+            if (kind == 9) { for (auto &pt : fc::days) if (!std::isnan(pt.temp)) { tlo = fminf(tlo, pt.temp); thi = fmaxf(thi, pt.temp); } }
+            else for (int k2 = 0; k2 < 12 && k2 < (int) fc::hours.size(); k2++) if (!std::isnan(fc::hours[k2].temp)) { tlo = fminf(tlo, fc::hours[k2].temp); thi = fmaxf(thi, fc::hours[k2].temp); }
+            const uint32_t acc_u = lv_color_to_u32(C_ACC) & 0xFFFFFF;
+            auto tcol = [&](float t) -> uint32_t {
               if (std::isnan(t)) return 0;
-              if (t <= 0) return 0x38BDF8;
-              if (t < 12) return ring::mix(0x38BDF8, 0xCBD5E1, t / 12.0f);
-              if (t < 25) return ring::mix(0xCBD5E1, 0xFB7185, (t - 12) / 13.0f);
-              return 0xFB7185;
+              float q = (thi - tlo) > 0.5f ? (t - tlo) / (thi - tlo) : 0.5f;
+              return ring::mix(0x000000, acc_u, 0.35f + 0.45f * q);   // 35%..80% jasności akcentu
             };
             if (kind == 9) {                                      // dni: dziś + 5
               fcc.fn = 6;
@@ -790,6 +793,7 @@ script:
             cn.c_off = ${c_offscale};
             if (ring_mode == 5) {
               cn.fn = fcc.fn; cn.c_tick = fcc.c_tick; cn.c_fill = fcc.c_fill; cn.fnow = fcn_pos[0];
+              if (cn.fnow >= 0 && fcc.fcol[cn.fnow]) fcc.fcol[cn.fnow] = fcc.c_fill;   // "teraz": pełny akcent
               memcpy(cn.fcol, fcc.fcol, sizeof(cn.fcol));
               memcpy(cn.fbar, fcc.fbar, sizeof(cn.fbar));
             }

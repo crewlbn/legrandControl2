@@ -82,6 +82,6 @@ Pomiar: `zoom_perf: "1"` + `zoom_selftest: "1"` w `layout_zoom.yaml`.
 ## Prognoza pogody (styl tarczy zegarka)
 - Środek jak w innych encjach (ikona -56, wartość 72 px, nazwa 22 px przy szerokości 180 px, podpis 16 px), żeby położenie głównych elementów było spójne z resztą systemu.
 - Węzły na okręgu r = 124 (godziny) / 114 (dni), w strefie r < 143. Godziny stoją na pozycjach tarczy zegara (14:00 = "2"), bieżąca w pigułce. Nazwa grupy u góry jest ukryta (miejsce na węzeł "12").
-- Pierścień prognozy (ring.h, tryb 5) w paśmie pierścienia treści: łuk temperatur (błękit <= 0°, jasny slate ~12°, koral >= 25°; bez amber/crimson zarezerwowanych dla alarmów) albo słupki opadów (akcent, długość od mm). Odcinki zamiast ciągłego okręgu sterowania, więc nie myli się z encją do edycji.
-- "Teraz" (bieżąca godzina / dziś) wyróżnione dwoma sygnałami: pigułka pod węzłem (dopasowana do 1 lub 2 linii tekstu) i odcinek łuku temperatur grubszy (8 px) w pełnym kolorze przy przygaszonych pozostałych (50%). Słupki opadów poza bieżącą godziną przygaszone do 70%.
+- Pierścień prognozy (ring.h, tryb 5) w paśmie pierścienia treści: łuk temperatur w kolorze akcentu (cieplej = jaśniej, 35-80% jasności w zakresie widocznych punktów; teraz = pełny akcent) albo słupki opadów (akcent, długość od mm). Odcinki zamiast ciągłego okręgu sterowania, więc nie myli się z encją do edycji.
+- "Teraz" (bieżąca godzina / dziś) wyróżnione dwoma sygnałami: pigułka pod węzłem (dopasowana do 1 lub 2 linii tekstu) i odcinek łuku temperatur grubszy (8 px) w pełnym akcencie przy ciemniejszych pozostałych. Słupki opadów poza bieżącą godziną przygaszone do 70%.
 - Odpowiedzi weather.get_forecasts są przycinane po stronie HA (`response_template`).
