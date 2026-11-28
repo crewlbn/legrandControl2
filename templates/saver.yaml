@@ -263,7 +263,7 @@ script:
           lv_color_t ic = lv_color_hex(${c_text_2});
           int lvl = id(saver_al_lvl);
           if (lvl > 0) {
-            info = id(saver_al_text);
+            info = std::string(alert_glyph(lvl)) + id(saver_al_text);
             ic = lv_color_hex(lvl == 2 ? ${c_err} : ${c_warn});
           } else if (now && !cal::evs.empty()) {
             const cal::Ev &ev = cal::evs[0];

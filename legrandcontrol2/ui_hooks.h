@@ -1,6 +1,7 @@
 // Haki między nav.yaml a opcjonalnymi pakietami (wygaszacz), bez zależności od ich id().
 #pragma once
 #include <cstdint>
+#include <cmath>
 // Maks. liczba pozycji w grupie (indeks encji = grupa * MAX_ITEMS + idx; szablony: ${(grp|int) * 12 + (idx|int)}).
 static const int MAX_ITEMS = 12;
 inline bool (*saver_active_fn)() = nullptr;   // ustawia templates/saver.yaml
@@ -21,4 +22,28 @@ inline void meta_lock_init(std::string &name, std::string &room, int &lock, cons
     name = (d == std::string::npos) ? eid : eid.substr(d + 1);
     for (auto &c : name) c = (c == '_') ? ' ' : (char) toupper((unsigned char) c);
   }
+}
+// Znak poziomu alarmu (przed napisem w f_cap_b): 1 = trójkąt (UWAGA), 2 = ośmiokąt (AWARIA).
+inline const char *alert_glyph(int lvl) { return lvl == 2 ? "\U000F0029 " : (lvl == 1 ? "\U000F0026 " : ""); }
+// Stan UI dla wskaźników poza ekranem (np. pierścień LED pod enkoderem, 8 x WS2812B; zachowanie w osobnym pakiecie).
+// nav.yaml wypełnia go na końcu każdego ui_render i woła ui_state_fn; wygaszacz ustawia saver = true.
+struct UiState {
+  int level = 0;                 // 0 grupy, 1 encje, 2 edycja
+  int group = 0, groups = 0;     // bieżąca grupa, liczba grup
+  int item = 0, items = 0;       // bieżąca pozycja (-1 = powrót do grup), liczba pozycji w grupie
+  int kind = -1;                 // ent_kind bieżącej pozycji (-1 powrót, -2 kalendarz)
+  int state = -1;                // ent_state bieżącej pozycji
+  float pct = NAN;               // wartość 0-100 (łuk wartości / edycja), NAN = brak
+  uint32_t accent = 0;           // RGB koloru akcentu (albo koloru roli grupy)
+  int alert = 0;                 // najgorszy alarm we wszystkich grupach: 0 brak, 1 UWAGA, 2 AWARIA
+  int alert_group = -1;          // grupa z najgorszym alarmem
+  uint8_t group_alert[16] = {};  // alarm każdej grupy
+  bool ha_online = false, wifi_ok = false, saver = false;
+  uint32_t seq = 0;              // licznik publikacji (wykrywanie zmian)
+};
+inline UiState ui_state;
+inline void (*ui_state_fn)(const UiState &) = nullptr;
+inline void ui_state_publish() {
+  ui_state.seq++;
+  if (ui_state_fn != nullptr) ui_state_fn(ui_state);
 }

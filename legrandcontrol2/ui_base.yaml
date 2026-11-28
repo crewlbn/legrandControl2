@@ -12,6 +12,11 @@ font:
     size: 16
     bpp: 4
     glyphs: '!"%()+,-./0123456789:°?ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyzĄĆĘŁŃÓŚŹŻąćęłńóśźż·• –—&@#*;='''
+    extras:                    # znaki alarmów w pigułce i na wygaszaczu (kształt, nie tylko kolor)
+      - file: "fonts/materialdesignicons-webfont.ttf"
+        glyphs:
+          - "\U000F0026"  # alert (trójkąt): UWAGA
+          - "\U000F0029"  # alert-octagon (ośmiokąt): AWARIA
   - file: "fonts/Nunito-Regular.ttf"
     id: f_name
     size: 22

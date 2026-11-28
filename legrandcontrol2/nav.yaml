@@ -309,7 +309,7 @@ script:
     mode: restart
     then:
       - lambda: |-
-          if (saver_active()) return;          // wygaszacz: ekran główny się nie zmienia
+          if (saver_active()) { if (!ui_state.saver) { ui_state.saver = true; ui_state_publish(); } return; }   // wygaszacz: ekran główny się nie zmienia
           const int MAXE = MAX_ITEMS;
           const int NSEG = 6;                // układy dual/single (WIP): 6 widżetów segmentów
           const lv_color_t BLACK = lv_color_hex(0x000000);
@@ -796,7 +796,7 @@ script:
           else {
             lv_color_t pc = badge_lvl == 1 ? C_WARN : (badge_lvl == 2 ? C_ERR : (badge_lvl == 3 ? C_ACC_HI : C_T2));
             lv_color_t pb = badge_lvl == 0 ? C_IDLE : lv_color_mix(pc, BLACK, 56);
-            lv_label_set_text(id(pill_lbl), badge.c_str());
+            lv_label_set_text(id(pill_lbl), (std::string(alert_glyph(badge_lvl == 1 || badge_lvl == 2 ? badge_lvl : 0)) + badge).c_str());
             lv_obj_set_style_text_color(id(pill_lbl), pc, 0);
             lv_obj_set_style_bg_color(id(pill), pb, 0);
             lv_obj_remove_flag(id(pill), LV_OBJ_FLAG_HIDDEN);
@@ -979,6 +979,7 @@ script:
             // --- Kolory i grubości (stosowane od razu) ---
             auto col = [&](lv_color_t c) -> uint32_t { return lv_color_to_u32(c) & 0xFFFFFF; };
             const lv_color_t C_DOT = lv_color_mix(C_T3, BLACK, 140);
+            int tp[ring::N] = {};                                      // wzór: 1 = alarm (nacięcia / grubsza kropka)
             for (int i = 0; i < ring::N; i++) { tc[i] = col(C_IDLE); tw[i] = ${ring_w}; }
             if (!zoomed) {
               for (int i = 0; i < G; i++) {
@@ -989,6 +990,7 @@ script:
                 else if (al == 2) c = gf ? C_ERR : lv_color_mix(C_ERR, BLACK, 150);
                 else if (gf) c = C_ACC;
                 tc[i] = col(c);
+                tp[i] = al ? 1 : 0;
                 tw[i] = gf ? ${grp_w_focus} : ${grp_w};
               }
             } else {
@@ -997,6 +999,7 @@ script:
                 int al = group_alert(i);
                 lv_color_t c = (al == 1) ? C_WARN : ((al == 2) ? C_ERR : (back ? C_T2 : C_DOT));
                 tc[i] = col(c);
+                tp[i] = al ? 1 : 0;
                 tw[i] = back ? ${ring_w_focus} - 2 : ${ring_w};
               }
               for (int j = 0; j < n && j < RE; j++) {
@@ -1007,12 +1010,30 @@ script:
                 else if (al == 2) c = focus ? C_ERR : lv_color_mix(C_ERR, BLACK, 150);
                 else if (focus) c = edit ? C_ACC_HI : C_ACC;
                 tc[16 + j] = col(c);
+                tp[16 + j] = al ? 1 : 0;
                 tw[16 + j] = focus ? ${ring_w_focus} : ${ring_w};
               }
               tc[MK] = col(back ? C_T2 : C_IDLE);
               tw[MK] = back ? ${ring_w_focus} : ${ring_w};
             }
+            ring::set_pattern(tp);
             ring::apply(ta0, tl, tv, tc, tw, zoomed, ${zoom_anim_ms});
           } else {
             lv_obj_add_flag(id(ring_canvas), LV_OBJ_FLAG_HIDDEN);
+          }
+          // --- Stan dla wskaźników poza ekranem (pierścień LED) ---
+          {
+            UiState &u = ui_state;
+            u.level = lvl; u.group = g; u.groups = ${total_groups};
+            u.item = back ? -1 : it; u.items = n; u.kind = kind; u.state = (back || CAL) ? -1 : st;
+            u.pct = (ring_mode == 1 && !unavailable) ? pct : NAN;
+            u.accent = lv_color_to_u32(C_ACC) & 0xFFFFFF;
+            u.alert = 0; u.alert_group = -1;
+            for (int i = 0; i < ${total_groups} && i < 16; i++) {
+              int al = group_alert(i);
+              u.group_alert[i] = (uint8_t) al;
+              if (al > u.alert) { u.alert = al; u.alert_group = i; }
+            }
+            u.ha_online = online; u.wifi_ok = id(wifi_ok); u.saver = false;
+            ui_state_publish();
           }

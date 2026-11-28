@@ -45,6 +45,7 @@ struct State {
   int nb = 12, grp = 1;      // kubełki unieważniania i kubełki na jeden prostokąt
   bool no_content = false;   // test wydajności: bez pierścienia treści
   Seg cur[N], from[N], to[N];
+  int pat[N] = {};           // wzór segmentu: 0 pełny, 1 alarm (nacięcia; krótkie kropki: grubsze)
   lv_obj_t *obj = nullptr;
   bool busy = false, inited = false, perf = false, perf_hooked = false, rendered = false;
   uint32_t anim_t0 = 0, ticks = 0, refr_t0 = 0, rend_t0 = 0, refr_us = 0, rend_us = 0, refr_n = 0;
@@ -366,7 +367,17 @@ inline void draw_nav(const Target &t, float cx, float cy, float r) {
       if (!g.vis || g.len < 0.2f || g.opa < 4) continue;
       bool vanishing = S.busy && !S.to[i].vis;
       if ((pass == 0) != vanishing) continue;
-      band(t, cx, cy, r, g.width, g.a0, g.len, g.color, g.opa);
+      if (S.pat[i] == 1 && g.len >= 12.0f) {     // alarm: odcinki 5° z nacięciami 2.5° (kształt niezależny od koloru)
+        const float gap = 2.5f;
+        int k = (int) lroundf((g.len + gap) / (5.0f + gap));
+        if (k < 2) k = 2;
+        const float piece = (g.len + gap) / k - gap;
+        for (int j = 0; j < k; j++) band(t, cx, cy, r, g.width, g.a0 + j * (piece + gap), piece, g.color, g.opa);
+      } else if (S.pat[i] == 1) {                 // kropka / krótki odcinek z alarmem: grubszy (do środka)
+        band(t, cx, cy, r, g.width + 5, g.a0, g.len, g.color, g.opa);
+      } else {
+        band(t, cx, cy, r, g.width, g.a0, g.len, g.color, g.opa);
+      }
     }
   }
 }
@@ -699,6 +710,16 @@ inline void anim_done(lv_anim_t *) {
 
 // Ustawia cel: geometria (a0, len), widoczność, kolor i grubość każdego z N segmentów.
 // zoomed = stan docelowy to poziom 1/2 (widoczność ustawiana od razu), inaczej na końcu animacji.
+// Wzory segmentów (alarm = nacięcia); zmiana odświeża tylko dotknięte segmenty. Wołać przed apply().
+inline void set_pattern(const int *pat) {
+  Mask m = 0;
+  for (int i = 0; i < N; i++) {
+    if (S.pat[i] == pat[i]) continue;
+    S.pat[i] = pat[i];
+    m |= mask_seg(S.cur[i]) | mask_seg(S.to[i]);
+  }
+  if (m) refresh(m);
+}
 inline void apply(const float *a0, const float *len, const int *vis, const uint32_t *color, const int *width,
                   bool zoomed, int anim_ms) {
   Mask m = 0;
