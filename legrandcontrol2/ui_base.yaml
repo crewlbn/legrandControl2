@@ -6,17 +6,17 @@ font:
     id: f_cap
     size: 16
     bpp: 4
-    glyphs: '!"%()+,-./0123456789:°?ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyzĄĆĘŁŃÓŚŹŻąćęłńóśźż·• –—'
+    glyphs: '!"%()+,-./0123456789:°?ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyzĄĆĘŁŃÓŚŹŻąćęłńóśźż·• –—&@#*;='''
   - file: "fonts/Nunito-Bold.ttf"
     id: f_cap_b
     size: 16
     bpp: 4
-    glyphs: '!"%()+,-./0123456789:°?ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyzĄĆĘŁŃÓŚŹŻąćęłńóśźż·• –—'
+    glyphs: '!"%()+,-./0123456789:°?ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyzĄĆĘŁŃÓŚŹŻąćęłńóśźż·• –—&@#*;='''
   - file: "fonts/Nunito-Regular.ttf"
     id: f_name
     size: 22
     bpp: 4
-    glyphs: '!"%()+,-./0123456789:°?ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyzĄĆĘŁŃÓŚŹŻąćęłńóśźż·• –—'
+    glyphs: '!"%()+,-./0123456789:°?ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyzĄĆĘŁŃÓŚŹŻąćęłńóśźż·• –—&@#*;='''
   - file: "fonts/Nunito-Regular.ttf"
     id: f_unit
     size: 28
@@ -31,7 +31,7 @@ font:
     id: f_hero
     size: 72
     bpp: 4
-    glyphs: '0123456789.,-–—%°+ '
+    glyphs: '0123456789.,:-–—%°+ '
   # Ikony Material Design Icons (codepointy z materialdesignicons.css v7.4.47)
   - file: "fonts/materialdesignicons-webfont.ttf"
     id: f_icon
@@ -68,6 +68,7 @@ font:
       - "\U000F0597"  # weather-rainy
       - "\U000F1054"  # outdoor-lamp
       - "\U000F0769"  # ceiling-light
+      - "\U000F00ED"  # calendar
   # Ikony stanu encji boolean (przełącznik, brama, łącze, powrót). Nowa ikona przełącznika = dopisz kod tutaj.
   - file: "fonts/materialdesignicons-webfont.ttf"
     id: f_icon_xl
@@ -90,6 +91,7 @@ font:
       - "\U000F05AA"  # wifi-off
       - "\U000F07D0"  # home-assistant
       - "\U000F0060"  # arrow-up-bold-circle-outline
+      - "\U000F00F4"  # calendar-remove (brak wydarzeń)
   # Duże ikony ekranu grupy (poziom 0). Nowa ikona grupy = dopisz kod tutaj.
   - file: "fonts/materialdesignicons-webfont.ttf"
     id: f_icon_l
@@ -106,6 +108,7 @@ font:
       - "\U000F0241"  # flash
       - "\U000F07D1"  # home-automation
       - "\U000F0493"  # cog
+      - "\U000F00ED"  # calendar
   - file: "fonts/materialdesignicons-webfont.ttf"
     id: f_icon_s
     size: 18

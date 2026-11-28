@@ -9,6 +9,9 @@ globals:
   - { id: cur_item,  type: int, restore_value: no, initial_value: '0' }
   - { id: group_sizes, type: 'int[16]', restore_value: no }
   - { id: group_color, type: 'uint32_t[16]', restore_value: no }
+  - { id: group_kind,  type: 'int[16]', restore_value: no }     # 0 zwykła grupa, 1 kalendarz
+  - { id: cal_group,   type: int, restore_value: no, initial_value: '-1' }
+  - { id: cal_rel_s,   type: int, restore_value: no, initial_value: '10800' }   # czas względny do N sekund przed startem
   - { id: group_icons, type: 'std::string[16]', restore_value: no }
   - { id: group_names, type: 'std::string[16]', restore_value: no }
   - { id: ent_kind,  type: 'int[96]', restore_value: no }
@@ -33,6 +36,7 @@ globals:
 esphome:
   includes:
     - legrandcontrol2/ring.h
+    - legrandcontrol2/calendar.h
   on_boot:
     - priority: -200
       then:
@@ -92,7 +96,10 @@ script:
           acc -= steps * ${enc_counts_per_step};
           ESP_LOGD("enc", "impulsy %+d -> kroki %+d (reszta %d), poziom %d", diff, steps, acc, id(nav_level));
           if (steps == 0) return;
-          if (id(nav_level) == 2) { id(edit_adjust).execute(steps); return; }
+          if (id(nav_level) == 2) {
+            if (id(group_kind)[id(cur_group)] == 1) id(nav_level) = 1;   // kalendarz: obrót zamyka szczegóły
+            else { id(edit_adjust).execute(steps); return; }
+          }
           if (steps > 3) steps = 3;                  // po długiej klatce LVGL nie przeskakuj o pół grupy
           if (steps < -3) steps = -3;
           int dir = steps > 0 ? 1 : -1;
@@ -112,6 +119,7 @@ script:
     parameters: { diff: int }
     then:
       - lambda: |-
+          if (id(group_kind)[id(cur_group)] == 1) { id(nav_level) = 1; id(nav_entity).execute(diff > 0 ? 1 : -1); return; }
           int e = id(cur_group) * 6 + id(cur_item);
           float v = id(edit_val) + diff * id(ent_step)[e];
           if (v < id(ent_min)[e]) v = id(ent_min)[e];
@@ -123,6 +131,11 @@ script:
     then:
       - lambda: |-
           if (id(nav_level) == 1 && id(cur_item) < 0) { id(nav_level) = 0; id(cur_item) = 0; return; }   // powrót do grup
+          if (id(nav_level) >= 1 && id(group_kind)[id(cur_group)] == 1) {                      // kalendarz: szczegóły wydarzenia
+            if (id(nav_level) == 1) { if (!cal::evs.empty()) id(nav_level) = 2; }
+            else id(nav_level) = 1;
+            return;
+          }
           int e = id(cur_group) * 6 + id(cur_item);
           int k = id(ent_kind)[e];
           if (id(nav_level) == 0) {
@@ -276,11 +289,13 @@ script:
           int it = id(cur_item);
           if (it >= n) it = 0;
           bool back = (it < 0);
-          int e = g * MAXE + (back ? 0 : it);
+          const bool CAL = id(group_kind)[g] == 1;                // grupa kalendarza (pozycje = wydarzenia)
+          int e = g * MAXE + ((back || CAL) ? 0 : it);
           int lvl = id(nav_level);
-          bool edit = (lvl == 2);
+          bool edit = (lvl == 2) && !CAL;
+          const bool cal_detail = CAL && lvl == 2 && !back && it < (int) cal::evs.size();
           bool online = id(ha_online);
-          int kind = back ? -1 : id(ent_kind)[e];
+          int kind = back ? -1 : (CAL ? -2 : id(ent_kind)[e]);
           int st = id(ent_state)[e];
 
           // Alert encji: offline HA = ostrzeżenie dla wszystkich encji HA; łącza liczą się lokalnie
@@ -293,19 +308,63 @@ script:
             if (!online) return 1;
             return id(ent_alert)[ee];
           };
+          auto alert_at = [&](int gg, int j) -> int {             // alert pozycji j w grupie gg
+            if (id(group_kind)[gg] == 1) return online ? 0 : 1;
+            return alert_of(gg * MAXE + j);
+          };
 
           std::string hero = "--", unit, word, badge, ctx, name = id(ent_name)[e], icon = id(ent_icon)[e];
           int badge_lvl = 0;     // 0 neutralny, 1 amber, 2 crimson, 3 akcent
           bool big = false, has_arc = false;   // big = duża ikona stanu zamiast liczby
+          bool use_word = false;               // kalendarz: tekst ("ZA 20 MIN", "CAŁY DZIEŃ") zamiast liczby
+          std::string detail;                  // kalendarz: szczegóły (miejsce, opis)
           int ring_mode = 0;     // 0 brak okręgu, 1 wartość (270 stopni + dół poza skalą), 2 zapalony, 3 zgaszony, 4 w ruchu (przygaszony)
           lv_color_t big_col = C_T2;
           float cur_pct = NAN;   // termostat: aktualna temperatura na łuku (znacznik)
           float pct = 0;
-          bool unavailable = !back && (kind != 6) && (!online || st == -1);
+          bool unavailable = !back && !CAL && (kind != 6) && (!online || st == -1);
           char buf[96];
           float v = id(ent_val)[e];
 
-          if (back) {
+          if (CAL && !back) {                                    // ---- wydarzenie kalendarza ----
+            icon = "\U000F00ED";
+            const int64_t now = cal::now();
+            if (cal::evs.empty() || it >= (int) cal::evs.size()) {
+              big = true; icon = "\U000F00F4";
+              name = cal::loaded ? "BRAK WYDARZEŃ" : "WCZYTYWANIE";
+            } else {
+              const cal::Ev &ev = cal::evs[it];
+              name = ev.title;
+              const bool ongoing = now && ev.start <= now && now < ev.end;
+              const int64_t dt = ev.start - now;
+              if (cal_detail) {
+                std::string dl = now ? cal::day_label(ev.start, now) : "";
+                if (ev.allday) ctx = dl + (dl.empty() ? "" : "  ·  ") + "CAŁY DZIEŃ";
+                else ctx = dl + (dl.empty() ? "" : " ") + cal::hhmm(ev.start) + " – " + cal::hhmm(ev.end);
+                if (!ev.loc.empty()) detail = ev.loc;
+                if (!ev.desc.empty()) detail += (detail.empty() ? "" : "\n") + ev.desc;
+                if (detail.empty()) detail = "Brak opisu";
+              } else if (ev.allday) {
+                use_word = true; word = "CAŁY DZIEŃ";
+                ctx = now ? cal::day_label(ev.start, now) : "";
+              } else if (ongoing) {
+                use_word = true; word = "DO " + cal::hhmm(ev.end);
+                ctx = "TRWA";
+                badge = "TERAZ"; badge_lvl = 3;
+              } else if (now && dt >= 0 && dt < id(cal_rel_s)) {   // blisko: czas względny
+                use_word = true;
+                int m = (int) ((dt + 59) / 60);
+                char b2[32];
+                if (m < 60) snprintf(b2, sizeof(b2), "ZA %d MIN", m);
+                else snprintf(b2, sizeof(b2), "ZA %d:%02d H", m / 60, m % 60);
+                word = b2;
+                ctx = cal::day_label(ev.start, now) + " " + cal::hhmm(ev.start);
+              } else {                                            // dalej: czas bezwzględny
+                hero = cal::hhmm(ev.start);
+                ctx = now ? cal::day_label(ev.start, now) : "";
+              }
+            }
+          } else if (back) {
             big = true; icon = "\U000F0060"; name = "WRÓĆ DO GRUP";
           } else if (kind == 0 || (kind == 1 && id(ent_flag)[e] == 1)) {   // przełącznik, światło bez ściemniania
             big = true;
@@ -375,7 +434,7 @@ script:
             ctx = ok ? "POŁĄCZONO" : "BRAK POŁĄCZENIA";
             if (!ok) { badge = "AWARIA"; badge_lvl = 2; }
           }
-          if (!back && kind != 6 && !online) { badge = "OFFLINE"; badge_lvl = 1; }
+          if (!back && !CAL && kind != 6 && !online) { badge = "OFFLINE"; badge_lvl = 1; }
           if (has_arc) ring_mode = 1;
           if (edit) { badge = "EDYCJA"; badge_lvl = 3; }
 
@@ -391,7 +450,7 @@ script:
             badge_lvl = 0;
             int sw = 0, on = 0, cov = 0, open = 0, links = 0, links_ok = 0, worst = 0, heating = 0;
             int clim = -1, sens = -1;
-            for (int i = 0; i < n && i < MAXE; i++) {
+            for (int i = 0; i < n && i < MAXE && !CAL; i++) {
               int ee = g * MAXE + i, k = id(ent_kind)[ee], s0 = id(ent_state)[ee];
               int al = alert_of(ee);
               if (al > worst) worst = al;
@@ -418,13 +477,29 @@ script:
               }
               if (links && parts.empty()) parts.push_back(links_ok == links ? "POŁĄCZONO" : "BRAK POŁĄCZENIA");
             }
+            if (CAL) {                                          // kalendarz: dziś + najbliższe
+              parts.clear();
+              const int64_t now = cal::now();
+              if (cal::evs.empty()) parts.push_back(cal::loaded ? "BRAK WYDARZEŃ" : "WCZYTYWANIE");
+              else {
+                int today = 0;
+                for (auto &ev : cal::evs) if (now && cal::day_diff(ev.start, now) <= 0) today++;
+                const cal::Ev &nx = cal::evs[0];
+                char b3[48];
+                if (today) { snprintf(b3, sizeof(b3), "DZIŚ: %d", today); parts.push_back(b3); }
+                if (now && nx.start <= now && now < nx.end) parts.push_back("TERAZ");
+                else if (nx.allday) parts.push_back(now ? cal::day_label(nx.start, now) : "CAŁY DZIEŃ");
+                else parts.push_back((now && cal::day_diff(nx.start, now) != 0 ? cal::day_label(nx.start, now) + " " : std::string("")) + cal::hhmm(nx.start));
+              }
+              worst = online ? 0 : 1;
+            }
             for (size_t i = 0; i < parts.size() && i < 2; i++) gstat += (i ? "  ·  " : "") + parts[i];
             if (worst == 2) { badge = "AWARIA"; badge_lvl = 2; }
             else if (!online && links < n) { badge = "OFFLINE"; badge_lvl = 1; }
             else if (worst == 1) { badge = "UWAGA"; badge_lvl = 1; }
             else if (heating) { badge = "GRZEJE"; badge_lvl = 0; }
           }
-          lv_obj_t *ent_w[6] = { id(lbl_icon), id(row_num), id(lbl_word), id(lbl_name), id(lbl_ctx), id(lbl_bigicon) };
+          lv_obj_t *ent_w[7] = { id(lbl_icon), id(row_num), id(lbl_word), id(lbl_name), id(lbl_ctx), id(lbl_bigicon), id(lbl_detail) };
           lv_obj_t *grp_w[3] = { id(lbl_gicon), id(lbl_gname), id(lbl_gstat) };
           if (gview) {
             lv_label_set_text(id(lbl_gicon), id(group_icons)[g].c_str());
@@ -443,7 +518,9 @@ script:
           lv_obj_set_style_text_color(id(lbl_icon), edit ? C_ACC_HI : (unavailable ? C_T3 : C_T2), 0);
           lv_label_set_text(id(lbl_hero), hero.c_str());
           lv_label_set_text(id(lbl_unit), (hero == "--") ? "" : unit.c_str());
-          lv_obj_add_flag(id(lbl_word), LV_OBJ_FLAG_HIDDEN);
+          lv_label_set_text(id(lbl_word), word.c_str());
+          lv_obj_set_style_text_color(id(lbl_word), lvl == 0 ? C_T2 : C_T1, 0);
+          lv_label_set_text(id(lbl_detail), detail.c_str());
           lv_label_set_text(id(lbl_bigicon), icon.c_str());
           lv_obj_set_style_text_color(id(lbl_bigicon), big_col, 0);
           bool preview = (lvl == 0);   // poziom 0: środek tylko podgląd, przyciemniony
@@ -455,16 +532,28 @@ script:
           else {
             lv_obj_remove_flag(id(lbl_name), LV_OBJ_FLAG_HIDDEN);
             lv_obj_remove_flag(id(lbl_ctx), LV_OBJ_FLAG_HIDDEN);
-            if (big) {        // duża ikona zamiast małej ikony i liczby
+            lv_obj_add_flag(id(lbl_word), LV_OBJ_FLAG_HIDDEN);
+            if (cal_detail) {       // szczegóły wydarzenia: tytuł i godziny wyżej, pod nimi miejsce i opis
+              lv_obj_add_flag(id(lbl_icon), LV_OBJ_FLAG_HIDDEN);
+              lv_obj_add_flag(id(row_num), LV_OBJ_FLAG_HIDDEN);
+              lv_obj_add_flag(id(lbl_bigicon), LV_OBJ_FLAG_HIDDEN);
+              lv_obj_remove_flag(id(lbl_detail), LV_OBJ_FLAG_HIDDEN);
+            } else if (big) {        // duża ikona zamiast małej ikony i liczby
               lv_obj_add_flag(id(lbl_icon), LV_OBJ_FLAG_HIDDEN);
               lv_obj_add_flag(id(row_num), LV_OBJ_FLAG_HIDDEN);
               lv_obj_remove_flag(id(lbl_bigicon), LV_OBJ_FLAG_HIDDEN);
             } else {
               lv_obj_remove_flag(id(lbl_icon), LV_OBJ_FLAG_HIDDEN);
-              lv_obj_remove_flag(id(row_num), LV_OBJ_FLAG_HIDDEN);
+              if (use_word) { lv_obj_add_flag(id(row_num), LV_OBJ_FLAG_HIDDEN); lv_obj_remove_flag(id(lbl_word), LV_OBJ_FLAG_HIDDEN); }
+              else lv_obj_remove_flag(id(row_num), LV_OBJ_FLAG_HIDDEN);
               lv_obj_add_flag(id(lbl_bigicon), LV_OBJ_FLAG_HIDDEN);
             }
+            if (!cal_detail) lv_obj_add_flag(id(lbl_detail), LV_OBJ_FLAG_HIDDEN);
           }
+          if (gview) lv_obj_add_flag(id(lbl_detail), LV_OBJ_FLAG_HIDDEN);
+          lv_obj_align(id(lbl_name), LV_ALIGN_CENTER, 0, cal_detail ? -64 : 58);
+          lv_obj_align(id(lbl_ctx), LV_ALIGN_CENTER, 0, cal_detail ? -38 : 80);
+          lv_obj_set_style_text_color(id(lbl_ctx), cal_detail ? C_T2 : C_T3, 0);
 
           // --- Pigułka ---
           if (badge.empty()) lv_obj_add_flag(id(pill), LV_OBJ_FLAG_HIDDEN);
@@ -557,7 +646,7 @@ script:
           }
           auto group_alert = [&](int gg) -> int {
             int w = 0, ng = id(group_sizes)[gg];
-            for (int i = 0; i < ng && i < MAXE; i++) { int a = alert_of(gg * MAXE + i); if (a > w) w = a; }
+            for (int i = 0; i < ng && i < MAXE; i++) { int a = alert_at(gg, i); if (a > w) w = a; }
             return w;
           };
           if (!ZOOM) {
@@ -590,7 +679,7 @@ script:
               float a1 = a0 + span - ${ring_gap};
               lv_arc_set_bg_angles(segs[i], ((int) roundf(a0)) % 360, ((int) roundf(a1)) % 360);
               bool focus = (i == it);
-              int al = alert_of(g * MAXE + i);
+              int al = alert_at(g, i);
               lv_color_t c = C_IDLE;
               if (al == 1) c = focus ? C_WARN : lv_color_mix(C_WARN, BLACK, 150);
               else if (al == 2) c = focus ? C_ERR : lv_color_mix(C_ERR, BLACK, 150);
@@ -615,10 +704,11 @@ script:
             const bool zoomed = (lvl >= 1);
 
             // --- Geometria docelowa: poziom 0 (równe segmenty grup) albo poziom 1/2 (duży łuk + kropki) ---
-            float ta0[23], tl[23]; int tv[23], tw[23]; uint32_t tc[23];
+            const int RE = ring::N - 17, MK = ring::N - 1;   // segmenty encji (16 .. 16+RE-1), marker powrotu
+            float ta0[ring::N], tl[ring::N]; int tv[ring::N], tw[ring::N]; uint32_t tc[ring::N];
             for (int i = 0; i < 16; i++) { ta0[i] = slot_a0(i); tl[i] = slot_len; tv[i] = (i < G) ? 1 : 0; }
-            for (int j = 0; j < 6; j++) { ta0[16 + j] = slot_a0(g) + j * slot_len / n; tl[16 + j] = (j < n) ? slot_len / n : 0.0f; tv[16 + j] = 0; }
-            ta0[22] = 264.0f; tl[22] = 12.0f; tv[22] = 0;
+            for (int j = 0; j < RE; j++) { ta0[16 + j] = slot_a0(g) + j * slot_len / n; tl[16 + j] = (j < n) ? slot_len / n : 0.0f; tv[16 + j] = 0; }
+            ta0[MK] = 264.0f; tl[MK] = 12.0f; tv[MK] = 0;
             if (zoomed) {
               int D = G - 1;
               float dlen = 0, dgap = 0, W = 12.0f;                      // przy jednej grupie: marker powrotu 12°
@@ -633,19 +723,19 @@ script:
               float c = 270.0f + (g + 0.5f) * span;
               float gc = ${zoom_anchor} ? (slot_a0(g) - gap / 2.0f - Wg / 2.0f) : (c + 180.0f);   // środek luki
               float Es = gc + Wg / 2.0f, Er = 360.0f - Wg, espan = Er / n;
-              for (int j = 0; j < n && j < 6; j++) { ta0[16 + j] = Es + j * espan + gap / 2.0f; tl[16 + j] = espan - gap; tv[16 + j] = 1; }
+              for (int j = 0; j < n && j < RE; j++) { ta0[16 + j] = Es + j * espan + gap / 2.0f; tl[16 + j] = espan - gap; tv[16 + j] = 1; }
               tv[g] = 0;
               for (int k = 1; k <= D; k++) {                             // kolejność cykliczna: g+1, g+2, ... po dużym łuku
                 int gi = (g + k) % G;
                 ta0[gi] = gc - Wg / 2.0f + pad + (k - 1) * (dlen + dgap); tl[gi] = dlen; tv[gi] = 1;
               }
-              if (D == 0) { ta0[22] = gc - 6.0f; tl[22] = 12.0f; tv[22] = 1; }
+              if (D == 0) { ta0[MK] = gc - 6.0f; tl[MK] = 12.0f; tv[MK] = 1; }
             }
 
             // --- Kolory i grubości (stosowane od razu) ---
             auto col = [&](lv_color_t c) -> uint32_t { return lv_color_to_u32(c) & 0xFFFFFF; };
             const lv_color_t C_DOT = lv_color_mix(C_T3, BLACK, 140);
-            for (int i = 0; i < 23; i++) { tc[i] = col(C_IDLE); tw[i] = ${ring_w}; }
+            for (int i = 0; i < ring::N; i++) { tc[i] = col(C_IDLE); tw[i] = ${ring_w}; }
             if (!zoomed) {
               for (int i = 0; i < G; i++) {
                 int al = group_alert(i);
@@ -665,9 +755,9 @@ script:
                 tc[i] = col(c);
                 tw[i] = back ? ${ring_w_focus} - 2 : ${ring_w};
               }
-              for (int j = 0; j < n && j < 6; j++) {
+              for (int j = 0; j < n && j < RE; j++) {
                 bool focus = (j == it);
-                int al = alert_of(g * MAXE + j);
+                int al = alert_at(g, j);
                 lv_color_t c = C_IDLE;
                 if (al == 1) c = focus ? C_WARN : lv_color_mix(C_WARN, BLACK, 150);
                 else if (al == 2) c = focus ? C_ERR : lv_color_mix(C_ERR, BLACK, 150);
@@ -675,8 +765,8 @@ script:
                 tc[16 + j] = col(c);
                 tw[16 + j] = focus ? ${ring_w_focus} : ${ring_w};
               }
-              tc[22] = col(back ? C_T2 : C_IDLE);
-              tw[22] = back ? ${ring_w_focus} : ${ring_w};
+              tc[MK] = col(back ? C_T2 : C_IDLE);
+              tw[MK] = back ? ${ring_w_focus} : ${ring_w};
             }
             ring::apply(ta0, tl, tv, tc, tw, zoomed, ${zoom_anim_ms});
           } else {

@@ -1,0 +1,88 @@
+# Grupa "kalendarz": nadchodzące wydarzenia z jednego lub kilku kalendarzy HA (wspólna lista po czasie).
+# Zastępuje group_card dla tej grupy. Liczba pozycji = liczba wydarzeń (dynamicznie, max cal::MAX_EV = 12).
+# OK na wydarzeniu = szczegóły (godziny, miejsce, opis); OK / BACK / obrót = powrót.
+# Vars:
+#   grp       numer grupy
+#   name      nazwa grupy na ekranie
+#   icon      kod MDI dużej ikony grupy (lista f_icon_l w ui_base.yaml), np. "\U000F00ED"
+#   entities  encje kalendarzy, po przecinku: "calendar.dom, calendar.praca"
+#   hours     zakres w godzinach od teraz, np. "168" (7 dni)
+#   max       maks. liczba wydarzeń (<= 12)
+#   rel_hours do ilu godzin przed startem pokazywać czas względny ("ZA 20 MIN"), np. "3"
+# Wymaga w HA: Ustawienia > Urządzenia > ESPHome > Konfiguruj > "Zezwalaj na wykonywanie akcji Home Assistant".
+esphome:
+  on_boot:
+    - priority: 600
+      then:
+        - lambda: |-
+            id(group_sizes)[${grp}] = 1;              // do pierwszej odpowiedzi: jedna pozycja "BRAK WYDARZEŃ"
+            id(group_names)[${grp}] = "${name}";
+            id(group_icons)[${grp}] = "${icon}";
+            id(group_color)[${grp}] = ${c_role_system};
+            id(group_kind)[${grp}] = 1;
+            id(cal_group) = ${grp};
+            id(cal_rel_s) = ${rel_hours} * 3600;
+            cal::now_fn = []() -> int64_t { auto t = id(ha_time).now(); return t.is_valid() ? (int64_t) t.timestamp : 0; };
+time:
+  - platform: homeassistant
+    id: ha_time
+    timezone: Europe/Warsaw
+script:
+  - id: cal_fetch
+    mode: single
+    then:
+      - if:
+          condition:
+            api.connected:
+          then:
+            - logger.log: { tag: cal, format: "pobieram wydarzenia: ${entities}" }
+            - homeassistant.action:
+                action: calendar.get_events
+                data:
+                  entity_id: ${entities}
+                  duration: "${hours}:00:00"
+                capture_response: true
+                on_success:
+                  - lambda: |-
+                      cal::begin();
+                      for (JsonPairConst kv : response) {
+                        JsonArrayConst list = kv.value()["events"].as<JsonArrayConst>();
+                        for (JsonObjectConst e : list)
+                          cal::add(e["start"].as<const char *>(), e["end"].as<const char *>(), e["summary"].as<const char *>(),
+                                   e["description"].as<const char *>(), e["location"].as<const char *>());
+                      }
+                      int n = cal::finish(${max} < cal::MAX_EV ? ${max} : cal::MAX_EV);
+                      ESP_LOGI("cal", "wydarzen: %d", n);
+                      id(cal_apply).execute();
+                on_error:
+                  - logger.log:
+                      tag: cal
+                      level: WARN
+                      format: "calendar.get_events nie powiodlo sie: %s (czy urzadzenie ma zgode na akcje HA?)"
+                      args: [ 'error.c_str()' ]
+  # Liczba pozycji w grupie = liczba wydarzeń (min. 1: "BRAK WYDARZEŃ")
+  - id: cal_apply
+    then:
+      - lambda: |-
+          int n = (int) cal::evs.size();
+          int g = id(cal_group);
+          id(group_sizes)[g] = n > 0 ? n : 1;
+          if (id(cur_group) == g && id(cur_item) >= id(group_sizes)[g]) id(cur_item) = id(group_sizes)[g] - 1;
+          if (id(cur_group) == g && id(nav_level) == 2 && n == 0) id(nav_level) = 1;
+      - script.execute: ui_render
+interval:
+  - interval: 5min
+    then:
+      - script.execute: cal_fetch
+  - interval: 20s                                    # pierwsze pobranie po połączeniu z HA (ponawiane do skutku)
+    then:
+      - if:
+          condition:
+            lambda: 'return !cal::loaded;'
+          then:
+            - script.execute: cal_fetch
+  - interval: 30s                                    # czas względny ("ZA 20 MIN") i usuwanie zakończonych
+    then:
+      - lambda: |-
+          if (cal::prune(cal::now())) id(cal_apply).execute();
+          else if (id(cur_group) == id(cal_group)) id(ui_render).execute();

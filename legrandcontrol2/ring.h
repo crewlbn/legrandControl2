@@ -29,7 +29,7 @@
 
 namespace ring {
 
-static const int N = 23;     // 0-15 grupy i kropki, 16-21 encje, 22 marker powrotu (jedna grupa)
+static const int N = 29;     // 0-15 grupy i kropki, 16-27 encje (max 12, kalendarz), 28 marker powrotu (jedna grupa)
 static const int NB_MAX = 48;
 typedef uint64_t Mask;
 

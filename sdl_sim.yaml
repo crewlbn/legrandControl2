@@ -55,6 +55,24 @@ script:
               }
             }
           }
+          if (id(cal_group) >= 0) {                     // kalendarz: stały "teraz" i przykładowe wydarzenia
+            struct tm tmv = {};
+            tmv.tm_year = 2026 - 1900; tmv.tm_mon = 2; tmv.tm_mday = 13; tmv.tm_hour = 9; tmv.tm_min = 40; tmv.tm_isdst = -1;
+            const int64_t now = (int64_t) mktime(&tmv);
+            cal::fake_now = now;
+            cal::evs.clear();
+            auto ev = [&](int64_t s0, int64_t len, const char *t, const char *loc, const char *d, bool ad = false) {
+              cal::Ev e; e.start = s0; e.end = s0 + len; e.title = cal::sanitize(t, true, 96);
+              e.loc = cal::sanitize(loc, false, 96); e.desc = cal::sanitize(d, false, 280); e.allday = ad; cal::evs.push_back(e);
+            };
+            ev(now - 20 * 60, 50 * 60, "Spotkanie zespołu", "Biuro, sala 2", "Plan sprintu i przegląd zadań.");
+            ev(now + 25 * 60, 30 * 60, "Odebrać paczkę 📦", "Paczkomat WAW123", "");
+            ev(now + 6 * 3600, 3600, "Trening", "", "Basen");
+            ev(now - 9 * 3600 - 40 * 60 + 24 * 3600, 24 * 3600, "Urodziny Ani", "", "", true);
+            ev(now + 3 * 86400 + 2 * 3600, 2 * 3600, "Przegląd auta", "Serwis Bosch, ul. Długa 5", "Wymiana oleju i klocków. Zabrać dowód rejestracyjny.");
+            cal::loaded = true;
+            id(group_sizes)[id(cal_group)] = (int) cal::evs.size();
+          }
           if (id(sim_nan) && id(cur_item) >= 0) {
             int e = id(cur_group) * 6 + id(cur_item);
             id(ent_val)[e] = NAN; id(ent_aux)[e] = NAN;

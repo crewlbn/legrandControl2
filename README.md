@@ -61,6 +61,7 @@ Projekt integruje się natywnie z **Home Assistant** (przez API ESPHome) i wykor
 LegrandControl2/
 ├── fonts/                          # Nunito (tekst, cyfry tabelaryczne), Material Design Icons (ikony)
 ├── legrandcontrol2/
+│   ├── calendar.h                  # Kalendarz: parsowanie wydarzeń, czas względny i bezwzględny
 │   ├── display/
 │   │   ├── boe180.yaml             # Ekran 1.8" BOE ST77916 (QSPI)
 │   │   ├── gc9b72.yaml             # Ekran 2.1" GC9B72 (SPI)
@@ -110,7 +111,10 @@ LegrandControl2/
 | `climate.yaml` | `climate.*` | `entity` | edycja temp. docelowej (krok 0,5°, zakres `min_temp`..`max_temp` z HA). Łuk = temperatura docelowa, biała kreska = aktualna |
 | `sensor.yaml` | `sensor.*` | `entity`, `unit`, `dec`, `icon`, `warn_lo`, `err_lo` | brak (tylko odczyt) |
 | `link_status.yaml` | lokalne API / Wi-Fi | `link: api` lub `wifi` | brak (tylko odczyt) |
+| `calendar.yaml` | `calendar.*` (jeden lub kilka, po przecinku) | zamiast `group_card`: `grp`, `name`, `icon`, `entities`, `hours`, `max` (≤ 12), `rel_hours` | szczegóły wydarzenia (godziny, miejsce, opis); OK / BACK / obrót = powrót |
 | `flag.yaml` | `binary_sensor.*` (dodatek do encji o tym samym `grp`/`idx`) | `entity`, `level` (1 amber, 2 crimson) | okno przy termostacie (`OKNO`), przeszkoda przy bramie (`PRZESZKODA`) |
+
+**Kalendarz** (`templates/calendar.yaml`) to cała grupa: urządzenie co 5 minut wywołuje `calendar.get_events` (zakres `hours` od teraz) i składa wydarzenia ze wszystkich podanych kalendarzy w jedną listę po czasie. Każde wydarzenie to jedna pozycja w grupie (liczba pozycji zmienia się sama, max 12). Ekran wydarzenia: czas względny dla najbliższych (`ZA 25 MIN`, do `rel_hours` godzin), dalej godzina (`15:40`) i dzień (`DZIŚ`, `JUTRO`, `PN 16.03`), trwające: `DO 10:10` i pigułka `TERAZ`, całodniowe: `CAŁY DZIEŃ`. Brak wydarzeń: `BRAK WYDARZEŃ`. Emoji i znaki spoza czcionek są pomijane. Czas z HA (`time: homeassistant`, Europe/Warsaw). Wymaga zgody na akcje HA (rozdział 4); błąd widać w logu `[cal]`. Obecnie jedna grupa kalendarza na urządzenie.
 
 Encja, której nie ma w HA albo jest niedostępna, pokazuje `--`, a OK jest na niej ignorowane (powód w logu `[enter]`). Długie nazwy są skracane z `...`.
 

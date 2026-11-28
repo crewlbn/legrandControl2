@@ -14,6 +14,7 @@ Lista: `entities/dom.yaml` (wspólna dla urządzenia i symulatora). Encje z praw
 | BRAMY | `cover.nice_cover_2` | garage (`gate`) | BRAMA 2 | nazwa, typ (brama / furtka / drzwi) |
 | POGODA | `sensor.stacja_pogody_..._weather_outdoor_module_temperature` | sensor (°C, 1 miejsce) | NA ZEWNĄTRZ | |
 | POGODA | `sensor.stacja_pogody_..._deszczomierz_rain` | sensor (mm, 1 miejsce) | DESZCZ | jednostka (mm czy mm/h) |
+| KALENDARZ | `calendar.dom` | calendar (7 dni, max 12) | wydarzenia | **wymyślona**: podaj prawdziwe encje `calendar.*` |
 | SYSTEM | połączenie z HA (lokalnie) | link_status | HOME ASSISTANT | |
 | SYSTEM | Wi-Fi (lokalnie) | link_status | WI-FI | |
 
@@ -22,6 +23,7 @@ Lista: `entities/dom.yaml` (wspólna dla urządzenia i symulatora). Encje z praw
 - `cover.*` (brama): stan `open`/`closed`/`opening`/`closing`/`stopped`. Akcje `cover.open_cover`, `cover.close_cover`, `cover.stop_cover`.
 - `climate.*`: `current_temperature`, `temperature` (cel), stan (`off` = WYŁ.), `hvac_action` (`heating`/`cooling`/`idle`), `current_humidity` (opcjonalnie), `min_temp`, `max_temp`. Akcja `climate.set_temperature`.
 - `sensor.*`: stan liczbowy.
+- `calendar.*`: akcja `calendar.get_events` (odpowiedź: `start`, `end`, `summary`, `description`, `location`).
 
 ## Symulator
 `sdl_sim.yaml` wpisuje wartości według rodzaju encji (nie łączy się z HA). Klawisze: `D` offline HA, `N` NAN na bieżącej encji, `A` alarmy (przeszkoda na pierwszej bramie, okno na pierwszym termostacie).

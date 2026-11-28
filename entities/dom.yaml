@@ -2,7 +2,7 @@
 # grp = numer grupy od 0, idx = numer encji w grupie od 0, count w group_card = liczba encji.
 # Ikony: kody Material Design Icons (muszą być na liście glyphs w legrandcontrol2/ui_base.yaml).
 substitutions:
-  total_groups: "5"
+  total_groups: "6"
 packages:
   # ===== GRUPA 0: OŚWIETLENIE =====
   grp_0: !include { file: ../templates/group_card.yaml, vars: { grp: "0", icon: "\U000F1253", role: "light", name: "OŚWIETLENIE", count: "4" } }
@@ -22,9 +22,11 @@ packages:
   grp_3: !include { file: ../templates/group_card.yaml, vars: { grp: "3", icon: "\U000F0595", role: "cool", name: "POGODA", count: "2" } }
   g3_e0: !include { file: ../templates/sensor.yaml,  vars: { grp: "3", idx: "0", title: "NA ZEWNĄTRZ", entity: "sensor.stacja_pogody_stacja_pogody_stacja_pogody_weather_outdoor_module_temperature", unit: "°C", dec: "1", icon: "\U000F050F", warn_lo: "-100000", err_lo: "-100000" } }
   g3_e1: !include { file: ../templates/sensor.yaml,  vars: { grp: "3", idx: "1", title: "DESZCZ",      entity: "sensor.stacja_pogody_stacja_pogody_stacja_pogody_deszczomierz_rain", unit: "mm", dec: "1", icon: "\U000F0597", warn_lo: "-100000", err_lo: "-100000" } }  # TODO: jednostka (mm lub mm/h)
-  # ===== GRUPA 4: SYSTEM (lokalnie, bez HA) =====
-  grp_4: !include { file: ../templates/group_card.yaml, vars: { grp: "4", icon: "\U000F0493", role: "system", name: "SYSTEM", count: "2" } }
-  g4_e0: !include { file: ../templates/link_status.yaml, vars: { grp: "4", idx: "0", title: "HOME ASSISTANT", link: "api" } }
-  g4_e1: !include { file: ../templates/link_status.yaml, vars: { grp: "4", idx: "1", title: "WI-FI",          link: "wifi" } }
+  # ===== GRUPA 4: KALENDARZ (nadchodzące wydarzenia; kilka kalendarzy = jedna lista po czasie) =====
+  grp_4: !include { file: ../templates/calendar.yaml, vars: { grp: "4", name: "KALENDARZ", icon: "\U000F00ED", entities: "calendar.dom", hours: "168", max: "12", rel_hours: "3" } }  # TODO: prawdziwe encje calendar.*
+  # ===== GRUPA 5: SYSTEM (lokalnie, bez HA) =====
+  grp_5: !include { file: ../templates/group_card.yaml, vars: { grp: "5", icon: "\U000F0493", role: "system", name: "SYSTEM", count: "2" } }
+  g5_e0: !include { file: ../templates/link_status.yaml, vars: { grp: "5", idx: "0", title: "HOME ASSISTANT", link: "api" } }
+  g5_e1: !include { file: ../templates/link_status.yaml, vars: { grp: "5", idx: "1", title: "WI-FI",          link: "wifi" } }
   # Opcjonalnie: czujnik okna dla termostatu / przeszkody dla bramy (ten sam grp/idx co encja):
   # g1_e0_okno: !include { file: ../templates/flag.yaml, vars: { grp: "1", idx: "0", entity: "binary_sensor.okno_biuro", level: "1" } }

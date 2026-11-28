@@ -873,6 +873,19 @@ lvgl:
             text: ""
             text_font: f_name
             text_color: ${c_text_2}
+        # Kalendarz: szczegóły wydarzenia (miejsce, opis); mieści się w kole r < 143 (strefa pierścieni)
+        - label:
+            id: lbl_detail
+            align: CENTER
+            y: 28
+            width: 220
+            height: 100
+            long_mode: WRAP
+            text_align: CENTER
+            hidden: true
+            text: ""
+            text_font: f_cap
+            text_color: ${c_text_2}
         # Pigułka statusu (radius 999), ukryta gdy brak statusu
         - obj:
             id: pill
