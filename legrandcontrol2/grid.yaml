@@ -24,13 +24,14 @@ substitutions:
   g_r4: "84"
   g_r5: "112"
   g_w_r2: "240"
+  g_w_r2_cal: "248"    # szczegóły wydarzenia: dzień i godziny w f_name 22 (cięciwa na górze tuszu ok. 255 px)
   g_w_r0: "250"
   g_w_r3: "240"
   g_w_r3_fc: "180"     # prognoza: węzły na okręgu zawężają nazwę
   g_w_r4: "210"
   g_off_hero: "6"      # f_hero w R0: R0 + 2 (cyfry 2 px nad środkiem ramki)
   # kalendarz, szczegóły wydarzenia: ramka z przewijaniem pod napisem nad (dzień i godziny), nad pigułką strony
-  g_cal_box_y: "22"
+  g_cal_box_y: "26"
   g_cal_box_w: "224"   # cięciwa na dolnej linii (+84) ok. 230 px
   g_cal_lines: "4"     # linii f_name na stronę
   # wygaszacz

@@ -401,7 +401,7 @@ script:
               day = dl;
               day_hl = (dl == "DZIŚ");
               if (cal_detail) {
-                dwhen = (dl.empty() ? "" : dl + "  ·  ") + (ev.allday ? std::string("CAŁY DZIEŃ") : cal::hhmm(ev.start) + "–" + cal::hhmm(ev.end));
+                dwhen = (dl.empty() ? "" : dl + " · ") + (ev.allday ? std::string("CAŁY DZIEŃ") : cal::hhmm(ev.start) + "–" + cal::hhmm(ev.end));
                 detail = ev.loc;
                 if (!ev.desc.empty()) detail += (detail.empty() ? "" : "\n\n") + ev.desc;
               } else if (ev.allday) {
@@ -795,6 +795,8 @@ script:
             if (!gview && !back && !caption.empty() && caption != name) {
               lv_label_set_text(id(lbl_room), caption.c_str());
               lv_obj_set_style_text_color(id(lbl_room), (CAL && (day_hl || cal_detail)) ? C_ACC : C_T3, 0);
+              lv_obj_set_style_text_font(id(lbl_room), cal_detail ? id(f_name) : id(f_cap), 0);
+              lv_obj_set_width(id(lbl_room), cal_detail ? ${g_w_r2_cal} : ${g_w_r2});   // szczegóły: dzień i godziny większe (główna informacja tego widoku)
               lv_obj_remove_flag(id(lbl_room), LV_OBJ_FLAG_HIDDEN);
             } else lv_obj_add_flag(id(lbl_room), LV_OBJ_FLAG_HIDDEN);
           }
