@@ -17,7 +17,7 @@ struct Pt {
 };
 
 static const int MAX_H = 13;     // godziny: teraz + 12
-static const int MAX_D = 5;      // dni: dziś + 4
+static const int MAX_D = 6;      // dni: dziś + 5
 inline std::vector<Pt> hours, days;
 inline bool loaded_h = false, loaded_d = false;
 inline std::string cur_cond;     // stan encji weather (aktualne warunki)

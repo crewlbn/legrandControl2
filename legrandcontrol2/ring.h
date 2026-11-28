@@ -61,6 +61,11 @@ struct Content {
   float dot = NAN;           // tryb 1: kropka (np. aktualna temperatura), 0-100
   int width = 10;
   uint32_t c_fill = 0, c_track = 0, c_off = 0;
+  // tryb 5: pierścień prognozy (tylko odczyt): podziałka + łuk temperatur albo słupki opadów
+  int fn = 0;                // liczba pozycji (12 godzin albo 6 dni), pozycja k na kącie 270 + k * 360 / fn
+  uint32_t fcol[12] = {};    // kolor odcinka łuku temperatur (0 = brak)
+  float fbar[12] = {};       // długość słupka opadów w px (0 = brak)
+  uint32_t c_tick = 0;
 };
 inline Content C;
 inline State S;
@@ -308,6 +313,17 @@ inline void draw_content(const Target &t, float cx, float cy) {
       band(t, cx, cy, rr + 4, w + 8, a - 1.9f, 3.8f, 0x000000, 255);   // czarna obwódka
       band(t, cx, cy, rr + 3, w + 6, a - 0.9f, 1.8f, 0xF1F5F9, 255);
     }
+  } else if (C.mode == 5) {
+    const int n = C.fn > 0 && C.fn <= 12 ? C.fn : 12;
+    const float step = 360.0f / n;
+    for (int k = 0; k < n; k++) {
+      const float a = 270.0f + k * step;
+      // podziałka: krótkie kreski na zewnątrz pasma, mocniejsze co 3 pozycje (12, 3, 6, 9)
+      const bool major = (n == 12) ? (k % 3 == 0) : true;
+      band(t, cx, cy, rr + 8, major ? 6.0f : 3.0f, a - (major ? 0.7f : 0.5f), major ? 1.4f : 1.0f, C.c_tick, 255);
+      if (C.fcol[k]) band(t, cx, cy, rr - 3, 4.0f, a - step / 2.0f + 1.5f, step - 3.0f, C.fcol[k], 255);   // łuk temperatur
+      if (C.fbar[k] > 0.5f) band(t, cx, cy, rr - 2, C.fbar[k], a - 2.6f, 5.2f, C.c_fill, 255);           // słupek opadów
+    }
   } else {
     uint32_t c = (C.mode == 3) ? C.c_track : C.c_fill;
     int opa = (C.mode == 2) ? 204 : (C.mode == 4 ? 128 : 255);
@@ -484,12 +500,13 @@ inline void refresh(Mask m) {
 }
 
 // Unieważnienie pierścienia treści w zakresie kątów [a, b] (cały okrąg: a = 0, b = 360).
-inline void invalidate_content(float a, float b, int w) {
+inline void invalidate_content(float a, float b, int w, int rr = 0) {
   if (S.obj == nullptr) return;
+  if (rr == 0) rr = content_r;
   if (b - a >= 359.0f) {
     for (int g = 0; g < 6; g++) {
       lv_area_t ar;
-      span_area_r(content_r, w + 2, g * 60.0f - 2.0f, (g + 1) * 60.0f + 2.0f, &ar);
+      span_area_r(rr, w + 2, g * 60.0f - 2.0f, (g + 1) * 60.0f + 2.0f, &ar);
       lv_obj_invalidate_area(S.obj, &ar);
     }
     return;
@@ -505,11 +522,14 @@ inline void invalidate_content(float a, float b, int w) {
 inline void set_content(const Content &n) {
   Content &o = C;
   bool look = (o.mode != n.mode || o.width != n.width || o.c_fill != n.c_fill || o.c_track != n.c_track ||
-               o.c_off != n.c_off || o.fill != n.fill);
+               o.c_off != n.c_off || o.fill != n.fill || o.fn != n.fn || o.c_tick != n.c_tick ||
+               memcmp(o.fcol, n.fcol, sizeof(o.fcol)) != 0 || memcmp(o.fbar, n.fbar, sizeof(o.fbar)) != 0);
   if (look) {
     int w = o.width > n.width ? o.width : n.width;
+    bool f5 = (o.mode == 5 || n.mode == 5);
     o = n;
-    invalidate_content(0, 360, w + 4);
+    if (f5) invalidate_content(0, 360, 34, content_r + 10);   // podziałka sięga r + 8
+    else invalidate_content(0, 360, w + 4);
     return;
   }
   if (n.mode == 1) {

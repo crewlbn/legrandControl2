@@ -79,6 +79,8 @@ Pomiar: `zoom_perf: "1"` + `zoom_selftest: "1"` w `layout_zoom.yaml`.
 - Kolor tylko przy alarmie: linia i cienki pierścień amber (ostrzeżenie, np. brama otwarta, okno, brak HA) albo crimson (awaria, np. przeszkoda). Bez alarmu cały ekran w neutralnych odcieniach.
 - Alarmy: przeszkoda w bramie (2), brama otwarta / w ruchu / zatrzymana (1), okno przy termostacie (1), alerty czujników (1/2), brak HA (1). Encje z `saver_ignore` pomijane. Nowy alarm poziomu 2 budzi ekran i prowadzi do encji.
 
-## Prognoza pogody
-- Tylko odczyt, bez pierścienia treści. Układ w kole r < 143: ikona + temperatura (72 px) > opady (22 px; akcent, gdy będzie padać) > trend (16 px) > 4 punkty (godzina / dzień, ikona, temperatura; ikony z opadami w akcencie).
-- Odpowiedzi weather.get_forecasts są przycinane po stronie HA (`response_template`), więc urządzenie parsuje 13 + 5 punktów.
+## Prognoza pogody (styl tarczy zegarka)
+- Środek jak w innych encjach (ikona -56, wartość 72 px, nazwa 22 px przy szerokości 180 px, podpis 16 px), żeby położenie głównych elementów było spójne z resztą systemu.
+- Węzły na okręgu r = 124 (godziny) / 114 (dni), w strefie r < 143. Godziny stoją na pozycjach tarczy zegara (14:00 = "2"), bieżąca w pigułce. Nazwa grupy u góry jest ukryta (miejsce na węzeł "12").
+- Pierścień prognozy (ring.h, tryb 5) w paśmie pierścienia treści: podziałka (12/3/6/9 mocniej), łuk temperatur (błękit <= 0°, jasny slate ~12°, koral >= 25°; bez amber/crimson zarezerwowanych dla alarmów) albo słupki opadów (akcent, długość od mm). Wyraźnie inny niż ciągły okrąg sterowania, więc nie myli się z encją do edycji.
+- Odpowiedzi weather.get_forecasts są przycinane po stronie HA (`response_template`).

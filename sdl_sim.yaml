@@ -65,10 +65,10 @@ script:
             static const float HT[] = {7, 8, 9, 10, 11, 12, 11, 10, 9, 8, 6, 5, 4};
             fc::hours.clear();
             for (int i = 0; i < 13; i++) { fc::Pt p; p.t = h0 + i * 3600; p.temp = HT[i]; p.cond = HC[i]; p.precip = (i >= 5 && i <= 8) ? 1.2f : 0; fc::hours.push_back(p); }
-            static const char *DC[] = {"rainy", "partlycloudy", "sunny", "snowy-rainy", "cloudy"};
-            static const float DT[] = {12, 14, 16, 5, 8}, DL[] = {4, 6, 7, -1, 2};
+            static const char *DC[] = {"rainy", "partlycloudy", "sunny", "snowy-rainy", "cloudy", "sunny"};
+            static const float DT[] = {12, 14, 16, 5, 8, 22}, DL[] = {4, 6, 7, -1, 2, 11};
             fc::days.clear();
-            for (int i = 0; i < 5; i++) { fc::Pt p; p.t = h0 + i * 86400; p.temp = DT[i]; p.tlow = DL[i]; p.cond = DC[i]; fc::days.push_back(p); }
+            for (int i = 0; i < 6; i++) { fc::Pt p; p.t = h0 + i * 86400; p.temp = DT[i]; p.tlow = DL[i]; p.cond = DC[i]; fc::days.push_back(p); }
             fc::cur_cond = "partlycloudy"; fc::cur_temp = 7.3f; fc::loaded_h = fc::loaded_d = true;
           }
           if (id(cal_group) >= 0) {                     // kalendarz: stały "teraz" i przykładowe wydarzenia
