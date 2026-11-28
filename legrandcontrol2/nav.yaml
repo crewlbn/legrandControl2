@@ -947,7 +947,7 @@ script:
             const float gap = ${ring_gap};
             const float span = 360.0f / G;
             const float slot_len = span - gap;
-            auto slot_a0 = [&](int i) -> float { return 270.0f + i * span + gap / 2.0f; };
+            auto slot_a0 = [&](int i) -> float { return 270.0f - span / 2.0f + i * span + gap / 2.0f; };   // grupa 0 na środku u góry
             const bool zoomed = (lvl >= 1);
 
             // --- Geometria docelowa: poziom 0 (równe segmenty grup) albo poziom 1/2 (duży łuk + kropki) ---
@@ -968,7 +968,7 @@ script:
               }
               const float pad = 6.0f;
               float Wg = W + 2 * pad;                                    // luka = ostatni element grupy (powrót do grup)
-              float c = 270.0f + (g + 0.5f) * span;
+              float c = 270.0f + g * span;                              // środek segmentu grupy
               float gc = ${zoom_anchor} ? (slot_a0(g) - gap / 2.0f - Wg / 2.0f) : (c + 180.0f);   // środek luki
               gap_c = gc;
               float Es = gc + Wg / 2.0f, Er = 360.0f - Wg, espan = Er / n;
