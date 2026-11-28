@@ -957,24 +957,31 @@ script:
             for (int j = 0; j < RE; j++) { ta0[16 + j] = slot_a0(g) + j * slot_len / n; tl[16 + j] = (j < n) ? slot_len / n : 0.0f; tv[16 + j] = 0; }
             ta0[MK] = 264.0f; tl[MK] = 12.0f; tv[MK] = 0;
             float gap_c = NAN;                                         // środek luki (pozycja "powrót do grup")
+            static bool prev_zoomed = false;                           // przejście: wejście w grupę / wyjście do grup
+            const bool entering = zoomed && !prev_zoomed, exiting = !zoomed && prev_zoomed;
+            prev_zoomed = zoomed;
+            // geometria poziomu encji (liczona też na poziomie grup: start zwijania przy wyjściu)
+            int D = G - 1;
+            float dlen = 0, dgap = 0, W = 12.0f;                        // przy jednej grupie: marker powrotu 12°
+            if (D > 0) {
+              dlen = fminf((float) ${zoom_dot_max}, 54.0f / (1.5f * D));   // kropki maleją przy wielu grupach, ale nie znikają
+              if (dlen < 1.5f) dlen = 1.5f;
+              dgap = dlen * 0.5f;
+              W = D * dlen + (D - 1) * dgap;
+            }
+            const float pad = 6.0f;
+            const float Wg = W + 2 * pad;                                // luka = ostatni element grupy (powrót do grup)
+            const float c = 270.0f + g * span;                           // środek segmentu grupy
+            const float gc = ${zoom_anchor} ? (slot_a0(g) - gap / 2.0f - Wg / 2.0f) : (c + 180.0f);   // środek luki
+            const float Es = gc + Wg / 2.0f, Er = 360.0f - Wg, espan = Er / n;
+            // wyjście: łuk grupy pojawia się na całej długości łuku encji i zwija do swojego segmentu
+            if (exiting) ring::set_start(g, Es + gap / 2.0f, Er - gap);
             if (zoomed) {
-              int D = G - 1;
-              float dlen = 0, dgap = 0, W = 12.0f;                      // przy jednej grupie: marker powrotu 12°
-              if (D > 0) {
-                dlen = fminf((float) ${zoom_dot_max}, 54.0f / (1.5f * D));   // kropki maleją przy wielu grupach, ale nie znikają
-                if (dlen < 1.5f) dlen = 1.5f;
-                dgap = dlen * 0.5f;
-                W = D * dlen + (D - 1) * dgap;
-              }
-              const float pad = 6.0f;
-              float Wg = W + 2 * pad;                                    // luka = ostatni element grupy (powrót do grup)
-              float c = 270.0f + g * span;                              // środek segmentu grupy
-              float gc = ${zoom_anchor} ? (slot_a0(g) - gap / 2.0f - Wg / 2.0f) : (c + 180.0f);   // środek luki
               gap_c = gc;
-              float Es = gc + Wg / 2.0f, Er = 360.0f - Wg, espan = Er / n;
               for (int j = 0; j < n && j < RE; j++) { ta0[16 + j] = Es + j * espan + gap / 2.0f; tl[16 + j] = espan - gap; tv[16 + j] = 1; }
               tv[g] = 0;
-              ta0[g] = Es + gap / 2.0f; tl[g] = Er - gap;                // łuk grupy rozwija się w łuk encji (i zwija z powrotem)
+              const int fj = (back || it >= RE) ? 0 : it;                // wejście: łuk grupy zwęża się do encji z fokusem i w nią przechodzi
+              ta0[g] = ta0[16 + fj]; tl[g] = tl[16 + fj];
               for (int k = 1; k <= D; k++) {                             // kolejność cykliczna: g+1, g+2, ... po dużym łuku
                 int gi = (g + k) % G;
                 ta0[gi] = gc - Wg / 2.0f + pad + (k - 1) * (dlen + dgap); tl[gi] = dlen; tv[gi] = 1;
@@ -1023,11 +1030,7 @@ script:
               tw[MK] = back ? ${ring_w_focus} : ${ring_w};
             }
             ring::set_pattern(tp);
-            {                                                          // zoom_anchor 1: wejście = ruch zgodnie z ruchem wskazówek, wyjście = przeciwnie
-              static bool prev_zoomed = false;
-              ring::S.dir = (${zoom_anchor} && zoomed != prev_zoomed) ? (zoomed ? 1 : -1) : 0;
-              prev_zoomed = zoomed;
-            }
+            ring::S.dir = ${zoom_anchor} ? (entering ? 1 : (exiting ? -1 : 0)) : 0;   // zoom_anchor 1: wejście zgodnie z ruchem wskazówek, wyjście przeciwnie
             {                                                          // kąty dla pierścienia LED (od góry, zgodnie z ruchem wskazówek)
               auto top = [](float a) { return ring::norm(a - 270.0f); };
               UiState &u = ui_state;

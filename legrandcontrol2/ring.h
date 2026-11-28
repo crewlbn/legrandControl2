@@ -46,6 +46,8 @@ struct State {
   int nb = 12, grp = 1;      // kubełki unieważniania i kubełki na jeden prostokąt
   bool no_content = false;   // test wydajności: bez pierścienia treści
   Seg cur[N], from[N], to[N];
+  float start_a0[N] = {}, start_len[N] = {};   // geometria startowa łuku pojawiającego się (set_start), jednorazowo
+  bool start_set[N] = {};
   int dir = 0;               // kierunek ruchu przy następnym apply(): 0 najkrótsza droga, 1 zgodnie z ruchem wskazówek, -1 przeciwnie
   int pat[N] = {};           // wzór segmentu: 0 pełny, 1/2 alarm UWAGA/AWARIA (nacięcia; krótkie kropki: grubsze)
   lv_obj_t *obj = nullptr;
@@ -717,6 +719,11 @@ inline void anim_done(lv_anim_t *) {
 
 // Ustawia cel: geometria (a0, len), widoczność, kolor i grubość każdego z N segmentów.
 // zoomed = stan docelowy to poziom 1/2 (widoczność ustawiana od razu), inaczej na końcu animacji.
+// Geometria, z której pojawi się łuk i przy następnym apply() (np. łuk grupy przy wyjściu z listy encji).
+inline void set_start(int i, float a0, float len) {
+  if (i < 0 || i >= N) return;
+  S.start_a0[i] = a0; S.start_len[i] = len; S.start_set[i] = true;
+}
 // Wzory segmentów (alarm = nacięcia); zmiana odświeża tylko dotknięte segmenty. Wołać przed apply().
 inline void set_pattern(const int *pat) {
   Mask m = 0;
@@ -729,6 +736,7 @@ inline void set_pattern(const int *pat) {
 }
 inline void apply(const float *a0, const float *len, const int *vis, const uint32_t *color, const int *width,
                   bool zoomed, int anim_ms) {
+  struct ClearStart { ~ClearStart() { for (int i = 0; i < N; i++) S.start_set[i] = false; } } clear_start;   // set_start działa tylko raz
   Mask m = 0;
   bool changed = !S.inited;
   for (int i = 0; i < N && !changed; i++) {
@@ -795,6 +803,8 @@ inline void apply(const float *a0, const float *len, const int *vis, const uint3
   lv_anim_delete(&S, anim_exec);
   for (int i = 0; i < N; i++) {
     Seg &c = S.cur[i];
+    if (S.start_set[i] && !c.vis && vis[i]) { c.a0 = S.start_a0[i]; c.len = S.start_len[i]; }
+    S.start_set[i] = false;
     float a = a0[i];
     if (S.dir > 0) {                              // zgodnie z ruchem wskazówek (rozwijanie od stałej krawędzi)
       a -= 360.0f * floorf((a - c.a0) / 360.0f);
