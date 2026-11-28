@@ -2,7 +2,7 @@
 # temperaturę w domu i na zewnątrz oraz jedną linię informacji: alarm (pierścień w kolorze alarmu)
 # albo najbliższe wydarzenie z kalendarza. Po kolejnych M minutach może zgasić podświetlenie.
 # Pierwszy obrót / naciśnięcie tylko budzi: powrót do encji z alarmem, a bez alarmu do ekranu grup.
-# Nowy alarm krytyczny (np. przeszkoda w bramie) budzi ekran sam.
+# Nowy alarm (awaria lub ostrzeżenie, np. przeszkoda w bramie, otwarte okno) budzi ekran sam; brak HA nie budzi.
 # Encję można wyłączyć z alarmów wygaszacza: templates/saver_ignore.yaml.
 # Czasy i jasność: encje "number" w HA (Konfiguracja urządzenia) albo pozycje w grupie USTAWIENIA (templates/setting.yaml).
 # Vars:
@@ -31,6 +31,8 @@ globals:
   - { id: saver_al_g,      type: int, restore_value: no, initial_value: '-1' }
   - { id: saver_al_i,      type: int, restore_value: no, initial_value: '0' }
   - { id: saver_al_crit,   type: int, restore_value: no, initial_value: '0' }
+  - { id: saver_al_cnt,    type: int, restore_value: no, initial_value: '0' }   # encje z alarmem (UWAGA + AWARIA)
+  - { id: saver_cnt0,      type: int, restore_value: no, initial_value: '0' }
 
 number:
   - platform: template
@@ -201,7 +203,7 @@ script:
   - id: saver_scan
     then:
       - lambda: |-
-          int best = 0, bg = -1, bi = 0, crit = 0;
+          int best = 0, bg = -1, bi = 0, crit = 0, cnt = 0;
           std::string text;
           for (int g = 0; g < ${total_groups}; g++) {
             if (id(group_kind)[g] != 0) continue;
@@ -220,6 +222,7 @@ script:
               } else if (k == 4 && id(ent_flag)[e]) { lvl = 1; t = "OKNO OTWARTE · " + id(ent_name)[e]; }
               else if (id(ent_alert)[e] >= 1) { lvl = id(ent_alert)[e]; t = (lvl == 2 ? "AWARIA · " : "UWAGA · ") + id(ent_name)[e]; }
               if (lvl == 2) crit++;
+              if (lvl >= 1) cnt++;
               if (lvl > best) { best = lvl; text = t; bg = g; bi = i; }
             }
           }
@@ -229,6 +232,7 @@ script:
           id(saver_al_g) = bg;
           id(saver_al_i) = bi;
           id(saver_al_crit) = crit;
+          id(saver_al_cnt) = cnt;
           ui_state.saver_alert = best;
           if (id(saver_on)) ui_state.saver = true;
           ui_state.saver_dark = id(saver_dark);
@@ -305,7 +309,7 @@ script:
           call.set_transition_length(800);
           call.perform();
       - script.execute: saver_update
-      - lambda: 'id(saver_crit0) = id(saver_al_crit);'
+      - lambda: 'id(saver_crit0) = id(saver_al_crit); id(saver_cnt0) = id(saver_al_cnt);'
       - lvgl.page.show:
           id: page_saver
           animation: FADE_IN
@@ -347,12 +351,13 @@ interval:
             return;
           }
           id(saver_update).execute();
-          if (id(saver_al_crit) > id(saver_crit0)) {                      // nowy alarm krytyczny: budzi ekran
-            ESP_LOGI("saver", "alarm krytyczny: %s", id(saver_al_text).c_str());
+          if (id(saver_al_crit) > id(saver_crit0) || id(saver_al_cnt) > id(saver_cnt0)) {   // nowa awaria lub ostrzeżenie: budzi ekran
+            ESP_LOGI("saver", "nowy alarm (%s): %s", id(saver_al_lvl) == 2 ? "awaria" : "uwaga", id(saver_al_text).c_str());
             id(saver_wake).execute();
             return;
           }
           id(saver_crit0) = id(saver_al_crit);
+          id(saver_cnt0) = id(saver_al_cnt);
           int off = (int) id(saver_off_min).state;
           if (off > 0 && !id(saver_dark) && now - id(saver_t0) > (uint32_t) off * 60000u) {
             id(saver_dark) = true;
