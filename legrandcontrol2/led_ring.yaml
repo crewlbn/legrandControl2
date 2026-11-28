@@ -10,7 +10,7 @@ substitutions:
   led_top: "0"
   led_cw: "1"
   led_calib: "1"
-  led_bright: "0.35"
+  led_bright: "1.0"
 light:
   - platform: esp32_rmt_led_strip
     id: led_ring
@@ -19,7 +19,7 @@ light:
     pin: ${led_pin}
     num_leds: 8
     chipset: WS2812
-    rgb_order: GRB
+    channel_colors: GRB
     default_transition_length: 0s
     restore_mode: ALWAYS_OFF
     effects:
