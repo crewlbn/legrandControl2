@@ -338,6 +338,7 @@ script:
           int e = g * MAXE + ((back || CAL) ? 0 : it);
           int lvl = id(nav_level);
           bool edit = (lvl == 2) && !CAL;
+          const bool deep = (lvl == 2);                            // poziom 2 (edycja albo szczegóły wydarzenia): ten sam wygląd pierścienia i paska
           const bool cal_detail = CAL && lvl == 2 && !back && it < (int) cal::evs.size();
           bool online = id(ha_online);
           int kind = back ? -1 : (CAL ? -2 : id(ent_kind)[e]);
@@ -367,6 +368,7 @@ script:
           bool use_word = false;               // kalendarz: tekst ("ZA 20 MIN", "CAŁY DZIEŃ") zamiast liczby
           std::string detail;                  // kalendarz: szczegóły (czas, tytuł, miejsce, opis; kolorowanie LVGL)
           std::string day;                     // kalendarz: dzień nad czasem
+          std::string dwhen;                   // kalendarz, szczegóły: dzień i godziny (napis nad)
           ring::Content fcc;                   // prognoza: pierścień (podziałka, łuk temperatur, słupki opadów)
           std::string fcn_txt[12];             // prognoza: tekst węzłów
           int fcn_pos[12] = {-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1};
@@ -399,7 +401,7 @@ script:
               day = dl;
               day_hl = (dl == "DZIŚ");
               if (cal_detail) {
-                ctx = (dl.empty() ? "" : dl + "\n") + (ev.allday ? std::string("CAŁY DZIEŃ") : cal::hhmm(ev.start) + "–" + cal::hhmm(ev.end));
+                dwhen = (dl.empty() ? "" : dl + "  ·  ") + (ev.allday ? std::string("CAŁY DZIEŃ") : cal::hhmm(ev.start) + "–" + cal::hhmm(ev.end));
                 detail = ev.loc;
                 if (!ev.desc.empty()) detail += (detail.empty() ? "" : "\n\n") + ev.desc;
               } else if (ev.allday) {
@@ -710,7 +712,7 @@ script:
 
           // --- Scena centralna ---
           lv_label_set_text(id(lbl_icon), icon.c_str());
-          lv_obj_set_style_text_color(id(lbl_icon), edit ? C_ACC_HI : (unavailable ? C_T3 : C_T2), 0);
+          lv_obj_set_style_text_color(id(lbl_icon), deep ? C_ACC_HI : (unavailable ? C_T3 : C_T2), 0);
           lv_label_set_text(id(lbl_hero), hero.c_str());
           lv_label_set_text(id(lbl_unit), (hero == "--") ? "" : unit.c_str());
           lv_label_set_text(id(lbl_word), word.c_str());
@@ -738,8 +740,8 @@ script:
             lv_obj_remove_flag(id(lbl_ctx), LV_OBJ_FLAG_HIDDEN);
             lv_obj_add_flag(id(lbl_word), LV_OBJ_FLAG_HIDDEN);
             lv_obj_add_flag(id(lbl_day), LV_OBJ_FLAG_HIDDEN);
-            if (cal_detail) {       // szczegóły wydarzenia: czas, pełny tytuł, miejsce, opis; obrót = strony
-              lv_obj_add_flag(id(lbl_icon), LV_OBJ_FLAG_HIDDEN);
+            if (cal_detail) {       // szczegóły wydarzenia: dzień i godziny w napisie nad, w ramce pełny tytuł, miejsce, opis; obrót = strony
+              lv_obj_remove_flag(id(lbl_icon), LV_OBJ_FLAG_HIDDEN);
               lv_obj_add_flag(id(row_num), LV_OBJ_FLAG_HIDDEN);
               lv_obj_add_flag(id(lbl_bigicon), LV_OBJ_FLAG_HIDDEN);
               lv_obj_add_flag(id(lbl_name), LV_OBJ_FLAG_HIDDEN);
@@ -747,7 +749,7 @@ script:
               lv_obj_remove_flag(id(detail_box), LV_OBJ_FLAG_HIDDEN);
               lv_obj_set_style_pad_row(id(detail_inner), 0, 0);       // bez odstępów: linie w siatce co lh (strony bez uciętych linii)
               const int lh = lv_font_get_line_height(lv_obj_get_style_text_font(id(lbl_detail), LV_PART_MAIN));
-              const int H = lh * 6;
+              const int H = lh * ${g_cal_lines};
               lv_obj_set_height(id(detail_box), H);
               lv_obj_update_layout(id(detail_inner));
               const int th = lv_obj_get_height(id(detail_inner));
@@ -755,11 +757,12 @@ script:
               if (cal::page < 0) cal::page = 0;
               if (cal::page > cal::pages - 1) cal::page = cal::pages - 1;
               lv_obj_align(id(detail_inner), LV_ALIGN_TOP_MID, 0, -cal::page * H);
-              if (cal::pages > 1) {
+              if (cal::pages > 1) {                                      // pigułka w akcencie (jak EDYCJA): poziom szczegółów + strona
                 char pb[32];
                 snprintf(pb, sizeof(pb), "%d / %d", cal::page + 1, cal::pages);
-                badge = pb; badge_lvl = 0;
-              }
+                badge = pb;
+              } else badge = "SZCZEGÓŁY";
+              badge_lvl = 3;
             } else if (CAL && !big) {     // wydarzenie: ikona kalendarza u góry, dzień w napisie nad
               lv_obj_remove_flag(id(lbl_icon), LV_OBJ_FLAG_HIDDEN);
               lv_obj_add_flag(id(lbl_bigicon), LV_OBJ_FLAG_HIDDEN);
@@ -788,10 +791,10 @@ script:
                 if (caption.empty() || caption == name) caption = id(ent_cap)[e];
               } else if (caption.empty()) caption = id(ent_cap)[e];
             }
-            if (CAL && !big) caption = day;
-            if (!gview && !back && !cal_detail && !caption.empty() && caption != name) {
+            if (CAL && !big) caption = cal_detail ? dwhen : day;
+            if (!gview && !back && !caption.empty() && caption != name) {
               lv_label_set_text(id(lbl_room), caption.c_str());
-              lv_obj_set_style_text_color(id(lbl_room), (CAL && day_hl) ? C_ACC : C_T3, 0);
+              lv_obj_set_style_text_color(id(lbl_room), (CAL && (day_hl || cal_detail)) ? C_ACC : C_T3, 0);
               lv_obj_remove_flag(id(lbl_room), LV_OBJ_FLAG_HIDDEN);
             } else lv_obj_add_flag(id(lbl_room), LV_OBJ_FLAG_HIDDEN);
           }
@@ -842,7 +845,7 @@ script:
           // --- Nazwa grupy; w układzie A dodatkowo chip + szewrony + pager ---
           bool grp_focus = (lvl == 0);
           lv_label_set_text(id(bar_name), FC ? "PROGNOZA" : id(group_names)[g].c_str());   // prognoza: para PROGNOZA / zakres
-          lv_obj_set_style_text_color(id(bar_name), edit ? C_T3 : (grp_focus ? C_ACC_HI : C_T2), 0);
+          lv_obj_set_style_text_color(id(bar_name), deep ? C_T3 : (grp_focus ? C_ACC_HI : C_T2), 0);
           lv_obj_set_style_bg_opa(id(bar_group), (grp_focus && SINGLE) ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
           lv_obj_set_style_bg_color(id(bar_group), lv_color_mix(C_ACC, BLACK, 64), 0);
           lv_obj_set_style_text_color(id(bar_prev), grp_focus ? C_ACC : C_T3, 0);
@@ -964,7 +967,7 @@ script:
               lv_color_t c = C_IDLE;
               if (al == 1) c = focus ? C_WARN : lv_color_mix(C_WARN, BLACK, 150);
               else if (al == 2) c = focus ? C_ERR : lv_color_mix(C_ERR, BLACK, 150);
-              else if (focus) c = edit ? C_ACC_HI : (lvl == 0 ? lv_color_mix(C_ACC, BLACK, 90) : C_ACC);
+              else if (focus) c = deep ? C_ACC_HI : (lvl == 0 ? lv_color_mix(C_ACC, BLACK, 90) : C_ACC);
               lv_obj_set_style_arc_color(segs[i], c, LV_PART_MAIN);
               lv_obj_set_style_arc_width(segs[i], (focus && lvl > 0) ? ${ring_w_focus} : ${ring_w}, LV_PART_MAIN);
               lv_obj_remove_flag(segs[i], LV_OBJ_FLAG_HIDDEN);
@@ -1058,7 +1061,7 @@ script:
                 lv_color_t c = C_IDLE;
                 if (al == 1) c = focus ? C_WARN : lv_color_mix(C_WARN, BLACK, 150);
                 else if (al == 2) c = focus ? C_ERR : lv_color_mix(C_ERR, BLACK, 150);
-                else if (focus) c = edit ? C_ACC_HI : C_ACC;
+                else if (focus) c = deep ? C_ACC_HI : C_ACC;
                 tc[16 + j] = col(c);
                 tp[16 + j] = al;
                 tw[16 + j] = focus ? ${ring_w_focus} : ${ring_w};

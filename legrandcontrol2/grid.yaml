@@ -29,6 +29,10 @@ substitutions:
   g_w_r3_fc: "180"     # prognoza: węzły na okręgu zawężają nazwę
   g_w_r4: "210"
   g_off_hero: "6"      # f_hero w R0: R0 + 2 (cyfry 2 px nad środkiem ramki)
+  # kalendarz, szczegóły wydarzenia: ramka z przewijaniem pod napisem nad (dzień i godziny), nad pigułką strony
+  g_cal_box_y: "22"
+  g_cal_box_w: "224"   # cięciwa na dolnej linii (+84) ok. 230 px
+  g_cal_lines: "4"     # linii f_name na stronę
   # wygaszacz
   s_date: "-66"
   s_time: "2"          # f_clock: poprawka optyczna jak f_hero

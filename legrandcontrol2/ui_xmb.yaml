@@ -912,8 +912,8 @@ lvgl:
         - obj:
             id: detail_box
             align: CENTER
-            y: 2
-            width: 210
+            y: ${g_cal_box_y}
+            width: ${g_cal_box_w}
             height: 180
             hidden: true
             bg_opa: TRANSP
@@ -926,7 +926,7 @@ lvgl:
               - obj:
                   id: detail_inner
                   align: TOP_MID
-                  width: 210
+                  width: ${g_cal_box_w}
                   height: SIZE_CONTENT
                   bg_opa: TRANSP
                   border_width: 0
@@ -942,7 +942,8 @@ lvgl:
                   widgets:
                     - label:
                         id: lbl_dwhen
-                        width: 210
+                        hidden: true         # dzień i godziny są w napisie nad (R2)
+                        width: ${g_cal_box_w}
                         long_mode: WRAP
                         text_align: CENTER
                         text: ""
@@ -950,7 +951,7 @@ lvgl:
                         text_color: ${c_accent}
                     - label:
                         id: lbl_dtitle
-                        width: 210
+                        width: ${g_cal_box_w}
                         long_mode: WRAP
                         text_align: CENTER
                         text: ""
@@ -958,7 +959,7 @@ lvgl:
                         text_color: ${c_text}
                     - label:
                         id: lbl_detail
-                        width: 210
+                        width: ${g_cal_box_w}
                         long_mode: WRAP
                         text_align: CENTER
                         text: ""
