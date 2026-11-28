@@ -33,6 +33,7 @@ globals:
   - { id: ent_note,  type: 'std::string[192]', restore_value: no }   # ustawienie: opis wartości minimalnej (np. WYŁĄCZONE)
   - { id: ent_cap,   type: 'std::string[192]', restore_value: no }   # napis nad: kategoria (ustawienia) albo typ urządzenia (gdy brak pomieszczenia)
   - { id: ent_ts,    type: 'uint32_t[192]', restore_value: no }      # czujnik: millis() ostatniej zmiany wartości (0 = brak)
+  - { id: ent_rgb,   type: 'uint32_t[192]', restore_value: no }      # wywóz: kolor frakcji (1 = pusty krążek, np. zmieszane)
   - { id: ent_saver_ign, type: 'bool[192]', restore_value: no }     # wygaszacz: pomijaj alarmy tej encji
   - { id: ent_eid,   type: 'std::string[192]', restore_value: no }   # encja HA (pobieranie nazwy i pomieszczenia)
   - { id: ent_room,  type: 'std::string[192]', restore_value: no }   # pomieszczenie (z dom.yaml albo z HA)
@@ -372,6 +373,7 @@ script:
           std::string detail;                  // kalendarz: szczegóły (czas, tytuł, miejsce, opis; kolorowanie LVGL)
           std::string day;                     // kalendarz: dzień nad czasem
           std::string dwhen;                   // kalendarz, szczegóły: dzień i godziny (napis nad)
+          std::vector<uint32_t> wdots;                             // kropki frakcji (status ŚMIECI / nazwa frakcji)
           ring::Content fcc;                   // prognoza: pierścień (podziałka, łuk temperatur, słupki opadów)
           std::string fcn_txt[12];             // prognoza: tekst węzłów
           int fcn_pos[12] = {-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1};
@@ -593,6 +595,7 @@ script:
             else {
               word = (d < 0) ? std::string("--") : waste::rel(d, ymd);
               ctx = waste::date_short(ymd);
+              wdots.push_back(id(ent_rgb)[e]);
               if (ymd == waste::done_ymd) ctx = "WYSTAWIONE";
               else if (d >= 0 && waste::active(d, now)) { badge = "PRZYPOMNIENIE"; badge_lvl = 3; }
             }
@@ -646,6 +649,7 @@ script:
           const bool gview = (lvl == 0);
           std::string gstat;
           if (gview) {
+            wdots.clear();
             has_arc = false;
             ring_mode = 0;
             big = false;
@@ -668,6 +672,7 @@ script:
               else if (k == 8) fcg = true;
               else if (k == 14 && id(ent_raw)[ee]) {
                 int d0 = waste::days_to(id(ent_raw)[ee], cal::now());
+                if (d0 == 0 && !waste::active(0, cal::now())) d0 = -1;   // dziś po odbiorze: pomiń
                 if (d0 >= 0 && d0 < wd) { wd = d0; wymd = id(ent_raw)[ee]; wnames.assign(1, id(ent_name)[ee]); }
                 else if (d0 >= 0 && d0 == wd) wnames.push_back(id(ent_name)[ee]);
               }
@@ -715,6 +720,14 @@ script:
             }
             if (id(group_kind)[g] == 2) { parts.clear(); parts.push_back("NACIŚNIJ POKRĘTŁO"); worst = 0; links = n; }   // akcja: bez OFFLINE
             for (size_t i = 0; i < parts.size() && i < 2; i++) gstat += (i ? "  ·  " : "") + parts[i];
+            if (g == waste::grp && wymd && online) {             // ŚMIECI: dzień + kropki frakcji zamiast nazw
+              gstat = waste::rel(wd, wymd);
+              wdots.clear();                                     // bez kropki bieżącej pozycji (podgląd encji)
+              for (int i = 0; i < n && i < MAXE; i++) {
+                const int ee = g * MAXE + i;
+                if (id(ent_kind)[ee] == 14 && id(ent_raw)[ee] == wymd) wdots.push_back(id(ent_rgb)[ee]);
+              }
+            }
             if (worst == 2) { badge = "AWARIA"; badge_lvl = 2; }
             else if (!online && links < n) { badge = "OFFLINE"; badge_lvl = 1; }
             else if (worst == 1) { badge = "UWAGA"; badge_lvl = 1; }
@@ -758,6 +771,39 @@ script:
           lv_obj_set_style_text_color(id(lbl_name), preview ? C_T3 : C_T2, 0);
           lv_label_set_text(id(lbl_name), name.c_str());
           lv_label_set_text(id(lbl_ctx), ctx.c_str());
+          // --- Kropki frakcji: za statusem grupy ŚMIECI ("JUTRO ● ●") albo przed nazwą frakcji; całość wyśrodkowana ---
+          {
+            lv_obj_t *wd[6] = { id(wdot0), id(wdot1), id(wdot2), id(wdot3), id(wdot4), id(wdot5) };
+            const int nd = (int) std::min<size_t>(wdots.size(), 6), DS = 12, DG = 6;
+            lv_obj_t *lbl = gview ? id(lbl_gstat) : id(lbl_name);
+            const int ly = gview ? ${g_r3} : ${g_r3};
+            int tw = 0;
+            if (nd) {
+              lv_point_t sz;
+              lv_text_get_size(&sz, lv_label_get_text(lbl), lv_obj_get_style_text_font(lbl, LV_PART_MAIN), 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+              tw = sz.x;
+            }
+            const int dw = nd ? nd * DS + (nd - 1) * DG : 0, gap = nd ? 10 : 0, total = tw + gap + dw;
+            // status grupy: tekst, potem kropki; nazwa frakcji: kropka, potem tekst
+            const int tx = gview ? (-total / 2 + tw / 2) : (total / 2 - tw / 2);
+            lv_obj_align(id(lbl_gstat), LV_ALIGN_CENTER, (gview && nd) ? tx : 0, ${g_r3});
+            lv_obj_align(id(lbl_name), LV_ALIGN_CENTER, (!gview && nd) ? tx : 0, ly);
+            const int dx0 = gview ? (-total / 2 + tw + gap) : (-total / 2);
+            for (int k = 0; k < 6; k++) {
+              if (k >= nd || cal_detail) { lv_obj_add_flag(wd[k], LV_OBJ_FLAG_HIDDEN); continue; }
+              const uint32_t c = wdots[k];
+              if (c <= 1) {                                       // pusty krążek (zmieszane: czarny na OLED)
+                lv_obj_set_style_bg_color(wd[k], BLACK, 0);
+                lv_obj_set_style_border_width(wd[k], 2, 0);
+                lv_obj_set_style_border_color(wd[k], C_T2, 0);
+              } else {
+                lv_obj_set_style_bg_color(wd[k], lv_color_hex(c), 0);
+                lv_obj_set_style_border_width(wd[k], 0, 0);
+              }
+              lv_obj_align(wd[k], LV_ALIGN_CENTER, dx0 + k * (DS + DG) + DS / 2, ly);
+              lv_obj_remove_flag(wd[k], LV_OBJ_FLAG_HIDDEN);
+            }
+          }
           if (gview) for (auto *o : ent_w) lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
           else {
             lv_obj_remove_flag(id(lbl_name), LV_OBJ_FLAG_HIDDEN);

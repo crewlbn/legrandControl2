@@ -899,6 +899,85 @@ lvgl:
             text_font: f_name
             text_color: ${c_text_2}
         # Kalendarz: dzień wydarzenia nad czasem (DZIŚ / JUTRO / PN 16.03)
+        # Wywóz śmieci: kolorowe kropki frakcji (status grupy ŚMIECI, przy nazwie frakcji); pozycje liczy ui_render
+        - obj:
+            id: wdot0
+            align: CENTER
+            hidden: true
+            width: 12
+            height: 12
+            radius: 999
+            bg_color: ${c_text_3}
+            border_width: 0
+            pad_all: 0
+            clickable: false
+            scrollable: false
+            scrollbar_mode: "OFF"
+        - obj:
+            id: wdot1
+            align: CENTER
+            hidden: true
+            width: 12
+            height: 12
+            radius: 999
+            bg_color: ${c_text_3}
+            border_width: 0
+            pad_all: 0
+            clickable: false
+            scrollable: false
+            scrollbar_mode: "OFF"
+        - obj:
+            id: wdot2
+            align: CENTER
+            hidden: true
+            width: 12
+            height: 12
+            radius: 999
+            bg_color: ${c_text_3}
+            border_width: 0
+            pad_all: 0
+            clickable: false
+            scrollable: false
+            scrollbar_mode: "OFF"
+        - obj:
+            id: wdot3
+            align: CENTER
+            hidden: true
+            width: 12
+            height: 12
+            radius: 999
+            bg_color: ${c_text_3}
+            border_width: 0
+            pad_all: 0
+            clickable: false
+            scrollable: false
+            scrollbar_mode: "OFF"
+        - obj:
+            id: wdot4
+            align: CENTER
+            hidden: true
+            width: 12
+            height: 12
+            radius: 999
+            bg_color: ${c_text_3}
+            border_width: 0
+            pad_all: 0
+            clickable: false
+            scrollable: false
+            scrollbar_mode: "OFF"
+        - obj:
+            id: wdot5
+            align: CENTER
+            hidden: true
+            width: 12
+            height: 12
+            radius: 999
+            bg_color: ${c_text_3}
+            border_width: 0
+            pad_all: 0
+            clickable: false
+            scrollable: false
+            scrollbar_mode: "OFF"
         - label:
             id: lbl_day
             align: CENTER
