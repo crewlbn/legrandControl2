@@ -61,7 +61,7 @@ Projekt integruje się natywnie z **Home Assistant** (przez API ESPHome) i wykor
 LegrandControl2/
 ├── fonts/                          # Nunito (tekst, cyfry tabelaryczne), Material Design Icons (ikony)
 ├── legrandcontrol2/
-│   ├── ui_hooks.h                  # Haki dla opcjonalnych pakietów (wygaszacz, kolor akcentu)
+│   ├── ui_hooks.h                  # MAX_ITEMS (12 pozycji w grupie) i haki dla pakietów (wygaszacz, kolor akcentu)
 │   ├── accent.h                    # Paleta koloru akcentu
 │   ├── calendar.h                  # Kalendarz: parsowanie wydarzeń, czas względny i bezwzględny
 │   ├── forecast.h                  # Prognoza: dane, ikony i nazwy warunków, podsumowania opadów i trendu
@@ -79,7 +79,7 @@ LegrandControl2/
 │   ├── layout_dual.yaml            # WIP/POC: dwa pierścienie
 │   ├── layout_single.yaml          # WIP/POC: jeden pierścień + pager
 │   ├── ui_base.yaml                # Czcionki
-│   └── ui_xmb.yaml                 # Widżety LVGL (jedna strona)
+│   └── ui_xmb.yaml                 # Widżety LVGL ekranu głównego (wygaszacz: templates/saver.yaml)
 ├── entities/dom.yaml               # Grupy i encje HA (wspólne dla urządzeń i symulatora)
 ├── templates/                      # Szablony encji (patrz rozdział 3)
 ├── docs/ux-oled-stealth.md         # Uzasadnienie UX i geometria
@@ -102,7 +102,7 @@ LegrandControl2/
      entities: !include entities/dom.yaml   # albo własna lista, np. entities/salon.yaml
    ```
    Wybór ekranu (BOE / GC9B72) jest w `legrandcontrol2/base.yaml`.
-2. **Grupy i encje** (`entities/dom.yaml`): `total_groups` (max 16), a dla każdej grupy `templates/group_card.yaml` z `grp` (od `0`), `name`, `count` (liczba pozycji, max 12), `icon` (kod MDI dużej ikony ekranu grupy; musi być na liście fontu `f_icon_l` w `ui_base.yaml`) i `role` (`light`, `cover`, `heat`, `cool`, `energy`, `system`; kolory ról w `theme.yaml`, domyślnie jeden akcent).
+2. **Grupy i encje** (`entities/dom.yaml`): `total_groups` (max 16), a dla każdej grupy `templates/group_card.yaml` z `grp` (od `0`), `name`, `count` (liczba pozycji, max 12), `icon` (kod MDI dużej ikony ekranu grupy; musi być na liście fontu `f_icon_l` w `ui_base.yaml`) i `role` (`light`, `cover`, `heat`, `cool`, `energy`, `system`; kolory ról w `theme.yaml`, używane tylko bez `accent.yaml`). Kolejność grup na pierścieniu = numer `grp`; ostatnia grupa to USTAWIENIA.
 3. **Encje** (`grp`, `idx` od `0`, `title` w każdej):
 
 | Szablon | Encja HA | Dodatkowe zmienne | OK na poziomie encji |
@@ -115,10 +115,11 @@ LegrandControl2/
 | `sensor.yaml` | `sensor.*` | `entity`, `unit`, `dec`, `icon`, `warn_lo`, `err_lo` | brak (tylko odczyt) |
 | `link_status.yaml` | lokalne API / Wi-Fi | `link: api` lub `wifi` | brak (tylko odczyt) |
 | `calendar.yaml` | `calendar.*` (jeden lub kilka, po przecinku) | zamiast `group_card`: `grp`, `name`, `icon`, `entities`, `hours`, `max` (≤ 12), `rel_hours` | szczegóły wydarzenia (godziny, miejsce, opis); OK / BACK / obrót = powrót |
-| `setting.yaml` | lokalna encja `number` (np. czasy wygaszacza) | `entity`→`number`, `unit`, `dec`, `icon`, `zero` (opis wartości minimalnej) | edycja wartości, działa bez HA |
+| `setting.yaml` | lokalna encja `number` (np. czasy wygaszacza) | `number` (id encji), `unit`, `dec`, `icon`, `zero` (opis wartości minimalnej) | edycja wartości, działa bez HA |
 | `local_switch.yaml` | lokalna encja `switch` (np. `fc_thermal_sw`) | `grp`, `idx`, `title`, `switch`, `icon`, `on_text`, `off_text` | przełącz, działa bez HA |
 | `accent.yaml` | lokalna encja `select` „Kolor akcentu” | `grp`, `idx`, `title` | wybór koloru (obrót = podgląd na okręgu), zapis OK / BACK |
 | `saver_ignore.yaml` | dodatek do encji (ten sam `grp`/`idx`) | – | encja nie daje alarmu na wygaszaczu (np. stale otwarta brama) |
+| `saver.yaml` | wygaszacz (raz na urządzenie, bez `grp`) | `temp_in_entity`, `temp_in_attribute`, `temp_out_entity` | – |
 | `forecast.yaml` | `weather.*` (np. Met.no) | `grp`, `idx_h`, `idx_p`, `idx_d`, `entity` | trzy pozycje (tylko odczyt): temperatura i opady 12 h, następne dni |
 | `flag.yaml` | `binary_sensor.*` (dodatek do encji o tym samym `grp`/`idx`) | `entity`, `level` (1 amber, 2 crimson) | okno przy termostacie (`OKNO`), przeszkoda przy bramie (`PRZESZKODA`) |
 
@@ -133,6 +134,8 @@ Kolory łuku temperatur: kolor akcentu (cieplej = jaśniej) albo skala ciepło-z
 **Kolor akcentu** (`templates/accent.yaml`, pozycja KOLOR AKCENTU w grupie USTAWIENIA i encja `select` w HA): Błękit, Turkus, Zieleń, Indygo, Fiolet, Róż, Grafit. Zmienia akcent całego UI (pierścienie, fokus, wartości, „DZIŚ”, ikony grup). Bez amber i czerwieni, bo te kolory oznaczają alarmy. Wybór jest zapamiętywany po restarcie.
 
 **Wygaszacz** (`templates/saver.yaml`, w `entities/dom.yaml`): po `Wygaszacz po` minutach bez obrotu i naciśnięcia (nie w trybie edycji) pokazuje dzień tygodnia i datę, dużą godzinę, temperaturę w domu (`temp_in_entity` + `temp_in_attribute`) i na zewnątrz (`temp_out_entity`) oraz jedną linię: alarm (z pierścieniem w kolorze alarmu) albo najbliższe wydarzenie z kalendarza. Podświetlenie przyciemnia się do `Jasność wygaszacza`, a po `Wyłącz ekran po` minutach gaśnie (0 = nigdy). Pierwszy obrót lub naciśnięcie tylko budzi ekran: powrót do encji z alarmem, bez alarmu do ekranu grup. Nowy alarm krytyczny (np. przeszkoda w bramie) budzi ekran sam. Trzy ustawienia to encje `number` w HA (Konfiguracja urządzenia) i pozycje w grupie USTAWIENIA. Treść przesuwa się co minutę o 1-2 px (bez powidoków).
+
+**Encje urządzenia w HA** (Ustawienia → Urządzenia → urządzenie → Konfiguracja): `Display Backlight` (podświetlenie), `Wygaszacz po`, `Jasność wygaszacza`, `Wyłącz ekran po` (number), `Kolor akcentu` (select), `Prognoza: kolory ciepło-zimno` (switch). Te same ustawienia są w grupie USTAWIENIA na ekranie (działają też bez HA) i przetrwają restart.
 
 Encja, której nie ma w HA albo jest niedostępna, pokazuje `--`, a OK jest na niej ignorowane (powód w logu `[enter]`). Długie nazwy są skracane z `...`.
 
@@ -175,15 +178,16 @@ Po pierwszym starcie dodaj urządzenie w Home Assistant (*Ustawienia → Urządz
 
 ## 5. Obsługa interfejsu (XMB, styl OLED Stealth, układ zoom)
 Jeden ekran. Na krawędzi cienki pierścień nawigacji (segmenty z ostrymi końcami), w środku pierścień treści (pełny okrąg), a w centrum ikona, wartość lub duża ikona stanu, nazwa, mały podpis i opcjonalna pigułka (`GRZEJE`, `OKNO`, `PRZESZKODA`, `OFFLINE`, `EDYCJA`...).
-* **Pierścień treści = czy encją da się sterować.** Encje tylko do odczytu (czujniki, status połączenia) nie mają okręgu.
+* **Pierścień treści = czy encją da się sterować.** Encje tylko do odczytu (czujniki, status połączenia, kalendarz) nie mają okręgu. Wyjątek: prognoza ma własny pierścień z odcinków (łuk temperatur, słupki opadów), wyraźnie inny niż ciągły okrąg sterowania.
   * Wartość (ściemniacz, roleta, termostat): górne 270° to skala z wypełnieniem, dolne 90° jest przyciemnione (poza skalą). Termostat: biała kreska = aktualna temperatura.
   * Stan on/off (przełącznik, światło bez ściemniania, brama): cały okrąg zapalony = włączone / otwarte, zgaszony = wyłączone / zamknięte, przygaszony = brama w ruchu lub zatrzymana. Zamiast napisu duża ikona stanu, pod nazwą mały podpis (`WŁ.`, `ZAMKNIĘTA`...).
-* **Poziom 0 (grupy):** pierścień dzieli się na równe segmenty grup, jasny = bieżąca grupa. Środek: duża ikona grupy, nazwa i status (`WŁĄCZONE: 2 / 4`, `OTWARTE: 1 / 3`, `WSZYSTKIE ZAMKNIĘTE`, temperatura termostatu i cel, wartość pierwszego czujnika, `POŁĄCZONO`). Pigułka: `AWARIA`, `UWAGA`, `OFFLINE` albo `GRZEJE`. Obrót zmienia grupę, kliknięcie wchodzi do grupy.
+* **Poziom 0 (grupy):** pierścień dzieli się na równe segmenty grup, jasny = bieżąca grupa. Środek: duża ikona grupy, nazwa i status (`WŁĄCZONE: 2 / 4`, `OTWARTE: 1 / 3`, `WSZYSTKIE ZAMKNIĘTE`, temperatura termostatu i cel, wartość pierwszego czujnika i nadchodzące opady, `DZIŚ: 3 · 14:30` dla kalendarza, `POŁĄCZONO`). Pigułka: `AWARIA`, `UWAGA`, `OFFLINE` albo `GRZEJE`. Obrót zmienia grupę, kliknięcie wchodzi do grupy.
 * **Wejście do grupy:** segment grupy płynnie rośnie na prawie cały obwód i dzieli się na encje, pozostałe grupy zmniejszają się do kropek w luce. Kropki mają kolor alertu swojej grupy (amber / crimson).
 * **Poziom 1 (encje):** obrót zmienia encję. Luka z kropkami to ostatnia pozycja cyklu: "powrót do grup" (środek pokazuje `GRUPY`, kliknięcie wraca). Kliknięcie na encji: przełączenie (światło, gniazdko), otwórz/zamknij/zatrzymaj (brama) albo edycja (ściemniacz, roleta, termostat). Długie przytrzymanie = powrót do grup.
-* **Poziom 2 (edycja):** grubszy, jaśniejszy łuk wartości i pigułka `EDYCJA`. Obrót zmienia wartość (1% lub 0,5°), wysyłka do HA 250 ms po zatrzymaniu pokrętła. Kliknięcie lub długie przytrzymanie zatwierdza.
+* **Poziom 2 (edycja):** grubszy, jaśniejszy łuk wartości i pigułka `EDYCJA`. Obrót zmienia wartość (1% lub 0,5°; ustawienia: o krok, kolor akcentu: kolejny kolor z podglądem), wysyłka do HA 250 ms po zatrzymaniu pokrętła. Kliknięcie lub długie przytrzymanie zatwierdza. W kalendarzu poziom 2 to szczegóły wydarzenia (obrót przewija strony).
 * Obrót i nawigacja nigdy nie wysyłają komend do HA.
-* Offline HA: wartości `--`, segmenty i kropki amber, pigułka `OFFLINE`, OK ignorowane.
+* Offline HA: wartości `--`, segmenty i kropki amber, pigułka `OFFLINE`, OK ignorowane (poza ustawieniami lokalnymi).
+* Brak aktywności: wygaszacz (rozdział 3); pierwszy obrót lub naciśnięcie tylko budzi ekran.
 
 **Układy `dual` i `single` (WIP/POC):** zostają do porównań, nie są rozwijane ani testowane na sprzęcie. `dual` = osobny zewnętrzny pierścień grup, `single` = jeden pierścień encji i pager grup (max 8 grup). Oba używają widżetów `lv_arc`, więc nie mają optymalizacji z `ring.h`.
 
@@ -201,4 +205,5 @@ Jeden ekran. Na krawędzi cienki pierścień nawigacji (segmenty z ostrymi końc
   * Jest i nie ma ostrzeżenia `[api] ... dropped`: urządzenie wysłało akcję, a HA ją odrzucił. Włącz „Zezwalaj urządzeniu na wykonywanie akcji Home Assistant” (rozdział 4, krok 3) i sprawdź log HA (*Ustawienia → System → Dzienniki*, wpis z `esphome`).
   * Jest `dropped; client has not subscribed to actions`: HA nie przyjmuje akcji z tego urządzenia (ta sama opcja) albo połączenie dopiero się zestawia.
   * Nie ma linii `[ha]`: problem po stronie ekranu (zgłoś log `[enter]`).
+* **Kalendarz pokazuje `BRAK WYDARZEŃ` albo prognoza `WCZYTYWANIE`:** log `[cal]` (`calendar.family: N wydarzen`) i `[fc]` (`prognoza godzinowa: 13 punktow`). Błąd akcji = brak zgody na akcje HA albo zła encja.
 * **Animacja szarpie lub widać rozdarcie obrazu:** włącz `zoom_perf: "1"` (log `[zoom]`). Wartości odniesienia są w `docs/ux-oled-stealth.md`. Duże znaczenie mają `data_rate` ekranu (80 MHz dla BOE), `buffer_size` LVGL (25%) i `ring_direct: "1"`. Rozdarcie przy długich klatkach to brak synchronizacji z ekranem (linia TE niepodłączona); im krótsza klatka, tym mniej widoczne.
