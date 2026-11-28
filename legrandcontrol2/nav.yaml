@@ -974,6 +974,7 @@ script:
               float Es = gc + Wg / 2.0f, Er = 360.0f - Wg, espan = Er / n;
               for (int j = 0; j < n && j < RE; j++) { ta0[16 + j] = Es + j * espan + gap / 2.0f; tl[16 + j] = espan - gap; tv[16 + j] = 1; }
               tv[g] = 0;
+              ta0[g] = Es + gap / 2.0f; tl[g] = Er - gap;                // łuk grupy rozwija się w łuk encji (i zwija z powrotem)
               for (int k = 1; k <= D; k++) {                             // kolejność cykliczna: g+1, g+2, ... po dużym łuku
                 int gi = (g + k) % G;
                 ta0[gi] = gc - Wg / 2.0f + pad + (k - 1) * (dlen + dgap); tl[gi] = dlen; tv[gi] = 1;
@@ -1022,6 +1023,11 @@ script:
               tw[MK] = back ? ${ring_w_focus} : ${ring_w};
             }
             ring::set_pattern(tp);
+            {                                                          // zoom_anchor 1: wejście = ruch zgodnie z ruchem wskazówek, wyjście = przeciwnie
+              static bool prev_zoomed = false;
+              ring::S.dir = (${zoom_anchor} && zoomed != prev_zoomed) ? (zoomed ? 1 : -1) : 0;
+              prev_zoomed = zoomed;
+            }
             {                                                          // kąty dla pierścienia LED (od góry, zgodnie z ruchem wskazówek)
               auto top = [](float a) { return ring::norm(a - 270.0f); };
               UiState &u = ui_state;

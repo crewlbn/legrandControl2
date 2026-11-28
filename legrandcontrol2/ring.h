@@ -39,12 +39,14 @@ struct Seg {
   uint32_t color = 0x1E2736;
   int width = 4;
   int opa = 255;             // krycie (przenikanie łuków przy wejściu/wyjściu z grupy)
+  int fade = 0;              // animacja: 1 pojawia się (krycie w 1. połowie), -1 znika (krycie w 2. połowie)
 };
 
 struct State {
   int nb = 12, grp = 1;      // kubełki unieważniania i kubełki na jeden prostokąt
   bool no_content = false;   // test wydajności: bez pierścienia treści
   Seg cur[N], from[N], to[N];
+  int dir = 0;               // kierunek ruchu przy następnym apply(): 0 najkrótsza droga, 1 zgodnie z ruchem wskazówek, -1 przeciwnie
   int pat[N] = {};           // wzór segmentu: 0 pełny, 1/2 alarm UWAGA/AWARIA (nacięcia; krótkie kropki: grubsze)
   lv_obj_t *obj = nullptr;
   bool busy = false, inited = false, perf = false, perf_hooked = false, rendered = false;
@@ -661,7 +663,10 @@ inline void anim_exec(void *, int32_t v) {
     float a0 = f.a0 + (g.a0 - f.a0) * t, l = f.len + (g.len - f.len) * t;
     uint32_t col = mix(f.color, g.color, t);
     int w = (int) lroundf(f.width + (g.width - f.width) * t);
-    int op = (int) lroundf(f.opa + (g.opa - f.opa) * t);
+    int op;
+    if (f.fade > 0) op = (int) lroundf(f.opa + (255 - f.opa) * fminf(1.0f, 2.0f * t));        // pojawia się: 1. połowa
+    else if (f.fade < 0) op = (int) lroundf(f.opa * (1.0f - fmaxf(0.0f, 2.0f * t - 1.0f)));   // znika: 2. połowa
+    else op = (int) lroundf(f.opa + (g.opa - f.opa) * t);
     if (fabsf(a0 - c.a0) < 0.01f && fabsf(l - c.len) < 0.01f && col == c.color && w == c.width && op == c.opa) continue;
     bool same_look = (col == c.color && w == c.width && op == c.opa);
     if (same_look) m |= delta_mask(c, a0, l);       // tylko zmienione końce łuku
@@ -691,6 +696,7 @@ inline void anim_done(lv_anim_t *) {
     c.color = g.color;
     c.width = g.width;
     c.opa = 255;
+    c.fade = 0;
     if (!same_look) m |= mask_seg(c);
   }
   refresh(m);
@@ -784,18 +790,31 @@ inline void apply(const float *a0, const float *len, const int *vis, const uint3
     return;
   }
   // animacja od aktualnego stanu do celu (przerwana animacja startuje z bieżącej pozycji).
-  // Łuki pojawiające się: od razu docelowy kolor, krycie 0 -> 255. Znikające: zachowują kolor, krycie -> 0.
+  // Łuki pojawiające się: od razu docelowy kolor, krycie 0 -> 255 w 1. połowie. Znikające: zachowują kolor,
+  // jadą do swojej geometrii docelowej i gasną w 2. połowie (przenikanie bez ciemnej dziury).
   lv_anim_delete(&S, anim_exec);
   for (int i = 0; i < N; i++) {
     Seg &c = S.cur[i];
     float a = a0[i];
-    a -= 360.0f * roundf((a - c.a0) / 360.0f);    // najkrótsza droga kątowa
+    if (S.dir > 0) {                              // zgodnie z ruchem wskazówek (rozwijanie od stałej krawędzi)
+      a -= 360.0f * floorf((a - c.a0) / 360.0f);
+      if (a - c.a0 > 359.0f) a -= 360.0f;
+    } else if (S.dir < 0) {                       // przeciwnie (zwijanie)
+      a += 360.0f * floorf((c.a0 - a) / 360.0f);
+      if (c.a0 - a > 359.0f) a += 360.0f;
+    } else {
+      a -= 360.0f * roundf((a - c.a0) / 360.0f);  // najkrótsza droga kątowa
+    }
+    c.fade = 0;
     if (!c.vis && vis[i]) {
       m |= mask_seg(c);
       c.vis = 1;
       c.opa = 0;
       c.color = color[i];
       c.width = width[i];
+      c.fade = 1;
+    } else if (c.vis && !vis[i]) {
+      c.fade = -1;
     }
     S.from[i] = c;
     S.to[i].a0 = a;
