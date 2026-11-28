@@ -806,8 +806,11 @@ inline void apply(const float *a0, const float *len, const int *vis, const uint3
     if (S.start_set[i] && !c.vis && vis[i]) { c.a0 = S.start_a0[i]; c.len = S.start_len[i]; }
     S.start_set[i] = false;
     float a = a0[i];
-    const int dir = (i < 16) ? S.dir : 0;           // kierunek tylko dla grup (encje: najkrótsza droga)
-    if (dir > 0) {                                // zgodnie z ruchem wskazówek (rozwijanie od stałej krawędzi)
+    const int dir = S.dir;
+    if (dir != 0 && i >= 16) {                    // encje: w kierunku ruchu, z zapasem 60° wstecz (cele tuż przed startem)
+      if (dir > 0) a -= 360.0f * floorf((a - (c.a0 - 60.0f)) / 360.0f);   // a w [start - 60, start + 300)
+      else a += 360.0f * floorf(((c.a0 + 60.0f) - a) / 360.0f);           // a w (start - 300, start + 60]
+    } else if (dir > 0) {                                // zgodnie z ruchem wskazówek (rozwijanie od stałej krawędzi)
       a -= 360.0f * floorf((a - c.a0) / 360.0f);
       if (a - c.a0 > 359.0f) a -= 360.0f;
     } else if (dir < 0) {                         // przeciwnie (zwijanie)
