@@ -367,8 +367,9 @@ inline void draw_nav(const Target &t, float cx, float cy, float r) {
       if (!g.vis || g.len < 0.2f || g.opa < 4) continue;
       bool vanishing = S.busy && !S.to[i].vis;
       if ((pass == 0) != vanishing) continue;
-      if (S.pat[i] == 1 && g.len >= 12.0f) {     // alarm: odcinki 5° z nacięciami 2.5° (kształt niezależny od koloru)
+      if (S.pat[i] == 1 && g.len >= 12.0f) {     // alarm: odcinki 5° z nacięciami 2.5° w połowie jasności (kształt niezależny od koloru)
         const float gap = 2.5f;
+        band(t, cx, cy, r, g.width, g.a0, g.len, mix(0x000000, g.color, 0.5f), g.opa);   // tło nacięć
         int k = (int) lroundf((g.len + gap) / (5.0f + gap));
         if (k < 2) k = 2;
         const float piece = (g.len + gap) / k - gap;
