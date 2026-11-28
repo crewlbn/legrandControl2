@@ -66,6 +66,7 @@ struct Content {
   uint32_t fcol[12] = {};    // kolor odcinka łuku temperatur (0 = brak)
   float fbar[12] = {};       // długość słupka opadów w px (0 = brak)
   uint32_t c_tick = 0;
+  int fnow = -1;             // pozycja "teraz" (bieżąca godzina / dziś): wyróżniona
 };
 inline Content C;
 inline State S;
@@ -320,9 +321,14 @@ inline void draw_content(const Target &t, float cx, float cy) {
       const float a = 270.0f + k * step;
       // podziałka: krótkie kreski na zewnątrz pasma, mocniejsze co 3 pozycje (12, 3, 6, 9)
       const bool major = (n == 12) ? (k % 3 == 0) : true;
-      band(t, cx, cy, rr + 8, major ? 6.0f : 3.0f, a - (major ? 0.7f : 0.5f), major ? 1.4f : 1.0f, C.c_tick, 255);
-      if (C.fcol[k]) band(t, cx, cy, rr - 3, 4.0f, a - step / 2.0f + 1.5f, step - 3.0f, C.fcol[k], 255);   // łuk temperatur
-      if (C.fbar[k] > 0.5f) band(t, cx, cy, rr - 2, C.fbar[k], a - 2.6f, 5.2f, C.c_fill, 255);           // słupek opadów
+      const bool cur = (k == C.fnow);
+      if (cur) band(t, cx, cy, rr + 10, 9.0f, a - 1.2f, 2.4f, C.c_fill, 255);                         // "teraz": dłuższa kreska w akcencie
+      else band(t, cx, cy, rr + 8, major ? 6.0f : 3.0f, a - (major ? 0.7f : 0.5f), major ? 1.4f : 1.0f, C.c_tick, 255);
+      if (C.fcol[k]) {                                                                                   // łuk temperatur: teraz pełny i grubszy, reszta przygaszona
+        if (cur) band(t, cx, cy, rr - 1, 8.0f, a - step / 2.0f + 1.5f, step - 3.0f, C.fcol[k], 255);
+        else band(t, cx, cy, rr - 3, 4.0f, a - step / 2.0f + 1.5f, step - 3.0f, mix(0x000000, C.fcol[k], 0.5f), 255);
+      }
+      if (C.fbar[k] > 0.5f) band(t, cx, cy, rr - 2, C.fbar[k], a - 2.6f, 5.2f, cur ? C.c_fill : mix(0x000000, C.c_fill, 0.7f), 255);   // słupek opadów
     }
   } else {
     uint32_t c = (C.mode == 3) ? C.c_track : C.c_fill;
@@ -522,7 +528,7 @@ inline void invalidate_content(float a, float b, int w, int rr = 0) {
 inline void set_content(const Content &n) {
   Content &o = C;
   bool look = (o.mode != n.mode || o.width != n.width || o.c_fill != n.c_fill || o.c_track != n.c_track ||
-               o.c_off != n.c_off || o.fill != n.fill || o.fn != n.fn || o.c_tick != n.c_tick ||
+               o.c_off != n.c_off || o.fill != n.fill || o.fn != n.fn || o.c_tick != n.c_tick || o.fnow != n.fnow ||
                memcmp(o.fcol, n.fcol, sizeof(o.fcol)) != 0 || memcmp(o.fbar, n.fbar, sizeof(o.fbar)) != 0);
   if (look) {
     int w = o.width > n.width ? o.width : n.width;

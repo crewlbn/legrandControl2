@@ -720,7 +720,9 @@ script:
               lv_obj_remove_flag(fcn[k2], LV_OBJ_FLAG_HIDDEN);
               if (k2 == 0) {                                       // "teraz": pigułka pod węzłem
                 lv_obj_update_layout(fcn[k2]);
-                lv_obj_set_size(id(fcn_pill), lv_obj_get_width(fcn[k2]) + 14, lv_obj_get_height(fcn[k2]) + 4);
+                const int pw = lv_obj_get_width(fcn[k2]) + 18, ph = lv_obj_get_height(fcn[k2]) + 8;
+                lv_obj_set_size(id(fcn_pill), pw, ph);
+                lv_obj_set_style_radius(id(fcn_pill), ph > 32 ? 12 : ph / 2, 0);   // dwie linie (dni): zaokrąglony prostokąt, nie koło
                 lv_obj_set_style_bg_color(id(fcn_pill), lv_color_mix(C_ACC, BLACK, 80), 0);
                 lv_obj_align(id(fcn_pill), LV_ALIGN_CENTER, x, y);
                 lv_obj_remove_flag(id(fcn_pill), LV_OBJ_FLAG_HIDDEN);
@@ -777,7 +779,7 @@ script:
             cn.c_track = ${c_track};
             cn.c_off = ${c_offscale};
             if (ring_mode == 5) {
-              cn.fn = fcc.fn; cn.c_tick = fcc.c_tick; cn.c_fill = fcc.c_fill;
+              cn.fn = fcc.fn; cn.c_tick = fcc.c_tick; cn.c_fill = fcc.c_fill; cn.fnow = fcn_pos[0];
               memcpy(cn.fcol, fcc.fcol, sizeof(cn.fcol));
               memcpy(cn.fbar, fcc.fbar, sizeof(cn.fbar));
             }

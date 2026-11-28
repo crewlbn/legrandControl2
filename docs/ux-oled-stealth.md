@@ -83,4 +83,5 @@ Pomiar: `zoom_perf: "1"` + `zoom_selftest: "1"` w `layout_zoom.yaml`.
 - Środek jak w innych encjach (ikona -56, wartość 72 px, nazwa 22 px przy szerokości 180 px, podpis 16 px), żeby położenie głównych elementów było spójne z resztą systemu.
 - Węzły na okręgu r = 124 (godziny) / 114 (dni), w strefie r < 143. Godziny stoją na pozycjach tarczy zegara (14:00 = "2"), bieżąca w pigułce. Nazwa grupy u góry jest ukryta (miejsce na węzeł "12").
 - Pierścień prognozy (ring.h, tryb 5) w paśmie pierścienia treści: podziałka (12/3/6/9 mocniej), łuk temperatur (błękit <= 0°, jasny slate ~12°, koral >= 25°; bez amber/crimson zarezerwowanych dla alarmów) albo słupki opadów (akcent, długość od mm). Wyraźnie inny niż ciągły okrąg sterowania, więc nie myli się z encją do edycji.
+- "Teraz" (bieżąca godzina / dziś) wyróżnione trzema sygnałami: pigułka pod węzłem (dopasowana do 1 lub 2 linii tekstu), odcinek łuku temperatur grubszy (8 px) i w pełnym kolorze przy przygaszonych pozostałych (50%), dłuższa kreska podziałki w kolorze akcentu. Słupki opadów poza bieżącą godziną przygaszone do 70%.
 - Odpowiedzi weather.get_forecasts są przycinane po stronie HA (`response_template`).
