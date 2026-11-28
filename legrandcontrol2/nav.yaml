@@ -982,7 +982,9 @@ script:
               tv[g] = 0;
               const int fj = (back || it >= RE) ? 0 : it;                // wejście: łuk grupy zwęża się do encji z fokusem i w nią przechodzi
               ta0[g] = ta0[16 + fj]; tl[g] = tl[16 + fj];
-              if (entering) ring::set_start(16 + fj, slot_a0(g), slot_len);   // encja z fokusem startuje z łuku grupy: oba łuki jadą razem (jeden łuk)
+              if (entering)                                              // wejście: encja z fokusem = łuk grupy, pozostałe wyrastają z końca łuku grupy
+                for (int j = 0; j < n && j < RE; j++)
+                  ring::set_start(16 + j, j == fj ? slot_a0(g) : slot_a0(g) + slot_len, j == fj ? slot_len : 0.0f);
               for (int k = 1; k <= D; k++) {                             // kolejność cykliczna: g+1, g+2, ... po dużym łuku
                 int gi = (g + k) % G;
                 ta0[gi] = gc - Wg / 2.0f + pad + (k - 1) * (dlen + dgap); tl[gi] = dlen; tv[gi] = 1;
