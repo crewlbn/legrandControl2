@@ -1,0 +1,15 @@
+# Ustawienia pierścienia LED (urządzenie i symulator; sam pierścień: led_ring.yaml, tylko urządzenie).
+# Jasność: encja "number" w HA (Konfiguracja urządzenia) i pozycja JASNOŚĆ LED w grupie USTAWIENIA.
+number:
+  - platform: template
+    id: led_bright_n
+    name: "Jasność pierścienia LED"
+    icon: mdi:led-on
+    entity_category: config
+    unit_of_measurement: "%"
+    min_value: 0
+    max_value: 100
+    step: 5
+    initial_value: 70
+    restore_value: true
+    optimistic: true

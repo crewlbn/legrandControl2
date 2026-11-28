@@ -5,11 +5,12 @@
 #   "1" = surowe numery: dioda 0 biała, dioda 1 zielona (pozycja białej = led_top, zielona obok pokazuje kierunek)
 #   "2" = sprawdzenie ustawień: góra biała, prawo (godz. 3) zielone, dół niebieski
 #   "0" = normalna praca (zachowanie pierścienia: następny krok; na razie zgaszony)
+# Jasność pracy: led_bright_n (led_ring_cfg.yaml, domyślnie 70%); kalibracja świeci z led_bright.
 substitutions:
   led_pin: GPIO13
   led_top: "0"
   led_cw: "1"
-  led_calib: "1"
+  led_calib: "0"
   led_bright: "1.0"
 light:
   - platform: esp32_rmt_led_strip
@@ -55,3 +56,13 @@ esphome:
                   tag: led
                   format: "kalibracja %d: led_top=%d led_cw=%d"
                   args: [ '${led_calib}', '${led_top}', '${led_cw}' ]
+number:
+  - id: !extend led_bright_n
+    on_value:
+      - if:
+          condition:
+            lambda: 'return ${led_calib} == 0 && id(led_ring).current_values.is_on();'
+          then:
+            - light.turn_on:
+                id: led_ring
+                brightness: !lambda 'return x / 100.0f;'

@@ -6,7 +6,7 @@ substitutions:
   layout: zoom                           # zoom | dual, single (WIP/POC)
   led_top: "2"                           # pierścień LED: numer diody na godzinie 12 (ustal kalibracją)
   led_cw: "1"                            # pierścień LED: 1 = numeracja zgodnie z ruchem wskazówek zegara
-  led_calib: "2"                         # 1 = surowe numery (0 białą, 1 zieloną), 2 = sprawdzenie (góra biała, prawo zielone, dół niebieski), 0 = praca
+  led_calib: "0"                         # 1 = surowe numery (0 białą, 1 zieloną), 2 = sprawdzenie (góra biała, prawo zielone, dół niebieski), 0 = praca
 packages:
   base: !include legrandcontrol2/base.yaml
   entities: !include entities/dom.yaml

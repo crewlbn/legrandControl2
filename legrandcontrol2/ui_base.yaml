@@ -82,6 +82,7 @@ font:
       - "\U000F051B"  # timer-outline (ustawienia wygaszacza)
       - "\U000F03D8"  # palette (kolor akcentu)
       - "\U000F00DF"  # brightness-6
+      - "\U000F032C"  # led-on (jasność pierścienia LED)
       - "\U000F0D90"  # monitor-off
       - "\U000F0599"
       - "\U000F0594"

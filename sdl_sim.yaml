@@ -23,6 +23,7 @@ packages:
   hardware: !include legrandcontrol2/hardware_sdl.yaml
   ui_base: !include legrandcontrol2/ui_base.yaml
   ui_xmb: !include legrandcontrol2/ui_xmb.yaml
+  led_ring_cfg: !include legrandcontrol2/led_ring_cfg.yaml   # ustawienie jasności (bez pierścienia)
   entities: !include entities/dom.yaml
 
 # ---- Mocki: symulator nie łączy się z HA, wartości wpisywane według rodzaju encji ----

@@ -29,4 +29,5 @@ packages:
   ui_base: !include ui_base.yaml
   ui_xmb: !include ui_xmb.yaml
   meta: !include meta.yaml           # nazwy i pomieszczenia z HA (skrypt docs/ha/legrandcontrol_meta.yaml)
+  led_ring_cfg: !include led_ring_cfg.yaml
   led_ring: !include led_ring.yaml     # pierścień LED pod enkoderem (GPIO13, kalibracja: led_calib)
