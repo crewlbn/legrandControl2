@@ -4,7 +4,7 @@
 # Pierwszy obrót / naciśnięcie tylko budzi: powrót do encji z alarmem, a bez alarmu do ekranu grup.
 # Nowy alarm krytyczny (np. przeszkoda w bramie) budzi ekran sam.
 # Encję można wyłączyć z alarmów wygaszacza: templates/saver_ignore.yaml.
-# Czasy i jasność: encje "number" w HA (Konfiguracja urządzenia) albo pozycje w grupie SYSTEM (templates/setting.yaml).
+# Czasy i jasność: encje "number" w HA (Konfiguracja urządzenia) albo pozycje w grupie USTAWIENIA (templates/setting.yaml).
 # Vars:
 #   temp_in_entity, temp_in_attribute   temperatura w domu (np. climate.office + current_temperature)
 #   temp_out_entity                     temperatura na zewnątrz (sensor.*, stan liczbowy)
@@ -206,8 +206,8 @@ script:
           for (int g = 0; g < ${total_groups}; g++) {
             if (id(group_kind)[g] != 0) continue;
             int n = id(group_sizes)[g];
-            for (int i = 0; i < n && i < 6; i++) {
-              int e = g * 6 + i;
+            for (int i = 0; i < n && i < MAX_ITEMS; i++) {
+              int e = g * MAX_ITEMS + i;
               if (id(ent_saver_ign)[e]) continue;
               int k = id(ent_kind)[e], st = id(ent_state)[e];
               int lvl = 0;

@@ -5,7 +5,7 @@ esphome:
     - priority: 600
       then:
         - lambda: |-
-            const int E = ${(grp|int) * 6 + (idx|int)};
+            const int E = ${(grp|int) * 12 + (idx|int)};
             id(ent_kind)[E] = 3; id(ent_state)[E] = -1; id(ent_flag)[E] = 0; id(ent_alert)[E] = 0;
             id(ent_val)[E] = NAN; id(ent_aux)[E] = NAN; id(ent_aux2)[E] = NAN; id(ent_dec)[E] = 0;
             id(ent_raw)[E] = 0; id(ent_name)[E] = "${title}";
@@ -23,7 +23,7 @@ text_sensor:
           int s = -1;
           if (x == "closed") s = 0; else if (x == "open") s = 1; else if (x == "opening") s = 2;
           else if (x == "closing") s = 3; else if (x == "stopped") s = 4;
-          id(ent_state)[${(grp|int) * 6 + (idx|int)}] = s;
+          id(ent_state)[${(grp|int) * 12 + (idx|int)}] = s;
       - script.execute: ui_render
 script:
   - id: !extend act_primary
@@ -32,7 +32,7 @@ script:
           condition:
             lambda: 'return id(cur_group) == ${grp} && id(cur_item) == ${idx};'
           then:
-          - lambda: 'id(edit_val) = id(ent_state)[${(grp|int) * 6 + (idx|int)}];'
+          - lambda: 'id(edit_val) = id(ent_state)[${(grp|int) * 12 + (idx|int)}];'
           - if:
               condition:
                 lambda: 'return id(edit_val) == 0;'

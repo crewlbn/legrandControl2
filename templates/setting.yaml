@@ -6,7 +6,7 @@ esphome:
     - priority: 600
       then:
         - lambda: |-
-            const int E = ${(grp|int) * 6 + (idx|int)};
+            const int E = ${(grp|int) * 12 + (idx|int)};
             id(ent_kind)[E] = 7; id(ent_state)[E] = 0; id(ent_flag)[E] = 0; id(ent_alert)[E] = 0;
             id(ent_val)[E] = NAN; id(ent_aux)[E] = NAN; id(ent_aux2)[E] = NAN; id(ent_dec)[E] = ${dec};
             id(ent_raw)[E] = 0; id(ent_name)[E] = "${title}"; id(ent_unit)[E] = "${unit}"; id(ent_icon)[E] = "${icon}";
@@ -14,7 +14,7 @@ esphome:
     - priority: -100
       then:
         - lambda: |-
-            const int E = ${(grp|int) * 6 + (idx|int)};
+            const int E = ${(grp|int) * 12 + (idx|int)};
             auto *n = id(${number});
             id(ent_min)[E] = n->traits.get_min_value();
             id(ent_max)[E] = n->traits.get_max_value();
@@ -23,7 +23,7 @@ esphome:
 number:
   - id: !extend ${number}
     on_value:
-      - lambda: 'id(ent_val)[${(grp|int) * 6 + (idx|int)}] = x;'
+      - lambda: 'id(ent_val)[${(grp|int) * 12 + (idx|int)}] = x;'
       - script.execute: ui_render
 script:
   - id: !extend act_send

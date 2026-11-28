@@ -102,7 +102,7 @@ LegrandControl2/
      entities: !include entities/dom.yaml   # albo własna lista, np. entities/salon.yaml
    ```
    Wybór ekranu (BOE / GC9B72) jest w `legrandcontrol2/base.yaml`.
-2. **Grupy i encje** (`entities/dom.yaml`): `total_groups` (max 16), a dla każdej grupy `templates/group_card.yaml` z `grp` (od `0`), `name`, `count` (liczba encji, max 6), `icon` (kod MDI dużej ikony ekranu grupy; musi być na liście fontu `f_icon_l` w `ui_base.yaml`) i `role` (`light`, `cover`, `heat`, `cool`, `energy`, `system`; kolory ról w `theme.yaml`, domyślnie jeden akcent).
+2. **Grupy i encje** (`entities/dom.yaml`): `total_groups` (max 16), a dla każdej grupy `templates/group_card.yaml` z `grp` (od `0`), `name`, `count` (liczba pozycji, max 12), `icon` (kod MDI dużej ikony ekranu grupy; musi być na liście fontu `f_icon_l` w `ui_base.yaml`) i `role` (`light`, `cover`, `heat`, `cool`, `energy`, `system`; kolory ról w `theme.yaml`, domyślnie jeden akcent).
 3. **Encje** (`grp`, `idx` od `0`, `title` w każdej):
 
 | Szablon | Encja HA | Dodatkowe zmienne | OK na poziomie encji |
@@ -128,11 +128,11 @@ LegrandControl2/
 * **TEMPERATURA:** 12 kolejnych godzin na pozycjach tarczy zegara (węzeł bieżącej godziny w pigułce), środek: teraz, warunki, `MAX · MIN` dnia.
 * **OPADY:** 12 godzin, opad w mm przy godzinach z deszczem i słupki na pierścieniu, środek: suma 12 h, `DESZCZ` / `PADA` / `BEZ OPADÓW` i `OD 14:00` / `DO 16:00`.
 * **NASTĘPNE DNI:** dziś (u góry, w pigułce) i 5 kolejnych dni co 60 stopni, środek: dziś max, warunki, min.
-Kolory łuku temperatur: kolor akcentu (cieplej = jaśniej) albo skala ciepło-zimno (błękit, szary, koral); przełącznik „Prognoza: kolory ciepło-zimno” w HA i pozycja KOLORY PROGNOZY w grupie POGODA. Ekran grupy i wygaszacz (gdy nie ma alarmu ani wydarzenia) pokazują nadchodzące opady.
+Kolory łuku temperatur: kolor akcentu (cieplej = jaśniej) albo skala ciepło-zimno (błękit, szary, koral); przełącznik „Prognoza: kolory ciepło-zimno” w HA i pozycja KOLORY PROGNOZY w grupie USTAWIENIA. Ekran grupy i wygaszacz (gdy nie ma alarmu ani wydarzenia) pokazują nadchodzące opady.
 
-**Kolor akcentu** (`templates/accent.yaml`, pozycja KOLOR AKCENTU w grupie SYSTEM i encja `select` w HA): Błękit, Turkus, Zieleń, Indygo, Fiolet, Róż, Grafit. Zmienia akcent całego UI (pierścienie, fokus, wartości, „DZIŚ”, ikony grup). Bez amber i czerwieni, bo te kolory oznaczają alarmy. Wybór jest zapamiętywany po restarcie.
+**Kolor akcentu** (`templates/accent.yaml`, pozycja KOLOR AKCENTU w grupie USTAWIENIA i encja `select` w HA): Błękit, Turkus, Zieleń, Indygo, Fiolet, Róż, Grafit. Zmienia akcent całego UI (pierścienie, fokus, wartości, „DZIŚ”, ikony grup). Bez amber i czerwieni, bo te kolory oznaczają alarmy. Wybór jest zapamiętywany po restarcie.
 
-**Wygaszacz** (`templates/saver.yaml`, w `entities/dom.yaml`): po `Wygaszacz po` minutach bez obrotu i naciśnięcia (nie w trybie edycji) pokazuje dzień tygodnia i datę, dużą godzinę, temperaturę w domu (`temp_in_entity` + `temp_in_attribute`) i na zewnątrz (`temp_out_entity`) oraz jedną linię: alarm (z pierścieniem w kolorze alarmu) albo najbliższe wydarzenie z kalendarza. Podświetlenie przyciemnia się do `Jasność wygaszacza`, a po `Wyłącz ekran po` minutach gaśnie (0 = nigdy). Pierwszy obrót lub naciśnięcie tylko budzi ekran: powrót do encji z alarmem, bez alarmu do ekranu grup. Nowy alarm krytyczny (np. przeszkoda w bramie) budzi ekran sam. Trzy ustawienia to encje `number` w HA (Konfiguracja urządzenia) i pozycje w grupie SYSTEM. Treść przesuwa się co minutę o 1-2 px (bez powidoków).
+**Wygaszacz** (`templates/saver.yaml`, w `entities/dom.yaml`): po `Wygaszacz po` minutach bez obrotu i naciśnięcia (nie w trybie edycji) pokazuje dzień tygodnia i datę, dużą godzinę, temperaturę w domu (`temp_in_entity` + `temp_in_attribute`) i na zewnątrz (`temp_out_entity`) oraz jedną linię: alarm (z pierścieniem w kolorze alarmu) albo najbliższe wydarzenie z kalendarza. Podświetlenie przyciemnia się do `Jasność wygaszacza`, a po `Wyłącz ekran po` minutach gaśnie (0 = nigdy). Pierwszy obrót lub naciśnięcie tylko budzi ekran: powrót do encji z alarmem, bez alarmu do ekranu grup. Nowy alarm krytyczny (np. przeszkoda w bramie) budzi ekran sam. Trzy ustawienia to encje `number` w HA (Konfiguracja urządzenia) i pozycje w grupie USTAWIENIA. Treść przesuwa się co minutę o 1-2 px (bez powidoków).
 
 Encja, której nie ma w HA albo jest niedostępna, pokazuje `--`, a OK jest na niej ignorowane (powód w logu `[enter]`). Długie nazwy są skracane z `...`.
 

@@ -5,7 +5,7 @@ esphome:
     - priority: 600
       then:
         - lambda: |-
-            const int E = ${(grp|int) * 6 + (idx|int)};
+            const int E = ${(grp|int) * 12 + (idx|int)};
             id(ent_kind)[E] = 5; id(ent_state)[E] = -1; id(ent_flag)[E] = 0; id(ent_alert)[E] = 0;
             id(ent_val)[E] = NAN; id(ent_aux)[E] = NAN; id(ent_aux2)[E] = NAN; id(ent_dec)[E] = 0;
             id(ent_raw)[E] = 0; id(ent_name)[E] = "${title}";
@@ -17,7 +17,7 @@ sensor:
     internal: true
     on_value:
       - lambda: |-
-          const int E = ${(grp|int) * 6 + (idx|int)};
+          const int E = ${(grp|int) * 12 + (idx|int)};
           id(ent_val)[E] = x;
           id(ent_state)[E] = std::isnan(x) ? -1 : 0;
           id(ent_alert)[E] = std::isnan(x) ? 0 : ((x < ${err_lo}) ? 2 : ((x < ${warn_lo}) ? 1 : 0));

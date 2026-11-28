@@ -4,7 +4,7 @@ esphome:
     - priority: 600
       then:
         - lambda: |-
-            const int E = ${(grp|int) * 6 + (idx|int)};
+            const int E = ${(grp|int) * 12 + (idx|int)};
             id(ent_kind)[E] = 6; id(ent_state)[E] = -1; id(ent_flag)[E] = 0; id(ent_alert)[E] = 0;
             id(ent_val)[E] = NAN; id(ent_aux)[E] = NAN; id(ent_aux2)[E] = NAN; id(ent_dec)[E] = 0;
             id(ent_raw)[E] = 0; id(ent_name)[E] = "${title}";

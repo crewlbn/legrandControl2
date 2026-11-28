@@ -8,6 +8,6 @@ binary_sensor:
     internal: true
     on_state:
       - lambda: |-
-          id(ent_flag)[${(grp|int) * 6 + (idx|int)}] = x ? 1 : 0;
-          id(ent_alert)[${(grp|int) * 6 + (idx|int)}] = x ? ${level} : 0;
+          id(ent_flag)[${(grp|int) * 12 + (idx|int)}] = x ? 1 : 0;
+          id(ent_alert)[${(grp|int) * 12 + (idx|int)}] = x ? ${level} : 0;
       - script.execute: ui_render

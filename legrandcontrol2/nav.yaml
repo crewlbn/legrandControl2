@@ -1,7 +1,7 @@
 # Wspólny model stanu i nawigacji (sprzęt + symulator).
 #   nav_level 0 = oś GRUP (obrót zmienia grupę), 1 = oś ENCJI (obrót zmienia encję), 2 = EDYCJA wartości.
 #   ENTER: 0 -> 1, 1 -> przełącz / wejdź w edycję, 2 -> zatwierdź.  BACK: 2 -> 1, 1 -> 0.
-# Encje: indeks płaski e = grupa*6 + idx (max 16 grup x 6 encji). cur_item = -1 to pozycja "powrót do grup" (segment u góry pierścienia encji)..
+# Encje: indeks płaski e = grupa*12 + idx (max 16 grup x 12 pozycji, MAX_ITEMS w ui_hooks.h). cur_item = -1 to pozycja "powrót do grup" (segment u góry pierścienia encji)..
 # Rodzaje (ent_kind): 0 przełącznik, 1 ściemniacz, 2 roleta, 3 garaż, 4 termostat, 5 czujnik, 6 łącze (HA/Wi-Fi), 7 ustawienie (number), 8 prognoza: temperatura 12 h, 9 prognoza: dni, 10 prognoza: opady 12 h, 11 kolor akcentu, 12 lokalny przełącznik.
 globals:
   - { id: nav_level, type: int, restore_value: no, initial_value: '0' }
@@ -14,23 +14,23 @@ globals:
   - { id: cal_rel_s,   type: int, restore_value: no, initial_value: '10800' }   # czas względny do N sekund przed startem
   - { id: group_icons, type: 'std::string[16]', restore_value: no }
   - { id: group_names, type: 'std::string[16]', restore_value: no }
-  - { id: ent_kind,  type: 'int[96]', restore_value: no }
-  - { id: ent_state, type: 'int[96]', restore_value: no }   # kod stanu zależny od rodzaju, -1 = niedostępne
-  - { id: ent_flag,  type: 'int[96]', restore_value: no }   # okno otwarte / przeszkoda / (łącze: 0=API 1=Wi-Fi)
-  - { id: ent_alert, type: 'int[96]', restore_value: no }   # 0 brak, 1 ostrzeżenie (amber), 2 awaria (crimson)
-  - { id: ent_dec,   type: 'int[96]', restore_value: no }   # liczba miejsc po przecinku
-  - { id: ent_raw,   type: 'int[96]', restore_value: no }   # termostat: ostatni hvac_action (0 idle, 1 heating, 2 cooling)
-  - { id: ent_val,   type: 'float[96]', restore_value: no } # wartość główna (NAN = brak)
-  - { id: ent_aux,   type: 'float[96]', restore_value: no } # termostat: temperatura docelowa
-  - { id: ent_aux2,  type: 'float[96]', restore_value: no } # termostat: wilgotność
-  - { id: ent_min,   type: 'float[96]', restore_value: no }
-  - { id: ent_max,   type: 'float[96]', restore_value: no }
-  - { id: ent_step,  type: 'float[96]', restore_value: no }
-  - { id: ent_name,  type: 'std::string[96]', restore_value: no }
-  - { id: ent_unit,  type: 'std::string[96]', restore_value: no }
-  - { id: ent_icon,  type: 'std::string[96]', restore_value: no }
-  - { id: ent_note,  type: 'std::string[96]', restore_value: no }   # ustawienie: opis wartości minimalnej (np. WYŁĄCZONE)
-  - { id: ent_saver_ign, type: 'bool[96]', restore_value: no }     # wygaszacz: pomijaj alarmy tej encji
+  - { id: ent_kind,  type: 'int[192]', restore_value: no }
+  - { id: ent_state, type: 'int[192]', restore_value: no }   # kod stanu zależny od rodzaju, -1 = niedostępne
+  - { id: ent_flag,  type: 'int[192]', restore_value: no }   # okno otwarte / przeszkoda / (łącze: 0=API 1=Wi-Fi)
+  - { id: ent_alert, type: 'int[192]', restore_value: no }   # 0 brak, 1 ostrzeżenie (amber), 2 awaria (crimson)
+  - { id: ent_dec,   type: 'int[192]', restore_value: no }   # liczba miejsc po przecinku
+  - { id: ent_raw,   type: 'int[192]', restore_value: no }   # termostat: ostatni hvac_action (0 idle, 1 heating, 2 cooling)
+  - { id: ent_val,   type: 'float[192]', restore_value: no } # wartość główna (NAN = brak)
+  - { id: ent_aux,   type: 'float[192]', restore_value: no } # termostat: temperatura docelowa
+  - { id: ent_aux2,  type: 'float[192]', restore_value: no } # termostat: wilgotność
+  - { id: ent_min,   type: 'float[192]', restore_value: no }
+  - { id: ent_max,   type: 'float[192]', restore_value: no }
+  - { id: ent_step,  type: 'float[192]', restore_value: no }
+  - { id: ent_name,  type: 'std::string[192]', restore_value: no }
+  - { id: ent_unit,  type: 'std::string[192]', restore_value: no }
+  - { id: ent_icon,  type: 'std::string[192]', restore_value: no }
+  - { id: ent_note,  type: 'std::string[192]', restore_value: no }   # ustawienie: opis wartości minimalnej (np. WYŁĄCZONE)
+  - { id: ent_saver_ign, type: 'bool[192]', restore_value: no }     # wygaszacz: pomijaj alarmy tej encji
   - { id: last_input_ms, type: uint32_t, restore_value: no, initial_value: '0' }
   - { id: edit_val,  type: float, restore_value: no, initial_value: '0' }
   - { id: ha_online, type: bool, restore_value: no, initial_value: 'false' }
@@ -142,7 +142,7 @@ script:
           if (saver_active()) { saver_wake_now(); return; }
           id(last_input_ms) = millis();
           if (id(group_kind)[id(cur_group)] == 1) { cal::page += diff > 0 ? 1 : -1; return; }   // kalendarz: strony szczegółów
-          int e = id(cur_group) * 6 + id(cur_item);
+          int e = id(cur_group) * MAX_ITEMS + id(cur_item);
           float v = id(edit_val) + diff * id(ent_step)[e];
           if (v < id(ent_min)[e]) v = id(ent_min)[e];
           if (v > id(ent_max)[e]) v = id(ent_max)[e];
@@ -160,7 +160,7 @@ script:
             else id(nav_level) = 1;
             return;
           }
-          int e = id(cur_group) * 6 + id(cur_item);
+          int e = id(cur_group) * MAX_ITEMS + id(cur_item);
           int k = id(ent_kind)[e];
           if (id(nav_level) == 0) {
             if (id(group_sizes)[id(cur_group)] > 0) id(nav_level) = 1;
@@ -298,7 +298,8 @@ script:
     then:
       - lambda: |-
           if (saver_active()) return;          // wygaszacz: ekran główny się nie zmienia
-          const int MAXE = 6;
+          const int MAXE = MAX_ITEMS;
+          const int NSEG = 6;                // układy dual/single (WIP): 6 widżetów segmentów
           const lv_color_t BLACK = lv_color_hex(0x000000);
           const int MODE = ${layout_mode};   // 0 single, 1 dual, 2 zoom
           const bool DUAL = (MODE == 1), ZOOM = (MODE == 2), SINGLE = (MODE == 0);
@@ -360,7 +361,7 @@ script:
           float pct = 0;
           bool unavailable = !back && !CAL && (kind != 6) && (kind != 7) && (kind != 8) && (kind != 9) && (kind != 10) && (kind != 11) && (kind != 12) && (!online || st == -1);
           const bool FC = (kind == 8 || kind == 9 || kind == 10);   // prognoza: 8 temperatura, 10 opady (12 h), 9 dni
-          char buf[96];
+          char buf[192];
           float v = id(ent_val)[e];
 
           if (CAL && !back) {                                    // ---- wydarzenie kalendarza ----
@@ -877,9 +878,9 @@ script:
             }
 
             // --- Pierścień encji: N równych łuków + mały segment "powrót do grup" u góry (12 stopni) ---
-            lv_obj_t *segs[MAXE] = { id(seg_0), id(seg_1), id(seg_2), id(seg_3), id(seg_4), id(seg_5) };
+            lv_obj_t *segs[NSEG] = { id(seg_0), id(seg_1), id(seg_2), id(seg_3), id(seg_4), id(seg_5) };
             float span = (360.0f - 20.0f) / n;
-            for (int i = 0; i < MAXE; i++) {
+            for (int i = 0; i < NSEG; i++) {
               if (i >= n) { lv_obj_add_flag(segs[i], LV_OBJ_FLAG_HIDDEN); continue; }
               float a0 = 280.0f + i * span + ${ring_gap} / 2.0f;
               float a1 = a0 + span - ${ring_gap};

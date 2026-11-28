@@ -5,4 +5,4 @@ esphome:
   on_boot:
     - priority: 590
       then:
-        - lambda: 'id(ent_saver_ign)[${(grp|int) * 6 + (idx|int)}] = true;'
+        - lambda: 'id(ent_saver_ign)[${(grp|int) * 12 + (idx|int)}] = true;'

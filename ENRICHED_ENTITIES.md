@@ -18,8 +18,8 @@ Lista: `entities/dom.yaml` (wspólna dla urządzenia i symulatora). Encje z praw
 | KALENDARZ | `calendar.family` (CalDAV) | calendar (7 dni, max 12) | wydarzenia | |
 | WYGASZACZ | `climate.office` (`current_temperature`) | saver: temperatura w domu | | **do wyboru**: właściwa encja temperatury w domu |
 | WYGASZACZ | `sensor.stacja_..._weather_outdoor_module_temperature` | saver: temperatura na zewnątrz | | |
-| SYSTEM | połączenie z HA (lokalnie) | link_status | HOME ASSISTANT | |
-| SYSTEM | Wi-Fi (lokalnie) | link_status | WI-FI | |
+| USTAWIENIA | połączenie z HA (lokalnie) | link_status | HOME ASSISTANT | |
+| USTAWIENIA | Wi-Fi (lokalnie) | link_status | WI-FI | |
 
 ## Używane atrybuty
 - `light.*`: stan `on`/`off`, `brightness` (0-255 -> 0-100%), `supported_color_modes` (samo `onoff` = bez ściemniania).

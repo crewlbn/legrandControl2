@@ -1,4 +1,4 @@
-# Kolor akcentu (całe UI): encja "select" w HA (Konfiguracja urządzenia) i pozycja w grupie (np. SYSTEM).
+# Kolor akcentu (całe UI): encja "select" w HA (Konfiguracja urządzenia) i pozycja w grupie (np. USTAWIENIA).
 # Na ekranie: OK = wybór, obrót = kolejny kolor (podgląd na okręgu), OK / BACK = zapis. Działa bez HA.
 # Kolory bez amber / czerwieni (zarezerwowane dla alarmów).
 # Vars: grp idx title
@@ -17,7 +17,7 @@ select:
     on_value:
       - lambda: |-
           id(accent_rgb) = accent::COL[i < accent::N ? i : 0];
-          id(ent_val)[${(grp|int) * 6 + (idx|int)}] = i;
+          id(ent_val)[${(grp|int) * 12 + (idx|int)}] = i;
       - script.execute: ui_render
 esphome:
   on_boot:
@@ -27,7 +27,7 @@ esphome:
     - priority: 600
       then:
         - lambda: |-
-            const int E = ${(grp|int) * 6 + (idx|int)};
+            const int E = ${(grp|int) * 12 + (idx|int)};
             id(ent_kind)[E] = 11; id(ent_state)[E] = 0; id(ent_flag)[E] = 0; id(ent_alert)[E] = 0;
             id(ent_val)[E] = 0; id(ent_aux)[E] = NAN; id(ent_aux2)[E] = NAN; id(ent_dec)[E] = 0;
             id(ent_raw)[E] = 0; id(ent_name)[E] = "${title}"; id(ent_icon)[E] = "\U000F03D8";
@@ -38,7 +38,7 @@ esphome:
             auto idx = id(accent_sel).active_index();
             int i = idx.has_value() ? (int) idx.value() : 0;
             id(accent_rgb) = accent::COL[i < accent::N ? i : 0];
-            id(ent_val)[${(grp|int) * 6 + (idx|int)}] = i;
+            id(ent_val)[${(grp|int) * 12 + (idx|int)}] = i;
 script:
   - id: !extend act_send
     then:

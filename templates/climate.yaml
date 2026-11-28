@@ -5,7 +5,7 @@ esphome:
     - priority: 600
       then:
         - lambda: |-
-            const int E = ${(grp|int) * 6 + (idx|int)};
+            const int E = ${(grp|int) * 12 + (idx|int)};
             id(ent_kind)[E] = 4; id(ent_state)[E] = -1; id(ent_flag)[E] = 0; id(ent_alert)[E] = 0;
             id(ent_val)[E] = NAN; id(ent_aux)[E] = NAN; id(ent_aux2)[E] = NAN; id(ent_dec)[E] = 0;
             id(ent_raw)[E] = 0; id(ent_name)[E] = "${title}";
@@ -17,7 +17,7 @@ text_sensor:
     internal: true
     on_value:
       - lambda: |-
-          const int E = ${(grp|int) * 6 + (idx|int)};
+          const int E = ${(grp|int) * 12 + (idx|int)};
           if (x == "unavailable" || x == "unknown") id(ent_state)[E] = -1;
           else if (x == "off") id(ent_state)[E] = 3;
           else id(ent_state)[E] = id(ent_raw)[E];
@@ -30,7 +30,7 @@ text_sensor:
     internal: true
     on_value:
       - lambda: |-
-          const int E = ${(grp|int) * 6 + (idx|int)};
+          const int E = ${(grp|int) * 12 + (idx|int)};
           id(ent_raw)[E] = (x == "heating") ? 1 : ((x == "cooling") ? 2 : 0);
           if (id(ent_state)[E] >= 0 && id(ent_state)[E] != 3) id(ent_state)[E] = id(ent_raw)[E];
       - script.execute: ui_render
@@ -41,21 +41,21 @@ sensor:
     attribute: min_temp
     internal: true
     on_value:
-      - lambda: 'if (!std::isnan(x)) id(ent_min)[${(grp|int) * 6 + (idx|int)}] = x;'
+      - lambda: 'if (!std::isnan(x)) id(ent_min)[${(grp|int) * 12 + (idx|int)}] = x;'
   - platform: homeassistant
     id: ha_max_g${grp}_e${idx}
     entity_id: ${entity}
     attribute: max_temp
     internal: true
     on_value:
-      - lambda: 'if (!std::isnan(x)) id(ent_max)[${(grp|int) * 6 + (idx|int)}] = x;'
+      - lambda: 'if (!std::isnan(x)) id(ent_max)[${(grp|int) * 12 + (idx|int)}] = x;'
   - platform: homeassistant
     id: ha_cur_g${grp}_e${idx}
     entity_id: ${entity}
     attribute: current_temperature
     internal: true
     on_value:
-      - lambda: 'id(ent_val)[${(grp|int) * 6 + (idx|int)}] = x;'
+      - lambda: 'id(ent_val)[${(grp|int) * 12 + (idx|int)}] = x;'
       - script.execute: ui_render
   - platform: homeassistant
     id: ha_tgt_g${grp}_e${idx}
@@ -63,7 +63,7 @@ sensor:
     attribute: temperature
     internal: true
     on_value:
-      - lambda: 'id(ent_aux)[${(grp|int) * 6 + (idx|int)}] = x;'
+      - lambda: 'id(ent_aux)[${(grp|int) * 12 + (idx|int)}] = x;'
       - script.execute: ui_render
   - platform: homeassistant
     id: ha_hum_g${grp}_e${idx}
@@ -71,7 +71,7 @@ sensor:
     attribute: current_humidity
     internal: true
     on_value:
-      - lambda: 'id(ent_aux2)[${(grp|int) * 6 + (idx|int)}] = x;'
+      - lambda: 'id(ent_aux2)[${(grp|int) * 12 + (idx|int)}] = x;'
       - script.execute: ui_render
 script:
   - id: !extend act_send
