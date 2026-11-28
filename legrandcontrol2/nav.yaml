@@ -31,6 +31,10 @@ globals:
   - { id: ent_icon,  type: 'std::string[192]', restore_value: no }
   - { id: ent_note,  type: 'std::string[192]', restore_value: no }   # ustawienie: opis wartości minimalnej (np. WYŁĄCZONE)
   - { id: ent_saver_ign, type: 'bool[192]', restore_value: no }     # wygaszacz: pomijaj alarmy tej encji
+  - { id: ent_eid,   type: 'std::string[192]', restore_value: no }   # encja HA (pobieranie nazwy i pomieszczenia)
+  - { id: ent_room,  type: 'std::string[192]', restore_value: no }   # pomieszczenie (z dom.yaml albo z HA)
+  - { id: ent_meta_lock, type: 'int[192]', restore_value: no }     # bit 1: nazwa z dom.yaml, bit 2: pomieszczenie z dom.yaml
+  - { id: meta_loaded, type: bool, restore_value: no, initial_value: 'false' }
   - { id: last_input_ms, type: uint32_t, restore_value: no, initial_value: '0' }
   - { id: edit_val,  type: float, restore_value: no, initial_value: '0' }
   - { id: ha_online, type: bool, restore_value: no, initial_value: 'false' }
@@ -727,6 +731,14 @@ script:
           }
           if (gview) lv_obj_add_flag(id(detail_box), LV_OBJ_FLAG_HIDDEN);
           lv_obj_set_style_text_color(id(lbl_ctx), CAL ? C_T2 : C_T3, 0);
+          // --- Pomieszczenie: tylko encje HA (0-5), widok encji i edycja ---
+          {
+            const std::string &room = id(ent_room)[e];
+            if (!gview && !back && !CAL && kind >= 0 && kind <= 5 && !room.empty() && room != name) {
+              lv_label_set_text(id(lbl_room), room.c_str());
+              lv_obj_remove_flag(id(lbl_room), LV_OBJ_FLAG_HIDDEN);
+            } else lv_obj_add_flag(id(lbl_room), LV_OBJ_FLAG_HIDDEN);
+          }
 
           // --- Prognoza: węzły na okręgu (godziny na pozycjach tarczy, dni co 60 stopni) i pigułka "teraz" ---
           {

@@ -1,5 +1,5 @@
 # Czujnik tylko do odczytu (temperatura, moc W, bateria %). Alert gdy wartość < warn_lo / err_lo ("-100000" = wyłączone).
-# Vars: grp idx title entity unit dec icon warn_lo err_lo
+# Vars: grp idx [title] [room] entity unit dec icon warn_lo err_lo
 esphome:
   on_boot:
     - priority: 600
@@ -8,7 +8,8 @@ esphome:
             const int E = ${(grp|int) * 12 + (idx|int)};
             id(ent_kind)[E] = 5; id(ent_state)[E] = -1; id(ent_flag)[E] = 0; id(ent_alert)[E] = 0;
             id(ent_val)[E] = NAN; id(ent_aux)[E] = NAN; id(ent_aux2)[E] = NAN; id(ent_dec)[E] = 0;
-            id(ent_raw)[E] = 0; id(ent_name)[E] = "${title}";
+            id(ent_raw)[E] = 0; id(ent_name)[E] = "${title | default('')}"; id(ent_eid)[E] = "${entity}";
+            id(ent_room)[E] = "${room | default('')}"; meta_lock_init(id(ent_name)[E], id(ent_room)[E], id(ent_meta_lock)[E], id(ent_eid)[E]);
             id(ent_icon)[E] = "${icon}"; id(ent_unit)[E] = "${unit}"; id(ent_dec)[E] = ${dec};
 sensor:
   - platform: homeassistant

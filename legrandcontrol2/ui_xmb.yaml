@@ -835,6 +835,19 @@ lvgl:
             text: ""
             text_font: f_cap
             text_color: ${c_text_3}
+        # Pomieszczenie encji (dom.yaml albo HA): pod paskiem grupy, nad ikoną, najciemniejszy tekst
+        - label:
+            id: lbl_room
+            align: CENTER
+            y: -82
+            width: 224             # szerokość koła na tej wysokości ok. 230 px
+            height: 20             # jedna linia; dłuższe kończą się "..."
+            long_mode: DOT
+            text_align: CENTER
+            hidden: true
+            text: ""
+            text_font: f_cap
+            text_color: ${c_text_3}
         # Duża ikona stanu (encje boolean): zastępuje napisy WŁĄCZONE / ZAMKNIĘTA
         - label:
             id: lbl_bigicon

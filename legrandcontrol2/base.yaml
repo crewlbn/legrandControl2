@@ -28,3 +28,4 @@ packages:
   hardware: !include hardware.yaml
   ui_base: !include ui_base.yaml
   ui_xmb: !include ui_xmb.yaml
+  meta: !include meta.yaml           # nazwy i pomieszczenia z HA (skrypt docs/ha/legrandcontrol_meta.yaml)

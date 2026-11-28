@@ -1,4 +1,4 @@
-# Światło light.* : stan + brightness 0-255 -> 0-100%. Brak atrybutu / off => 0%. Vars: grp idx title entity
+# Światło light.* : stan + brightness 0-255 -> 0-100%. Brak atrybutu / off => 0%. Vars: grp idx [title] [room] entity
 # Światła bez ściemniania (supported_color_modes = onoff) są wykrywane automatycznie: OK przełącza zamiast edycji.
 esphome:
   on_boot:
@@ -8,7 +8,8 @@ esphome:
             const int E = ${(grp|int) * 12 + (idx|int)};
             id(ent_kind)[E] = 1; id(ent_state)[E] = -1; id(ent_flag)[E] = 0; id(ent_alert)[E] = 0;
             id(ent_val)[E] = NAN; id(ent_aux)[E] = NAN; id(ent_aux2)[E] = NAN; id(ent_dec)[E] = 0;
-            id(ent_raw)[E] = 0; id(ent_name)[E] = "${title}";
+            id(ent_raw)[E] = 0; id(ent_name)[E] = "${title | default('')}"; id(ent_eid)[E] = "${entity}";
+            id(ent_room)[E] = "${room | default('')}"; meta_lock_init(id(ent_name)[E], id(ent_room)[E], id(ent_meta_lock)[E], id(ent_eid)[E]);
             id(ent_icon)[E] = "";  id(ent_min)[E] = 0; id(ent_max)[E] = 100; id(ent_step)[E] = 1;
 text_sensor:
   - platform: homeassistant

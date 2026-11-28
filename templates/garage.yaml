@@ -1,5 +1,5 @@
 # Brama / drzwi cover.* (garaż, brama wjazdowa, furtka). OK: otwórz / zamknij / zatrzymaj.
-# Vars: grp idx title entity style (garage | gate | door). Czujnik przeszkody: dodatkowo templates/flag.yaml.
+# Vars: grp idx [title] [room] entity style (garage | gate | door). Czujnik przeszkody: dodatkowo templates/flag.yaml.
 esphome:
   on_boot:
     - priority: 600
@@ -8,7 +8,8 @@ esphome:
             const int E = ${(grp|int) * 12 + (idx|int)};
             id(ent_kind)[E] = 3; id(ent_state)[E] = -1; id(ent_flag)[E] = 0; id(ent_alert)[E] = 0;
             id(ent_val)[E] = NAN; id(ent_aux)[E] = NAN; id(ent_aux2)[E] = NAN; id(ent_dec)[E] = 0;
-            id(ent_raw)[E] = 0; id(ent_name)[E] = "${title}";
+            id(ent_raw)[E] = 0; id(ent_name)[E] = "${title | default('')}"; id(ent_eid)[E] = "${entity}";
+            id(ent_room)[E] = "${room | default('')}"; meta_lock_init(id(ent_name)[E], id(ent_room)[E], id(ent_meta_lock)[E], id(ent_eid)[E]);
             std::string st = "${style}";
             if (st == "gate") { id(ent_icon)[E] = "\U000F0299"; id(ent_unit)[E] = "\U000F116A"; }
             else if (st == "door") { id(ent_icon)[E] = "\U000F081A"; id(ent_unit)[E] = "\U000F081C"; }

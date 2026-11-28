@@ -72,6 +72,7 @@ LegrandControl2/
 │   ├── base.yaml                   # Wspólna konfiguracja urządzenia (ESP32, Wi-Fi, API, OTA, pakiety UI)
 │   ├── hardware.yaml               # Enkoder, przycisk, status Wi-Fi/API (ESP32)
 │   ├── hardware_sdl.yaml           # Klawiatura symulatora
+│   ├── meta.yaml                   # Nazwy i pomieszczenia encji z HA (skrypt docs/ha/legrandcontrol_meta.yaml)
 │   ├── nav.yaml                    # Stan encji, nawigacja, render ekranu, test wydajności
 │   ├── ring.h                      # Pierścień układu zoom (własne rysowanie + animacja)
 │   ├── theme.yaml                  # Kolory (OLED Stealth) i kolory ról grup
@@ -83,6 +84,7 @@ LegrandControl2/
 ├── entities/dom.yaml               # Grupy i encje HA (wspólne dla urządzeń i symulatora)
 ├── templates/                      # Szablony encji (patrz rozdział 3)
 ├── docs/ux-oled-stealth.md         # Uzasadnienie UX i geometria
+├── docs/ha/legrandcontrol_meta.yaml # Skrypt HA: nazwy i pomieszczenia encji
 ├── ENRICHED_ENTITIES.md            # Audyt encji HA (w tym wymyślone do weryfikacji)
 ├── legrandcontrol2.yaml            # Urządzenie nr 1: nazwa, układ, wybór listy encji
 ├── sdl_sim.yaml                    # Symulator macOS z mockami encji
@@ -103,7 +105,7 @@ LegrandControl2/
    ```
    Wybór ekranu (BOE / GC9B72) jest w `legrandcontrol2/base.yaml`.
 2. **Grupy i encje** (`entities/dom.yaml`): `total_groups` (max 16), a dla każdej grupy `templates/group_card.yaml` z `grp` (od `0`), `name`, `count` (liczba pozycji, max 12), `icon` (kod MDI dużej ikony ekranu grupy; musi być na liście fontu `f_icon_l` w `ui_base.yaml`) i `role` (`light`, `cover`, `heat`, `cool`, `energy`, `system`; kolory ról w `theme.yaml`, używane tylko bez `accent.yaml`). Kolejność grup na pierścieniu = numer `grp`; ostatnia grupa to USTAWIENIA.
-3. **Encje** (`grp`, `idx` od `0`, `title` w każdej):
+3. **Encje** (`grp`, `idx` od `0`, `title`; encje HA: `title` i `room` opcjonalne, patrz niżej):
 
 | Szablon | Encja HA | Dodatkowe zmienne | OK na poziomie encji |
 |---|---|---|---|
@@ -123,6 +125,7 @@ LegrandControl2/
 | `forecast.yaml` | `weather.*` (np. Met.no) | `grp`, `idx_h`, `idx_p`, `idx_d`, `entity` | trzy pozycje (tylko odczyt): temperatura i opady 12 h, następne dni |
 | `flag.yaml` | `binary_sensor.*` (dodatek do encji o tym samym `grp`/`idx`) | `entity`, `level` (1 amber, 2 crimson) | okno przy termostacie (`OKNO`), przeszkoda przy bramie (`PRZESZKODA`) |
 
+**Nazwa i pomieszczenie z HA** (szablony `toggle`, `dimmer`, `shutter`, `garage`, `climate`, `sensor`): `title` i `room` są opcjonalne. Pominięty `title` = `friendly_name` z HA bez nazwy pomieszczenia na początku lub końcu, wielkimi literami („Sypialnia nad garażem Światło” → `ŚWIATŁO`); do czasu odpowiedzi HA ekran pokazuje nazwę z id encji (`light.stol` → `STOL`). Pominięty `room` = obszar encji (albo jej urządzenia) z HA; `room: "-"` = nie pokazuj. Wartość wpisana w `dom.yaml` zawsze wygrywa. Pomieszczenie widać pod nazwą grupy w widoku encji i w edycji (nie na ekranie grupy); nie jest pokazywane, gdy jest takie samo jak nazwa. Wszystko liczy HA: dodaj skrypt `docs/ha/legrandcontrol_meta.yaml` do `scripts.yaml` (id `script.legrandcontrol_meta`). Urządzenie woła go raz po połączeniu (przy błędzie ponawia 3 razy co 30 s) i potem co godzinę; wynik i błędy w logu `[meta]`. Gdy wszystkie encje mają `title` i `room`, skrypt nie jest potrzebny.
 **Kalendarz** (`templates/calendar.yaml`) to cała grupa: urządzenie co 5 minut wywołuje `calendar.get_events` (zakres `hours` od teraz) i składa wydarzenia ze wszystkich podanych kalendarzy w jedną listę po czasie. Każde wydarzenie to jedna pozycja w grupie (liczba pozycji zmienia się sama, max 12). Ekran wydarzenia: dzień u góry (`DZIŚ` w kolorze akcentu, `JUTRO`, `PN 16.03`), pod nim czas: względny dla najbliższych (`ZA 25 MIN`, do `rel_hours` godzin), dalej godzina (`15:40`), trwające `DO 10:10` z pigułką `TERAZ`, całodniowe `CAŁY DZIEŃ`; niżej tytuł (skrócony). OK = szczegóły: dzień i godziny, pełny tytuł, miejsce, opis; obrót przewija strony (pigułka `1 / 3`), OK lub BACK zamyka. Brak wydarzeń: `BRAK WYDARZEŃ`. Emoji i znaki spoza czcionek są pomijane. Czas z HA (`time: homeassistant`, Europe/Warsaw). Wymaga zgody na akcje HA (rozdział 4); błąd widać w logu `[cal]`. Obecnie jedna grupa kalendarza na urządzenie.
 
 **Prognoza** (`templates/forecast.yaml`, styl tarczy zegarka): co 30 minut `weather.get_forecasts` (godzinowa i dzienna; HA przycina odpowiedź do 13 godzin i 6 dni). Trzy pozycje, tylko odczyt; środek ekranu jak w innych encjach (ikona, duża wartość, nazwa, podpis), wokół węzły na okręgu i pierścień prognozy (łuk temperatur w kolorze akcentu, cieplej = jaśniej, albo słupki opadów):

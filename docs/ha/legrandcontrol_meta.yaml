@@ -1,0 +1,40 @@
+# Skrypt Home Assistant dla kontrolerów legrandControl: nazwy i pomieszczenia encji.
+# Wklej do scripts.yaml (albo: Ustawienia > Automatyzacje i sceny > Skrypty > Dodaj > Edytuj w YAML,
+# wtedy bez pierwszej linii "legrandcontrol_meta:" i z id skryptu legrandcontrol_meta).
+# Kontroler woła go po połączeniu z HA i co godzinę: script.legrandcontrol_meta, entities = "light.stol,switch.taras,...".
+# Zwraca { items: [ { e: encja, n: NAZWA, a: POMIESZCZENIE } ] }:
+#   a = area_name(encja) (obszar encji albo jej urządzenia), wielkie litery,
+#   n = friendly_name bez nazwy pomieszczenia na początku lub końcu ("Sypialnia nad garażem Światło" -> "ŚWIATŁO").
+legrandcontrol_meta:
+  alias: "legrandControl: nazwy i pomieszczenia"
+  description: Nazwy (bez pomieszczenia) i pomieszczenia encji dla kontrolerów legrandControl (ESPHome).
+  mode: parallel
+  max: 10
+  fields:
+    entities:
+      name: Encje
+      description: Lista encji rozdzielona przecinkami
+      example: light.stol,switch.taras
+      required: true
+      selector:
+        text:
+  sequence:
+    - variables:
+        result: >-
+          {% set ns = namespace(items=[]) %}
+          {% for e in (entities | default('')).split(',') | map('trim') | reject('eq', '') %}
+            {% set a = area_name(e) or '' %}
+            {% set n = state_attr(e, 'friendly_name') or '' %}
+            {% set al = a | lower %}
+            {% set nl = n | lower %}
+            {% if a and nl != al and nl[:al | length] == al %}
+              {% set n = n[al | length:] %}
+            {% elif a and nl != al and nl[-(al | length):] == al %}
+              {% set n = n[:-(al | length)] %}
+            {% endif %}
+            {% set n = n | regex_replace('^[\\s\\-–:·,]+|[\\s\\-–:·,]+$', '') %}
+            {% set ns.items = ns.items + [{'e': e, 'n': (n or a) | upper, 'a': a | upper}] %}
+          {% endfor %}
+          {{ {'items': ns.items} }}
+    - stop: ok
+      response_variable: result

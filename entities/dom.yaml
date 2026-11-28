@@ -1,5 +1,7 @@
 # Lista grup i encji (wspólna dla urządzeń i symulatora). Max 16 grup, max 12 pozycji w grupie.
 # grp = numer grupy od 0, idx = numer encji w grupie od 0, count w group_card = liczba encji.
+# title (opcjonalne): pominięte = nazwa z HA (friendly_name bez nazwy pomieszczenia, wielkie litery).
+# room (opcjonalne): pominięte = obszar encji z HA, "-" = nie pokazuj. Pobiera skrypt HA docs/ha/legrandcontrol_meta.yaml.
 # Ikony: kody Material Design Icons (muszą być na liście glyphs w legrandcontrol2/ui_base.yaml).
 substitutions:
   total_groups: "6"
@@ -8,8 +10,8 @@ packages:
   grp_0: !include { file: ../templates/group_card.yaml, vars: { grp: "0", icon: "\U000F1253", role: "light", name: "OŚWIETLENIE", count: "4" } }
   g0_e0: !include { file: ../templates/toggle.yaml,  vars: { grp: "0", idx: "0", title: "TARAS",       entity: "switch.taras", icon: "\U000F1054" } }
   g0_e1: !include { file: ../templates/dimmer.yaml,  vars: { grp: "0", idx: "1", title: "STÓŁ",        entity: "light.stol" } }
-  g0_e2: !include { file: ../templates/dimmer.yaml,  vars: { grp: "0", idx: "2", title: "SYPIALNIA 1", entity: "light.sypialnia_nad_garazem" } }    # TODO: nazwa
-  g0_e3: !include { file: ../templates/dimmer.yaml,  vars: { grp: "0", idx: "3", title: "SYPIALNIA 2", entity: "light.sypialnia_nad_garazem_2" } }  # TODO: nazwa
+  g0_e2: !include { file: ../templates/dimmer.yaml,  vars: { grp: "0", idx: "2", title: "SYPIALNIA 1", entity: "light.sypialnia_nad_garazem" } }
+  g0_e3: !include { file: ../templates/dimmer.yaml,  vars: { grp: "0", idx: "3", title: "SYPIALNIA 2", entity: "light.sypialnia_nad_garazem_2" } }
   # ===== GRUPA 1: OGRZEWANIE =====
   grp_1: !include { file: ../templates/group_card.yaml, vars: { grp: "1", icon: "\U000F0438", role: "heat", name: "OGRZEWANIE", count: "1" } }
   g1_e0: !include { file: ../templates/climate.yaml, vars: { grp: "1", idx: "0", title: "BIURO", entity: "climate.office" } }

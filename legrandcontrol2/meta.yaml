@@ -1,0 +1,77 @@
+# Nazwy i pomieszczenia encji z Home Assistant (tylko gdy nie ustawiono ich w entities/dom.yaml).
+# HA liczy wszystko w skrypcie (docs/ha/legrandcontrol_meta.yaml): friendly_name, area_name(),
+# obcięcie nazwy pomieszczenia z początku nazwy i wielkie litery. ESP tylko wpisuje wynik.
+# Jedno wywołanie po połączeniu z HA (ponawiane przy błędzie), potem odświeżanie co godzinę.
+substitutions:
+  meta_script: script.legrandcontrol_meta
+globals:
+  - { id: meta_fails, type: int, restore_value: no, initial_value: '0' }
+script:
+  - id: meta_fetch
+    mode: single
+    then:
+      - if:
+          condition:
+            lambda: |-
+              for (int e = 0; e < 192; e++)
+                if (!id(ent_eid)[e].empty() && id(ent_meta_lock)[e] != 3) return true;
+              id(meta_loaded) = true;            // wszystko ustawione w dom.yaml: HA niepotrzebny
+              return false;
+          then:
+            - if:
+                condition:
+                  api.connected:
+                then:
+                  - homeassistant.action:
+                      action: ${meta_script}
+                      data:
+                        entities: !lambda |-
+                          std::string s;
+                          for (int e = 0; e < 192; e++) {
+                            const std::string &x = id(ent_eid)[e];
+                            if (x.empty() || id(ent_meta_lock)[e] == 3 || ("," + s + ",").find("," + x + ",") != std::string::npos) continue;
+                            if (!s.empty()) s += ",";
+                            s += x;
+                          }
+                          return s;
+                      capture_response: true
+                      on_success:
+                        - lambda: |-
+                            int n = 0;
+                            auto fill = [&](JsonArrayConst a) {
+                              for (JsonObjectConst it : a) {
+                                const char *eid = it["e"] | "";
+                                const char *nm = it["n"] | "";
+                                const char *ar = it["a"] | "";
+                                for (int e = 0; e < 192; e++) {
+                                  if (id(ent_eid)[e] != eid) continue;
+                                  if (!(id(ent_meta_lock)[e] & 1) && nm[0]) id(ent_name)[e] = nm;
+                                  if (!(id(ent_meta_lock)[e] & 2)) id(ent_room)[e] = ar;
+                                  n++;
+                                }
+                              }
+                            };
+                            JsonVariantConst r = response["response"];
+                            if (r.is<const char *>()) {                 // odpowiedź jako tekst JSON
+                              JsonDocument doc;
+                              if (!deserializeJson(doc, r.as<const char *>())) fill(doc["items"].as<JsonArrayConst>());
+                            } else fill(r["items"].as<JsonArrayConst>());
+                            id(meta_loaded) = true;
+                            id(meta_fails) = 0;
+                            ESP_LOGI("meta", "nazwy / pomieszczenia z HA: %d encji", n);
+                            id(ui_render).execute();
+                      on_error:
+                        - lambda: |-
+                            id(meta_fails)++;
+                            ESP_LOGW("meta", "${meta_script}: %s (dodaj skrypt z docs/ha/legrandcontrol_meta.yaml i zezwól na akcje HA)", error.c_str());
+interval:
+  - interval: 30s                        # pierwsze pobranie po połączeniu; po 3 błędach już tylko co godzinę
+    then:
+      - if:
+          condition:
+            lambda: 'return !id(meta_loaded) && id(meta_fails) < 3;'
+          then:
+            - script.execute: meta_fetch
+  - interval: 60min
+    then:
+      - script.execute: meta_fetch
