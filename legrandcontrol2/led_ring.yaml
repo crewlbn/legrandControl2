@@ -1,0 +1,57 @@
+# Pierścień LED pod enkoderem: 8 x WS2812B co 45° (pionowo, poziomo i po skosach), zasilanie z VIN.
+# Pozycja logiczna k = k * 45° od góry, zgodnie z ruchem wskazówek zegara (jak kąty na ekranie).
+# led_top = numer diody na godzinie 12, led_cw = "1" gdy numeracja idzie zgodnie z ruchem wskazówek zegara.
+# Kalibracja (led_calib):
+#   "1" = surowe numery: dioda 0 biała, dioda 1 zielona (pozycja białej = led_top, zielona obok pokazuje kierunek)
+#   "2" = sprawdzenie ustawień: góra biała, prawo (godz. 3) zielone, dół niebieski
+#   "0" = normalna praca (zachowanie pierścienia: następny krok; na razie zgaszony)
+substitutions:
+  led_pin: GPIO13
+  led_top: "0"
+  led_cw: "1"
+  led_calib: "1"
+  led_bright: "0.35"
+light:
+  - platform: esp32_rmt_led_strip
+    id: led_ring
+    name: "Pierścień LED"
+    internal: true
+    pin: ${led_pin}
+    num_leds: 8
+    chipset: WS2812
+    rgb_order: GRB
+    default_transition_length: 0s
+    restore_mode: ALWAYS_OFF
+    effects:
+      - addressable_lambda:
+          name: "Kalibracja"
+          update_interval: 200ms
+          lambda: |-
+            const int T = ${led_top}, CW = ${led_cw}, MODE = ${led_calib};
+            auto phys = [&](int k) { return ((T + (CW ? k : -k)) % 8 + 8) % 8; };
+            it.all() = Color::BLACK;
+            if (MODE == 1) {
+              it[0] = Color(255, 255, 255);
+              it[1] = Color(0, 255, 0);
+            } else {
+              it[phys(0)] = Color(255, 255, 255);
+              it[phys(2)] = Color(0, 255, 0);
+              it[phys(4)] = Color(0, 0, 255);
+            }
+esphome:
+  on_boot:
+    - priority: -100
+      then:
+        - if:
+            condition:
+              lambda: 'return ${led_calib} != 0;'
+            then:
+              - light.turn_on:
+                  id: led_ring
+                  brightness: ${led_bright}
+                  effect: "Kalibracja"
+              - logger.log:
+                  level: INFO
+                  tag: led
+                  format: "kalibracja %d: led_top=%d led_cw=%d"
+                  args: [ '${led_calib}', '${led_top}', '${led_cw}' ]
