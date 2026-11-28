@@ -53,7 +53,7 @@ inline std::string join(const std::vector<std::string> &n, size_t max_len = 22) 
   std::string all;
   for (auto &x : n) all += (all.empty() ? "" : " · ") + x;
   if (n.size() <= 1 || all.size() <= max_len) return all;
-  char b[8];
+  char b[16];
   snprintf(b, sizeof(b), " +%d", (int) n.size() - 1);
   return n[0] + b;
 }
