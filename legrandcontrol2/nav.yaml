@@ -597,7 +597,7 @@ script:
               if (cal::page > cal::pages - 1) cal::page = cal::pages - 1;
               lv_obj_align(id(detail_inner), LV_ALIGN_TOP_MID, 0, -cal::page * H);
               if (cal::pages > 1) {
-                char pb[16];
+                char pb[32];
                 snprintf(pb, sizeof(pb), "%d / %d", cal::page + 1, cal::pages);
                 badge = pb; badge_lvl = 0;
               }
