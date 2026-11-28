@@ -69,7 +69,7 @@ script:
             ev(now + 25 * 60, 30 * 60, "Odebrać paczkę 📦", "Paczkomat WAW123", "");
             ev(now + 6 * 3600, 3600, "Trening", "", "Basen");
             ev(now - 9 * 3600 - 40 * 60 + 24 * 3600, 24 * 3600, "Urodziny Ani", "", "", true);
-            ev(now + 3 * 86400 + 2 * 3600, 2 * 3600, "Przegląd auta", "Serwis Bosch, ul. Długa 5", "Wymiana oleju i klocków. Zabrać dowód rejestracyjny.");
+            ev(now + 3 * 86400 + 2 * 3600, 2 * 3600, "Przegląd auta przed wyjazdem na wakacje do Chorwacji", "Serwis Bosch, ul. Długa 5, Warszawa", "Wymiana oleju i klocków hamulcowych, sprawdzenie zawieszenia i klimatyzacji. Zabrać dowód rejestracyjny, kartę gwarancyjną i zapasowy kluczyk. Zapytać o koszt wymiany opon na letnie oraz o przegląd okresowy przed upływem terminu.");
             cal::loaded = true;
             id(group_sizes)[id(cal_group)] = (int) cal::evs.size();
           }

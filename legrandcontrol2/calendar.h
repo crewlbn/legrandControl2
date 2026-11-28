@@ -22,6 +22,8 @@ struct Ev {
 
 inline std::vector<Ev> evs;
 inline bool loaded = false;      // pierwsza odpowiedź z HA dotarła
+inline int page = 0;             // strona szczegółów (obrót w szczegółach przewija strony)
+inline int pages = 1;
 inline int64_t fake_now = 0;     // symulator: stały "teraz" (0 = użyj zegara)
 inline int64_t (*now_fn)() = nullptr;   // ustawiane przez templates/calendar.yaml (zegar z HA)
 inline int64_t now() { return fake_now ? fake_now : (now_fn ? now_fn() : 0); }
@@ -68,6 +70,13 @@ inline std::string sanitize(const char *in, bool upper, size_t max_bytes) {
     // pozostałe znaki (emoji, inne alfabety) pomijamy
   }
   while (!out.empty() && out.back() == ' ') out.pop_back();
+  return out;
+}
+
+// Tekst do etykiety z kolorowaniem LVGL (#RRGGBB tekst#): bez znaku '#', który zaczyna kolor.
+inline std::string no_hash(const std::string &in) {
+  std::string out;
+  for (char c : in) if (c != '#') out += c;
   return out;
 }
 

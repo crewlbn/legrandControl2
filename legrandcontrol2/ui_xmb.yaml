@@ -873,19 +873,72 @@ lvgl:
             text: ""
             text_font: f_name
             text_color: ${c_text_2}
-        # Kalendarz: szczegóły wydarzenia (miejsce, opis); mieści się w kole r < 143 (strefa pierścieni)
+        # Kalendarz: dzień wydarzenia nad czasem (DZIŚ / JUTRO / PN 16.03)
         - label:
-            id: lbl_detail
+            id: lbl_day
             align: CENTER
-            y: 28
-            width: 220
-            height: 100
-            long_mode: WRAP
-            text_align: CENTER
+            y: -56
             hidden: true
             text: ""
-            text_font: f_cap
+            text_font: f_name
             text_color: ${c_text_2}
+        # Kalendarz: szczegóły (czas, pełny tytuł, miejsce, opis) w ramce 6 linii, przewijane stronami.
+        # Ramka mieści się w kole r < 143 (strefa pierścieni), dzieci są przycinane do ramki.
+        - obj:
+            id: detail_box
+            align: CENTER
+            y: 2
+            width: 210
+            height: 180
+            hidden: true
+            bg_opa: TRANSP
+            border_width: 0
+            pad_all: 0
+            clickable: false
+            scrollable: false
+            scrollbar_mode: "OFF"
+            widgets:
+              - obj:
+                  id: detail_inner
+                  align: TOP_MID
+                  width: 210
+                  height: SIZE_CONTENT
+                  bg_opa: TRANSP
+                  border_width: 0
+                  pad_all: 0
+                  clickable: false
+                  scrollable: false
+                  scrollbar_mode: "OFF"
+                  layout:
+                    type: flex
+                    flex_flow: COLUMN
+                    flex_align_main: START
+                    flex_align_cross: CENTER
+                  widgets:
+                    - label:
+                        id: lbl_dwhen
+                        width: 210
+                        long_mode: WRAP
+                        text_align: CENTER
+                        text: ""
+                        text_font: f_name
+                        text_color: ${c_accent}
+                    - label:
+                        id: lbl_dtitle
+                        width: 210
+                        long_mode: WRAP
+                        text_align: CENTER
+                        text: ""
+                        text_font: f_name
+                        text_color: ${c_text}
+                    - label:
+                        id: lbl_detail
+                        width: 210
+                        long_mode: WRAP
+                        text_align: CENTER
+                        text: ""
+                        text_font: f_name
+                        text_color: ${c_text_2}
         # Pigułka statusu (radius 999), ukryta gdy brak statusu
         - obj:
             id: pill

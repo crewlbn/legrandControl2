@@ -69,6 +69,6 @@ Pomiar: `zoom_perf: "1"` + `zoom_selftest: "1"` w `layout_zoom.yaml`.
 
 ## Grupa kalendarza
 - Tylko odczyt (bez pierścienia treści). Pierścień nawigacji: tyle segmentów, ile wydarzeń (do 12; `ring::N` = 29).
-- Wydarzenie: mała ikona, czas jako główny element (`ZA 25 MIN` / `15:40` / `DO 10:10` / `CAŁY DZIEŃ`), tytuł, dzień. Trwające: pigułka `TERAZ`.
-- Szczegóły (OK): tytuł i zakres godzin wyżej, pod nimi miejsce i opis (zawijany tekst 220x100 px, w kole r < 143).
+- Wydarzenie: dzień (22 px, `DZIŚ` w akcencie) zamiast małej ikony, czas jako główny element (`ZA 25 MIN` / `15:40` / `DO 10:10` / `CAŁY DZIEŃ`), tytuł. Trwające: pigułka `TERAZ`.
+- Szczegóły (OK): ramka 210 px x 6 linii (22 px) w kole r < 143: dzień i godziny (akcent), pełny tytuł (jasny), miejsce i opis (przygaszone). Obrót przewija strony po 6 linii, pigułka `1 / N`.
 - Ekran grupy: `DZIŚ: 3 · TERAZ` / `DZIŚ: 1 · 15:40` / `JUTRO 9:00` / `BRAK WYDARZEŃ`.
