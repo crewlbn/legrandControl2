@@ -66,8 +66,21 @@ struct Content {
   uint32_t fcol[12] = {};    // kolor odcinka łuku temperatur (0 = brak)
   float fbar[12] = {};       // długość słupka opadów w px (0 = brak)
   uint32_t c_tick = 0;
-  int fnow = -1;             // pozycja "teraz" (bieżąca godzina / dziś): wyróżniona
+  int fnow = -1;             // pozycja "teraz" (bieżąca godzina / dziś): wyróżniona; tryb 6: wybrana opcja
+  // tryb 6: wybór jednej z fn opcji (fn odcinków od góry zgodnie z ruchem wskazówek, wybrany w c_fill)
+  // tryb 7: koło barw (odcień 0 u góry), znacznik na odcieniu dot (0-360); sat / val jak hsv() poniżej
 };
+// Kolor z odcienia (0-360) przy stałym nasyceniu i jasności (kolor akcentu, koło barw).
+inline uint32_t hsv(float h, float s = 0.80f, float v = 0.95f) {
+  h = fmodf(h, 360.0f);
+  if (h < 0) h += 360.0f;
+  const float c = v * s, x = c * (1.0f - fabsf(fmodf(h / 60.0f, 2.0f) - 1.0f)), m = v - c;
+  float r = 0, g = 0, b = 0;
+  if (h < 60) { r = c; g = x; } else if (h < 120) { r = x; g = c; } else if (h < 180) { g = c; b = x; }
+  else if (h < 240) { g = x; b = c; } else if (h < 300) { r = x; b = c; } else { r = c; b = x; }
+  auto u = [&](float q) -> uint32_t { return (uint32_t) lroundf((q + m) * 255.0f) & 0xFF; };
+  return (u(r) << 16) | (u(g) << 8) | u(b);
+}
 inline Content C;
 inline State S;
 inline float BW() { return 360.0f / S.nb; }
@@ -327,6 +340,18 @@ inline void draw_content(const Target &t, float cx, float cy) {
       }
       if (C.fbar[k] > 0.5f) band(t, cx, cy, rr - 2, C.fbar[k], a - 2.6f, 5.2f, cur ? C.c_fill : mix(0x000000, C.c_fill, 0.7f), 255);   // słupek opadów
     }
+  } else if (C.mode == 6) {                                       // wybór: odcinki z przerwami, wybrany w kolorze
+    const int n = C.fn >= 2 && C.fn <= 12 ? C.fn : 2;
+    const float step = 360.0f / n, gap = 6.0f;
+    for (int k = 0; k < n; k++)
+      band(t, cx, cy, rr, w, 270.0f + k * step + gap / 2.0f, step - gap, k == C.fnow ? C.c_fill : C.c_track, 255);
+  } else if (C.mode == 7) {                                       // koło barw: 72 odcinki po 5 stopni (z zakładką, bez szwów)
+    for (int k = 0; k < 72; k++) band(t, cx, cy, rr, w, 270.0f + k * 5.0f - 2.5f, 5.6f, hsv(k * 5.0f), 255);
+    if (!std::isnan(C.dot)) {                                     // znacznik wybranego odcienia
+      const float a = 270.0f + C.dot;
+      band(t, cx, cy, rr + 4, w + 8, a - 2.4f, 4.8f, 0x000000, 255);
+      band(t, cx, cy, rr + 3, w + 6, a - 1.2f, 2.4f, 0xF1F5F9, 255);
+    }
   } else {
     uint32_t c = (C.mode == 3) ? C.c_track : C.c_fill;
     int opa = (C.mode == 2) ? 204 : (C.mode == 4 ? 128 : 255);
@@ -542,6 +567,18 @@ inline void set_content(const Content &n) {
     if (dn) {
       if (!std::isnan(o.dot)) invalidate_content(135.0f + o.dot * 2.7f - 2, 135.0f + o.dot * 2.7f + 2, n.width + 8);
       if (!std::isnan(n.dot)) invalidate_content(135.0f + n.dot * 2.7f - 2, 135.0f + n.dot * 2.7f + 2, n.width + 8);
+    }
+  } else if (n.mode == 7) {                                       // koło barw: tylko okolice starego i nowego znacznika
+    bool dn = std::isnan(o.dot) != std::isnan(n.dot) || (!std::isnan(n.dot) && fabsf(o.dot - n.dot) > 0.01f);
+    if (dn) {
+      auto inv = [&](float d) {
+        if (std::isnan(d)) return;
+        float a = norm(270.0f + d);
+        if (a < 4.0f || a > 356.0f) { invalidate_content(0, 6, n.width + 8); invalidate_content(354, 360, n.width + 8); }
+        else invalidate_content(a - 3, a + 3, n.width + 8);
+      };
+      inv(o.dot);
+      inv(n.dot);
     }
   }
   o = n;

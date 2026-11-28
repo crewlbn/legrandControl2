@@ -111,6 +111,10 @@ font:
       - "\U000F081C"  # door-open
       - "\U000F05A9"  # wifi
       - "\U000F05AA"  # wifi-off
+      - "\U000F091F"  # wifi-strength-1
+      - "\U000F0922"  # wifi-strength-2
+      - "\U000F0925"  # wifi-strength-3
+      - "\U000F0928"  # wifi-strength-4
       - "\U000F07D0"  # home-assistant
       - "\U000F0060"  # arrow-up-bold-circle-outline
       - "\U000F00F4"  # calendar-remove (brak wydarzeń)

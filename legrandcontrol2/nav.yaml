@@ -39,6 +39,9 @@ globals:
   - { id: edit_val,  type: float, restore_value: no, initial_value: '0' }
   - { id: ha_online, type: bool, restore_value: no, initial_value: 'false' }
   - { id: wifi_ok,   type: bool, restore_value: no, initial_value: 'false' }
+  - { id: wifi_ssid, type: std::string, restore_value: no }
+  - { id: wifi_ip,   type: std::string, restore_value: no }
+  - { id: wifi_rssi, type: int, restore_value: no, initial_value: '0' }    # dBm, 0 = brak pomiaru
 
 # Zegar z Home Assistant (kalendarz, wygaszacz). Symulator bez HA używa cal::fake_now.
 time:
@@ -148,6 +151,11 @@ script:
           if (id(group_kind)[id(cur_group)] == 1) { cal::page += diff > 0 ? 1 : -1; return; }   // kalendarz: strony szczegółów
           int e = id(cur_group) * MAX_ITEMS + id(cur_item);
           float v = id(edit_val) + diff * id(ent_step)[e];
+          if (id(ent_kind)[e] == 11) {                    // odcień: w kółko (355 -> 0)
+            const float span = id(ent_max)[e] - id(ent_min)[e] + id(ent_step)[e];
+            while (v < id(ent_min)[e]) v += span;
+            while (v > id(ent_max)[e]) v -= span;
+          }
           if (v < id(ent_min)[e]) v = id(ent_min)[e];
           if (v > id(ent_max)[e]) v = id(ent_max)[e];
           id(edit_val) = v;
@@ -350,7 +358,8 @@ script:
           std::string hero = "--", unit, word, badge, ctx, name = id(ent_name)[e], icon = id(ent_icon)[e];
           int badge_lvl = 0;     // 0 neutralny, 1 amber, 2 crimson, 3 akcent
           bool big = false, has_arc = false;   // big = duża ikona stanu zamiast liczby
-          uint32_t ring_fill = 0;              // własny kolor okręgu treści (np. podgląd koloru akcentu)
+          uint32_t ring_fill = 0;              // własny kolor okręgu treści
+          uint32_t word_rgb = 0;               // własny kolor słowa (kolor akcentu: podgląd odcienia)
           bool use_word = false;               // kalendarz: tekst ("ZA 20 MIN", "CAŁY DZIEŃ") zamiast liczby
           std::string detail;                  // kalendarz: szczegóły (czas, tytuł, miejsce, opis; kolorowanie LVGL)
           std::string day;                     // kalendarz: dzień nad czasem
@@ -359,7 +368,10 @@ script:
           int fcn_pos[12] = {-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1};
           bool fcn_wet[12] = {};
           bool day_hl = false;                 // dzień = dziś (akcent)
-          int ring_mode = 0;     // 0 brak okręgu, 1 wartość (270 stopni + dół poza skalą), 2 zapalony, 3 zgaszony, 4 w ruchu (przygaszony)
+          int ring_mode = 0;     // 0 brak okręgu, 1 wartość (270 stopni + dół poza skalą), 2 zapalony, 3 zgaszony, 4 w ruchu (przygaszony), 6 wybór opcji, 7 koło barw
+          int choice_n = 0, choice_sel = -1;   // tryb 6
+          float hue_dot = NAN;                 // tryb 7
+          std::string caption;                 // mały napis nad ikoną (pomieszczenie, WI-FI)
           lv_color_t big_col = C_T2;
           float cur_pct = NAN;   // termostat: aktualna temperatura na łuku (znacznik)
           float pct = 0;
@@ -545,18 +557,19 @@ script:
                 }
               }
             }
-          } else if (kind == 12) {                               // lokalny przełącznik
+          } else if (kind == 12) {                               // lokalny wybór z 2 opcji: pierścień z 2 odcinków, wybrany w akcencie
             big = true;
-            ring_mode = (st == 1) ? 2 : 3;
-            big_col = (st == 1) ? C_ACC : C_T2;
+            ring_mode = 6; choice_n = 2; choice_sel = (st == 1) ? 1 : 0;   // odcinek 0 (prawy) = off_text, 1 (lewy) = on_text
+            big_col = C_T2;
             ctx = (st == 1) ? id(ent_unit)[e] : id(ent_note)[e];
-          } else if (kind == 11) {                               // kolor akcentu: nazwa + okrąg w kolorze (podgląd w edycji)
-            int ci = (int) lroundf(edit ? id(edit_val) : v);
-            if (ci < 0 || ci >= accent::N) ci = 0;
-            use_word = true; word = accent::NAME[ci];
-            ring_mode = 2;
-            ring_fill = accent::COL[ci];
-            if (edit) ctx = "OBRÓĆ, ABY ZMIENIĆ";
+          } else if (kind == 11) {                               // kolor akcentu: koło barw, znacznik = odcień, nazwa barwy w tym kolorze
+            float h = edit ? id(edit_val) : v;
+            if (std::isnan(h)) h = accent::DEFAULT_HUE;
+            use_word = true; word = accent::name(h);
+            ring_mode = 7; hue_dot = h;
+            word_rgb = ring::hsv(h);
+            snprintf(buf, sizeof(buf), "ODCIEŃ %d°", (int) lroundf(h));
+            ctx = edit ? std::string("OBRÓĆ, ABY ZMIENIĆ") : std::string(buf);
           } else if (kind == 7) {                                // ustawienie (number)
             has_arc = true; unit = id(ent_unit)[e];
             if (edit) v = id(edit_val);
@@ -568,10 +581,20 @@ script:
             }
           } else if (kind == 6) {
             big = true;
-            bool ok = (id(ent_flag)[e] == 1) ? id(wifi_ok) : id(ha_online);
-            icon = (id(ent_flag)[e] == 1) ? (ok ? "\U000F05A9" : "\U000F05AA") : "\U000F07D0";
+            const bool WIFI = (id(ent_flag)[e] == 1);
+            bool ok = WIFI ? id(wifi_ok) : id(ha_online);
+            icon = WIFI ? (ok ? "\U000F05A9" : "\U000F05AA") : "\U000F07D0";
             big_col = ok ? C_T2 : C_ERR;
             ctx = ok ? "POŁĄCZONO" : "BRAK POŁĄCZENIA";
+            if (WIFI && ok) {                                    // Wi-Fi: siła sygnału (ikona), sieć (nazwa), IP i dBm (podpis)
+              const int rs = id(wifi_rssi);
+              if (rs < 0) icon = rs >= -55 ? "\U000F0928" : (rs >= -67 ? "\U000F0925" : (rs >= -78 ? "\U000F0922" : "\U000F091F"));
+              caption = name;
+              if (!id(wifi_ssid).empty()) name = id(wifi_ssid);
+              std::string ip = id(wifi_ip).empty() ? std::string("--") : id(wifi_ip);
+              if (rs < 0) { snprintf(buf, sizeof(buf), "%s  ·  %d dBm", ip.c_str(), rs); ctx = buf; }
+              else ctx = ip;
+            }
             if (!ok) { badge = "AWARIA"; badge_lvl = 2; }
           }
           if (!back && !CAL && kind != 6 && kind != 7 && kind != 11 && kind != 12 && !FC && !online) { badge = "OFFLINE"; badge_lvl = 1; }
@@ -665,7 +688,7 @@ script:
           lv_label_set_text(id(lbl_hero), hero.c_str());
           lv_label_set_text(id(lbl_unit), (hero == "--") ? "" : unit.c_str());
           lv_label_set_text(id(lbl_word), word.c_str());
-          lv_obj_set_style_text_color(id(lbl_word), lvl == 0 ? C_T2 : C_T1, 0);
+          lv_obj_set_style_text_color(id(lbl_word), word_rgb ? lv_color_hex(word_rgb) : (lvl == 0 ? C_T2 : C_T1), 0);
           lv_label_set_text(id(lbl_detail), detail.c_str());
           if (cal_detail) {
             lv_label_set_text(id(lbl_dwhen), ctx.c_str());
@@ -731,11 +754,11 @@ script:
           }
           if (gview) lv_obj_add_flag(id(detail_box), LV_OBJ_FLAG_HIDDEN);
           lv_obj_set_style_text_color(id(lbl_ctx), CAL ? C_T2 : C_T3, 0);
-          // --- Pomieszczenie: tylko encje HA (0-5), widok encji i edycja ---
+          // --- Napis nad ikoną: pomieszczenie encji HA (0-5) albo WI-FI; widok encji i edycja ---
           {
-            const std::string &room = id(ent_room)[e];
-            if (!gview && !back && !CAL && kind >= 0 && kind <= 5 && !room.empty() && room != name) {
-              lv_label_set_text(id(lbl_room), room.c_str());
+            if (!back && !CAL && kind >= 0 && kind <= 5) caption = id(ent_room)[e];
+            if (!gview && !back && !CAL && !caption.empty() && caption != name) {
+              lv_label_set_text(id(lbl_room), caption.c_str());
               lv_obj_remove_flag(id(lbl_room), LV_OBJ_FLAG_HIDDEN);
             } else lv_obj_add_flag(id(lbl_room), LV_OBJ_FLAG_HIDDEN);
           }
@@ -815,6 +838,8 @@ script:
             cn.c_fill = ring_fill ? ring_fill : u32(edit ? C_ACC_HI : C_ACC);
             cn.c_track = ${c_track};
             cn.c_off = ${c_offscale};
+            if (ring_mode == 6) { cn.fn = choice_n; cn.fnow = choice_sel; }
+            if (ring_mode == 7) cn.dot = hue_dot;
             if (ring_mode == 5) {
               cn.fn = fcc.fn; cn.c_tick = fcc.c_tick; cn.c_fill = fcc.c_fill; cn.fnow = fcn_pos[0];
               if (cn.fnow >= 0 && fcc.fcol[cn.fnow] && !fc::thermal) fcc.fcol[cn.fnow] = fcc.c_fill;   // "teraz": pełny akcent

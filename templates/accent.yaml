@@ -1,23 +1,28 @@
-# Kolor akcentu (całe UI): encja "select" w HA (Konfiguracja urządzenia) i pozycja w grupie (np. USTAWIENIA).
-# Na ekranie: OK = wybór, obrót = kolejny kolor (podgląd na okręgu), OK / BACK = zapis. Działa bez HA.
-# Kolory bez amber / czerwieni (zarezerwowane dla alarmów).
+# Kolor akcentu (całe UI): dowolny odcień. Encja "number" w HA (Konfiguracja urządzenia, 0-355°, suwak)
+# i pozycja w grupie (np. USTAWIENIA). Na ekranie: pierścień = koło barw ze znacznikiem wybranego odcienia;
+# OK = edycja, obrót = odcień co 5° (przez 0° w kółko), OK / BACK = zapis. Działa bez HA.
+# Uwaga: odcienie czerwieni i bursztynu (ok. 0-60°) mylą się z kolorami alarmów.
 # Vars: grp idx title
 globals:
   - { id: accent_rgb, type: uint32_t, restore_value: no, initial_value: '0' }   # 0 = kolory ról grup (theme.yaml)
-select:
+number:
   - platform: template
-    id: accent_sel
-    name: "Kolor akcentu"
+    id: accent_hue
+    name: "Kolor akcentu (odcień)"
     icon: mdi:palette
     entity_category: config
-    options: ["Błękit", "Turkus", "Zieleń", "Indygo", "Fiolet", "Róż", "Grafit"]
-    initial_option: "Błękit"
+    unit_of_measurement: "°"
+    mode: slider
+    min_value: 0
+    max_value: 355
+    step: 5
+    initial_value: 200
     optimistic: true
     restore_value: true
     on_value:
       - lambda: |-
-          id(accent_rgb) = accent::COL[i < accent::N ? i : 0];
-          id(ent_val)[${(grp|int) * 12 + (idx|int)}] = i;
+          id(accent_rgb) = ring::hsv(x);
+          id(ent_val)[${(grp|int) * 12 + (idx|int)}] = x;
       - script.execute: ui_render
 esphome:
   on_boot:
@@ -29,16 +34,15 @@ esphome:
         - lambda: |-
             const int E = ${(grp|int) * 12 + (idx|int)};
             id(ent_kind)[E] = 11; id(ent_state)[E] = 0; id(ent_flag)[E] = 0; id(ent_alert)[E] = 0;
-            id(ent_val)[E] = 0; id(ent_aux)[E] = NAN; id(ent_aux2)[E] = NAN; id(ent_dec)[E] = 0;
+            id(ent_val)[E] = accent::DEFAULT_HUE; id(ent_aux)[E] = NAN; id(ent_aux2)[E] = NAN; id(ent_dec)[E] = 0;
             id(ent_raw)[E] = 0; id(ent_name)[E] = "${title}"; id(ent_icon)[E] = "\U000F03D8";
-            id(ent_min)[E] = 0; id(ent_max)[E] = accent::N - 1; id(ent_step)[E] = 1;
+            id(ent_min)[E] = 0; id(ent_max)[E] = 355; id(ent_step)[E] = 5;
     - priority: -100
       then:
         - lambda: |-
-            auto idx = id(accent_sel).active_index();
-            int i = idx.has_value() ? (int) idx.value() : 0;
-            id(accent_rgb) = accent::COL[i < accent::N ? i : 0];
-            id(ent_val)[${(grp|int) * 12 + (idx|int)}] = i;
+            float h = id(accent_hue).has_state() ? id(accent_hue).state : accent::DEFAULT_HUE;
+            id(accent_rgb) = ring::hsv(h);
+            id(ent_val)[${(grp|int) * 12 + (idx|int)}] = h;
 script:
   - id: !extend act_send
     then:
@@ -46,7 +50,6 @@ script:
           condition:
             lambda: 'return id(cur_group) == ${grp} && id(cur_item) == ${idx};'
           then:
-            - lambda: |-
-                auto call = id(accent_sel).make_call();
-                call.set_index((size_t) lroundf(id(edit_val)));
-                call.perform();
+            - number.set:
+                id: accent_hue
+                value: !lambda 'return id(edit_val);'

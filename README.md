@@ -115,10 +115,10 @@ LegrandControl2/
 | `garage.yaml` | `cover.*` (brama, drzwi) | `entity`, `style` (`garage`, `gate`, `door`) | otwórz / zamknij / zatrzymaj |
 | `climate.yaml` | `climate.*` | `entity` | edycja temp. docelowej (krok 0,5°, zakres `min_temp`..`max_temp` z HA). Łuk = temperatura docelowa, biała kreska = aktualna |
 | `sensor.yaml` | `sensor.*` | `entity`, `unit`, `dec`, `icon`, `warn_lo`, `err_lo` | brak (tylko odczyt) |
-| `link_status.yaml` | lokalne API / Wi-Fi | `link: api` lub `wifi` | brak (tylko odczyt) |
+| `link_status.yaml` | lokalne API / Wi-Fi | `link: api` lub `wifi` | brak (tylko odczyt). Wi-Fi: ikona siły sygnału, nazwa sieci, adres IP i dBm |
 | `calendar.yaml` | `calendar.*` (jeden lub kilka, po przecinku) | zamiast `group_card`: `grp`, `name`, `icon`, `entities`, `hours`, `max` (≤ 12), `rel_hours` | szczegóły wydarzenia (godziny, miejsce, opis); OK / BACK / obrót = powrót |
 | `setting.yaml` | lokalna encja `number` (np. czasy wygaszacza) | `number` (id encji), `unit`, `dec`, `icon`, `zero` (opis wartości minimalnej) | edycja wartości, działa bez HA |
-| `local_switch.yaml` | lokalna encja `switch` (np. `fc_thermal_sw`) | `grp`, `idx`, `title`, `switch`, `icon`, `on_text`, `off_text` | przełącz, działa bez HA |
+| `local_switch.yaml` | lokalna encja `switch` (np. `fc_thermal_sw`) | `grp`, `idx`, `title`, `switch`, `icon`, `on_text`, `off_text` | wybór jednej z 2 opcji (pierścień z 2 odcinków: prawy = `off_text`, lewy = `on_text`, wybrany w kolorze akcentu), działa bez HA |
 | `accent.yaml` | lokalna encja `select` „Kolor akcentu” | `grp`, `idx`, `title` | wybór koloru (obrót = podgląd na okręgu), zapis OK / BACK |
 | `saver_ignore.yaml` | dodatek do encji (ten sam `grp`/`idx`) | – | encja nie daje alarmu na wygaszaczu (np. stale otwarta brama) |
 | `saver.yaml` | wygaszacz (raz na urządzenie, bez `grp`) | `temp_in_entity`, `temp_in_attribute`, `temp_out_entity` | – |
@@ -134,11 +134,11 @@ LegrandControl2/
 * **NASTĘPNE DNI:** dziś (u góry, w pigułce) i 5 kolejnych dni co 60 stopni, środek: dziś max, warunki, min.
 Kolory łuku temperatur: kolor akcentu (cieplej = jaśniej) albo skala ciepło-zimno (błękit, szary, koral); przełącznik „Prognoza: kolory ciepło-zimno” w HA i pozycja KOLORY PROGNOZY w grupie USTAWIENIA. Ekran grupy i wygaszacz (gdy nie ma alarmu ani wydarzenia) pokazują nadchodzące opady.
 
-**Kolor akcentu** (`templates/accent.yaml`, pozycja KOLOR AKCENTU w grupie USTAWIENIA i encja `select` w HA): Błękit, Turkus, Zieleń, Indygo, Fiolet, Róż, Grafit. Zmienia akcent całego UI (pierścienie, fokus, wartości, „DZIŚ”, ikony grup). Bez amber i czerwieni, bo te kolory oznaczają alarmy. Wybór jest zapamiętywany po restarcie.
+**Kolor akcentu** (`templates/accent.yaml`, pozycja KOLOR AKCENTU w grupie USTAWIENIA i encja `number` „Kolor akcentu (odcień)” w HA, suwak 0-355°): dowolny odcień przy stałym nasyceniu i jasności. Na ekranie pierścień to koło barw (0° = czerwień u góry) ze znacznikiem wybranego odcienia, w środku nazwa najbliższej barwy w tym kolorze i `ODCIEŃ 200°`. OK = edycja, obrót zmienia odcień co 5° (w kółko), UI przyjmuje kolor po chwili bez obrotu, OK / BACK kończy. Zmienia akcent całego UI (pierścienie, fokus, wartości, „DZIŚ”, ikony grup). Odcienie ok. 0-60° (czerwień, pomarańcz, żółć) mylą się z kolorami alarmów. Wybór jest zapamiętywany po restarcie.
 
 **Wygaszacz** (`templates/saver.yaml`, w `entities/dom.yaml`): po `Wygaszacz po` minutach bez obrotu i naciśnięcia (nie w trybie edycji) pokazuje dzień tygodnia i datę, dużą godzinę, temperaturę w domu (`temp_in_entity` + `temp_in_attribute`) i na zewnątrz (`temp_out_entity`) oraz jedną linię: alarm (z pierścieniem w kolorze alarmu) albo najbliższe wydarzenie z kalendarza. Podświetlenie przyciemnia się do `Jasność wygaszacza`, a po `Wyłącz ekran po` minutach gaśnie (0 = nigdy). Pierwszy obrót lub naciśnięcie tylko budzi ekran: powrót do encji z alarmem, bez alarmu do ekranu grup. Nowy alarm krytyczny (np. przeszkoda w bramie) budzi ekran sam. Trzy ustawienia to encje `number` w HA (Konfiguracja urządzenia) i pozycje w grupie USTAWIENIA. Treść przesuwa się co minutę o 1-2 px (bez powidoków).
 
-**Encje urządzenia w HA** (Ustawienia → Urządzenia → urządzenie → Konfiguracja): `Display Backlight` (podświetlenie), `Wygaszacz po`, `Jasność wygaszacza`, `Wyłącz ekran po` (number), `Kolor akcentu` (select), `Prognoza: kolory ciepło-zimno` (switch). Te same ustawienia są w grupie USTAWIENIA na ekranie (działają też bez HA) i przetrwają restart.
+**Encje urządzenia w HA** (Ustawienia → Urządzenia → urządzenie → Konfiguracja): `Display Backlight` (podświetlenie), `Wygaszacz po`, `Jasność wygaszacza`, `Wyłącz ekran po`, `Kolor akcentu (odcień)` (number), `Prognoza: kolory ciepło-zimno` (switch). Diagnostyka: `Wi-Fi sygnał`, `Wi-Fi sieć`, `Wi-Fi adres IP`. Te same ustawienia są w grupie USTAWIENIA na ekranie (działają też bez HA) i przetrwają restart.
 
 Encja, której nie ma w HA albo jest niedostępna, pokazuje `--`, a OK jest na niej ignorowane (powód w logu `[enter]`). Długie nazwy są skracane z `...`.
 
