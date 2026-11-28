@@ -734,7 +734,7 @@ lvgl:
         - obj:
             id: bar_group
             align: CENTER
-            y: -108
+            y: ${g_top}
             width: SIZE_CONTENT
             height: SIZE_CONTENT
             radius: 999
@@ -774,7 +774,7 @@ lvgl:
         - label:
             id: lbl_icon
             align: CENTER
-            y: -56
+            y: ${g_r2}
             text: ""
             text_font: f_icon
             text_color: ${c_text_2}
@@ -782,7 +782,7 @@ lvgl:
         - obj:
             id: row_num
             align: CENTER
-            y: 4
+            y: ${g_off_hero}
             width: SIZE_CONTENT
             height: SIZE_CONTENT
             bg_opa: TRANSP
@@ -811,8 +811,12 @@ lvgl:
         # Wartość słowna (stany: WŁĄCZONE, ZAMKNIĘTA, ...)
         - label:
             id: lbl_word
+            height: 50             # jedna linia f_word; dłuższe kończą się "..."
+            text_align: CENTER
+            long_mode: DOT
+            width: ${g_w_r0}
             align: CENTER
-            y: 4
+            y: ${g_r0}
             hidden: true
             text: ""
             text_font: f_word
@@ -820,8 +824,8 @@ lvgl:
         - label:
             id: lbl_name
             align: CENTER
-            y: 58
-            width: 250             # szerokość koła na tej wysokości ok. 255 px; dłuższe nazwy kończą się "..."
+            y: ${g_r3}
+            width: ${g_w_r3}
             height: 31
             long_mode: DOT
             text_align: CENTER
@@ -830,8 +834,12 @@ lvgl:
             text_color: ${c_text_2}
         - label:
             id: lbl_ctx
+            text_align: CENTER
+            long_mode: DOT
+            height: 23
+            width: ${g_w_r4}
             align: CENTER
-            y: 80
+            y: ${g_r4}
             text: ""
             text_font: f_cap
             text_color: ${c_text_3}
@@ -839,9 +847,9 @@ lvgl:
         - label:
             id: lbl_room
             align: CENTER
-            y: -82
-            width: 224             # szerokość koła na tej wysokości ok. 230 px
-            height: 20             # jedna linia; dłuższe kończą się "..."
+            y: ${g_r1}
+            width: ${g_w_r1}
+            height: 23
             long_mode: DOT
             text_align: CENTER
             hidden: true
@@ -852,7 +860,7 @@ lvgl:
         - label:
             id: lbl_bigicon
             align: CENTER
-            y: -12
+            y: ${g_r0}
             hidden: true
             text: ""
             text_font: f_icon_xl
@@ -861,15 +869,19 @@ lvgl:
         - label:
             id: lbl_gicon
             align: CENTER
-            y: -44
+            y: ${g_r2}
             hidden: true
             text: ""
             text_font: f_icon_l
             text_color: ${c_accent}
         - label:
             id: lbl_gname
+            height: 50             # jedna linia f_word; dłuższe kończą się "..."
+            text_align: CENTER
+            long_mode: DOT
+            width: ${g_w_r0}
             align: CENTER
-            y: 30
+            y: ${g_r0}
             hidden: true
             text: ""
             text_font: f_word
@@ -877,8 +889,8 @@ lvgl:
         - label:
             id: lbl_gstat
             align: CENTER
-            y: 66
-            width: 250
+            y: ${g_r3}
+            width: ${g_w_r3}
             height: 31            # jedna linia (Nunito 22 px); dłuższy tekst kończy się "..."
             long_mode: DOT
             text_align: CENTER
@@ -890,7 +902,7 @@ lvgl:
         - label:
             id: lbl_day
             align: CENTER
-            y: -56
+            y: ${g_r2}
             hidden: true
             text: ""
             text_font: f_name
@@ -1066,7 +1078,7 @@ lvgl:
         - obj:
             id: pill
             align: CENTER
-            y: 112
+            y: ${g_r5}
             hidden: true
             width: SIZE_CONTENT
             height: SIZE_CONTENT

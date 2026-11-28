@@ -89,6 +89,7 @@ LegrandControl2/
 │   ├── nav.yaml                    # Stan encji, nawigacja, render ekranu, test wydajności
 │   ├── ring.h                      # Pierścień układu zoom (własne rysowanie + animacja)
 │   ├── theme.yaml                  # Kolory (OLED Stealth) i kolory ról grup
+│   ├── grid.yaml                   # Siatka pionowa sceny centralnej (rzędy, szerokości, wygaszacz)
 │   ├── layout_zoom.yaml            # Geometria i parametry układu zoom (domyślny)
 │   ├── layout_dual.yaml            # WIP/POC: dwa pierścienie
 │   ├── layout_single.yaml          # WIP/POC: jeden pierścień + pager
@@ -200,7 +201,7 @@ Jeden ekran. Na krawędzi cienki pierścień nawigacji (segmenty z ostrymi końc
 * **Pierścień treści = czy encją da się sterować.** Encje tylko do odczytu (czujniki, status połączenia, kalendarz) nie mają okręgu. Wyjątek: prognoza ma własny pierścień z odcinków (łuk temperatur, słupki opadów), wyraźnie inny niż ciągły okrąg sterowania.
   * Wartość (ściemniacz, roleta, termostat): górne 270° to skala z wypełnieniem, dolne 90° jest przyciemnione (poza skalą). Termostat: biała kreska = aktualna temperatura.
   * Stan on/off (przełącznik, światło bez ściemniania, brama): cały okrąg zapalony = włączone / otwarte, zgaszony = wyłączone / zamknięte, przygaszony = brama w ruchu lub zatrzymana. Zamiast napisu duża ikona stanu, pod nazwą mały podpis (`WŁ.`, `ZAMKNIĘTA`...).
-* **Poziom 0 (grupy):** pierścień dzieli się na równe segmenty grup, jasny = bieżąca grupa. Środek: duża ikona grupy, nazwa i status (`WŁĄCZONE: 2 / 4`, `OTWARTE: 1 / 3`, `WSZYSTKIE ZAMKNIĘTE`, temperatura termostatu i cel, wartość pierwszego czujnika i nadchodzące opady, `DZIŚ: 3 · 14:30` dla kalendarza, `POŁĄCZONO`). Pigułka: `AWARIA`, `UWAGA`, `OFFLINE` albo `GRZEJE`. Obrót zmienia grupę, kliknięcie wchodzi do grupy.
+* **Poziom 0 (grupy):** pierścień dzieli się na równe segmenty grup, jasny = bieżąca grupa. Środek: ikona grupy nad środkiem, nazwa grupy na środku (jak wartość encji) i status pod nią (`WŁĄCZONE: 2 / 4`, `OTWARTE: 1 / 3`, `WSZYSTKIE ZAMKNIĘTE`, temperatura termostatu i cel, wartość pierwszego czujnika i nadchodzące opady, `DZIŚ: 3 · 14:30` dla kalendarza, `POŁĄCZONO`). Pigułka: `AWARIA`, `UWAGA`, `OFFLINE` albo `GRZEJE`. Obrót zmienia grupę, kliknięcie wchodzi do grupy.
 * **Wejście do grupy:** segment grupy płynnie rośnie na prawie cały obwód i dzieli się na encje, pozostałe grupy zmniejszają się do kropek w luce. Kropki mają kolor alertu swojej grupy (amber / crimson).
 * **Poziom 1 (encje):** obrót zmienia encję. Luka z kropkami to ostatnia pozycja cyklu: "powrót do grup" (środek pokazuje `GRUPY`, kliknięcie wraca). Kliknięcie na encji: przełączenie (światło, gniazdko), otwórz/zamknij/zatrzymaj (brama) albo edycja (ściemniacz, roleta, termostat). Długie przytrzymanie = powrót do grup.
 * **Poziom 2 (edycja):** grubszy, jaśniejszy łuk wartości i pigułka `EDYCJA`. Obrót zmienia wartość (1% lub 0,5°; ustawienia: o krok, kolor akcentu: kolejny kolor z podglądem), wysyłka do HA 250 ms po zatrzymaniu pokrętła. Kliknięcie lub długie przytrzymanie zatwierdza. W kalendarzu poziom 2 to szczegóły wydarzenia (obrót przewija strony).

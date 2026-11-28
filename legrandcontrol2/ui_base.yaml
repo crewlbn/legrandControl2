@@ -100,7 +100,7 @@ font:
   # Ikony stanu encji boolean (przełącznik, brama, łącze, powrót). Nowa ikona przełącznika = dopisz kod tutaj.
   - file: "fonts/materialdesignicons-webfont.ttf"
     id: f_icon_xl
-    size: 88
+    size: 76
     bpp: 4
     glyphs:
       - "\U000F0335"  # lightbulb

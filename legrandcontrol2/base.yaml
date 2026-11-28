@@ -23,6 +23,7 @@ wifi:
 packages:
   display: !include display/boe180.yaml # display/gc9b72.yaml
   theme: !include theme.yaml
+  grid: !include grid.yaml
   layout: !include layout_${layout}.yaml
   nav: !include nav.yaml
   hardware: !include hardware.yaml

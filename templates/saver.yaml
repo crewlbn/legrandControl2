@@ -137,21 +137,21 @@ lvgl:
               - label:
                   id: saver_date
                   align: CENTER
-                  y: -78
+                  y: ${s_date}
                   text: ""
                   text_font: f_name
                   text_color: ${c_text_2}
               - label:
                   id: saver_time
                   align: CENTER
-                  y: -14
+                  y: ${s_time}
                   text: "--:--"
                   text_font: f_clock
                   text_color: ${c_text}
               - obj:
                   id: saver_temps
                   align: CENTER
-                  y: 58
+                  y: ${s_temps}
                   width: SIZE_CONTENT
                   height: SIZE_CONTENT
                   bg_opa: TRANSP
@@ -190,8 +190,8 @@ lvgl:
               - label:
                   id: saver_info
                   align: CENTER
-                  y: 96
-                  width: 210
+                  y: ${s_info}
+                  width: ${s_w_info}
                   height: 22
                   long_mode: DOT
                   text_align: CENTER

@@ -18,6 +18,7 @@ api:
 packages:
   display: !include legrandcontrol2/display/sdl_sim.yaml
   theme: !include legrandcontrol2/theme.yaml
+  grid: !include legrandcontrol2/grid.yaml
   layout: !include legrandcontrol2/layout_${layout}.yaml
   nav: !include legrandcontrol2/nav.yaml
   hardware: !include legrandcontrol2/hardware_sdl.yaml

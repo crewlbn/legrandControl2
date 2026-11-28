@@ -791,7 +791,7 @@ script:
                 lv_obj_remove_flag(id(fcn_pill), LV_OBJ_FLAG_HIDDEN);
               }
             }
-            lv_obj_set_width(id(lbl_name), FC ? 180 : 250);
+            lv_obj_set_width(id(lbl_name), FC ? ${g_w_r3_fc} : ${g_w_r3});
             if (FC && !gview) lv_obj_add_flag(id(bar_group), LV_OBJ_FLAG_HIDDEN);   // miejsce na węzeł "12"
           }
           // --- Pigułka ---

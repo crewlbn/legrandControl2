@@ -1,0 +1,33 @@
+# Siatka pionowa sceny centralnej (wspólna dla wszystkich ekranów; y = 0 to środek ekranu, minus = w górę).
+# Każdy ekran ma jeden element skupiający w R0; rzędy mają stałe role i czcionki:
+#   T  nazwa grupy (pasek)                f_cap_b 16
+#   R1 napis nad (pomieszczenie, WI-FI)   f_cap 16
+#   R2 mała ikona / dzień w kalendarzu /  f_icon 34, f_name 22;
+#      ikona grupy na ekranie grupy       f_icon_l 64
+#   R0 element skupiający: liczba, słowo, duża ikona, nazwa grupy (f_hero 72, f_word 36, f_icon_xl 76)
+#   R3 nazwa encji / status grupy         f_name 22
+#   R4 podpis                             f_cap 16
+#   R5 pigułka                            f_cap_b 16
+# Wartości to środki optyczne (tusz wielkich liter / cyfr); poprawki czcionek (g_off_*) z pomiaru metryk.
+# Szerokości: cięciwa koła r = 143 px na wysokości dolnej krawędzi tekstu, minus zapas.
+# Wygaszacz ma własny układ (s_*), symetryczny wokół godziny, w tych samych rolach czcionek.
+substitutions:
+  g_top: "-108"
+  g_r1: "-82"
+  g_r2: "-52"
+  g_r0: "0"
+  g_r3: "58"
+  g_r4: "82"
+  g_r5: "112"
+  g_w_r1: "210"
+  g_w_r0: "250"
+  g_w_r3: "240"
+  g_w_r3_fc: "180"     # prognoza: węzły na okręgu zawężają nazwę
+  g_w_r4: "210"
+  g_off_hero: "2"      # f_hero: cyfry 2 px nad środkiem ramki
+  # wygaszacz
+  s_date: "-66"
+  s_time: "2"          # f_clock: poprawka optyczna jak f_hero
+  s_temps: "66"
+  s_info: "98"
+  s_w_info: "190"

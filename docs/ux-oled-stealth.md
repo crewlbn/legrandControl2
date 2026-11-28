@@ -10,7 +10,7 @@
 - Łuk wartości: R_in = R_out - padding = 178 - 20 = 158 -> Ø316, grubość 10 px (edycja 16), zakres 270° (135°->45°).
 - Obszar treści: R = 158 - 10 - 6 = 142 px. Wszystkie elementy mieszczą się w tym kole.
 - Typografia (skala ~1,3x): 16 (meta, pigułka, pasek) -> 22 (nazwa) -> 28 (jednostka) -> 36 (stany słowne) -> 72 (wartość). Stosunek sąsiednich poziomów >= 1,27. Nunito ma cyfry tabelaryczne (600/1000 em), więc wartości się nie przesuwają.
-- Odległości (y od środka): pasek grup -106, ikona -56, wartość +4, nazwa +58, kontekst +80, pigułka +112. Wartość i jednostka: 0-6 px, nazwa pod wartością ok. 8 px, pigułka oddzielona od nazwy ok. 20 px.
+- Siatka pionowa (`legrandcontrol2/grid.yaml`, środki optyczne, y od środka): T -108 nazwa grupy, R1 -82 napis nad (pomieszczenie, WI-FI), R2 -52 mała ikona / dzień / ikona grupy, **R0 0 jeden element skupiający** (liczba, słowo, duża ikona, nazwa grupy), R3 +58 nazwa / status grupy (`f_name` 22), R4 +82 podpis (`f_cap` 16), R5 +112 pigułka. Rzędy mają stałe role i czcionki; szerokości z cięciwy koła r = 143 px. Ekran grupy: ikona w R2, nazwa grupy w R0 (`f_word` 36), status w R3 (przy wejściu w grupę środek zmienia się z nazwy grupy na treść encji). Wygaszacz ma własny układ symetryczny wokół godziny (data -66, godzina 0, temperatury +66, alarm +98) w tych samych rolach czcionek.
 - Pigułka: `radius: 999`, padding 12 x 3. Negatywna przestrzeń: ok. 60% koła wolne.
 - Brak scrollbarów: `scrollable: false`, `scrollbar_mode: OFF`, `pad_all: 0`, `border_width: 0` na stronie i kontenerach.
 
@@ -48,7 +48,7 @@
 ## Pierścień treści i spójność łuków
 - Wszystkie łuki mają ostre końce (zaokrąglenia wyglądały na przesunięte i źle w animacji). Grubość zostaje hierarchiczna: nawigacja 4/8 px, treść 10/16 px. Aktualna temperatura termostatu to pogrubiona kreska w poprzek łuku, nie kropka.
 - Pierścień treści to pełny okrąg Ø316, tylko dla encji ze sterowaniem: wartość = 270° skali + dolne 90° w `c_offscale`, boolean = cały okrąg zapalony (akcent, 80%) lub zgaszony (`c_track`), brama w ruchu = 50%.
-- Encje boolean: duża ikona MDI 88 px zamiast napisu (kolor akcentu = włączone / otwarte), mały podpis 16 px jako sygnał niezależny od koloru.
+- Encje boolean: duża ikona MDI 76 px (R0) zamiast napisu (kolor akcentu = włączone / otwarte), mały podpis 16 px jako sygnał niezależny od koloru.
 
 ## Rysowanie pierścieni (przyczyna wolnych klatek i rozwiązanie)
 - `lv_draw_sw_arc` liczy maski dla każdego piksela przecięcia obszaru przerysowania z kwadratem łuku. Łuki leżą na obwodzie, więc kwadrat każdego łuku to prawie cały ekran. Pomiar: pierścień treści (3 łuki Ø316) ~30 ms na klatkę wejścia do grupy, sam pierścień nawigacji ~50 ms.
@@ -80,7 +80,7 @@ Pomiar: `zoom_perf: "1"` + `zoom_selftest: "1"` w `layout_zoom.yaml`.
 - Alarmy: przeszkoda w bramie (2), brama otwarta / w ruchu / zatrzymana (1), okno przy termostacie (1), alerty czujników (1/2), brak HA (1). Encje z `saver_ignore` pomijane. Nowy alarm poziomu 2 budzi ekran i prowadzi do encji.
 
 ## Prognoza pogody (styl tarczy zegarka)
-- Środek jak w innych encjach (ikona -56, wartość 72 px, nazwa 22 px przy szerokości 180 px, podpis 16 px), żeby położenie głównych elementów było spójne z resztą systemu.
+- Środek jak w innych encjach (siatka: ikona R2, wartość R0, nazwa R3 przy szerokości 180 px, podpis R4), żeby położenie głównych elementów było spójne z resztą systemu.
 - Węzły na okręgu r = 124 (godziny) / 114 (dni), w strefie r < 143. Godziny stoją na pozycjach tarczy zegara (14:00 = "2"), bieżąca w pigułce. Nazwa grupy u góry jest ukryta (miejsce na węzeł "12").
 - Pierścień prognozy (ring.h, tryb 5) w paśmie pierścienia treści: łuk temperatur w kolorze akcentu (cieplej = jaśniej, 35-80% jasności w zakresie widocznych punktów; teraz = pełny akcent) albo, po włączeniu `fc_thermal_sw`, skala ciepło-zimno (błękit <= 0°, jasny slate ~12°, koral >= 25°; bez amber i crimson) albo słupki opadów (akcent, długość od mm). Odcinki zamiast ciągłego okręgu sterowania, więc nie myli się z encją do edycji.
 - "Teraz" (bieżąca godzina / dziś) wyróżnione dwoma sygnałami: pigułka pod węzłem (dopasowana do 1 lub 2 linii tekstu) i odcinek łuku temperatur grubszy (8 px) w pełnym akcencie przy ciemniejszych pozostałych. Słupki opadów poza bieżącą godziną przygaszone do 70%.
