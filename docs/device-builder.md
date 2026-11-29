@@ -46,5 +46,5 @@ Pełny opis grup i pozycji: [configuration.md](configuration.md). Wzór z koment
 Zmień wersję w obu miejscach (`@v1.1.0`) i zainstaluj ponownie. ESPHome pobiera repozytorium raz dziennie (`refresh: 1d`); żeby od razu pobrać zmiany z gałęzi, dodaj `refresh: 0s` (w pełnej formie obu wpisów).
 
 ## Wymagania
-* ESPHome 2026.10 lub nowszy.
+* ESPHome 2026.10 lub nowszy (sprawdzone: 2026.10.2, 2026.11.1).
 * Device Builder musi mieć dostęp do repozytorium (serwer git z certyfikatem, któremu ufa HA).

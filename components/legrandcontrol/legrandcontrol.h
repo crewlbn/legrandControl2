@@ -2,6 +2,8 @@
 #pragma once
 #include <cmath>
 #include <cstdlib>
+#include <cstring>
+#include <type_traits>
 #include <functional>
 #include <string>
 #include <vector>
@@ -126,15 +128,17 @@ inline void LegrandControl::action_(const char *service, const std::string &enti
   if (api::global_api_server == nullptr) return;
   ESP_LOGI("ha", "wysylam %s -> %s", service, entity.c_str());
   api::HomeassistantActionRequest req;
-  req.service = StringRef(service);
+  // StringRef (ESPHome 2026.10) albo ProgmemStringRef (2026.11+): oba mają konstruktor (wskaźnik, długość)
+  auto ref = [](auto &dst, const char *str, size_t len) { dst = std::remove_reference_t<decltype(dst)>(str, len); };
+  ref(req.service, service, strlen(service));
   req.data.init(key ? 2 : 1);
   auto &e = req.data.emplace_back();
-  e.key = StringRef("entity_id");
-  e.value = StringRef(entity);
+  ref(e.key, "entity_id", 9);
+  ref(e.value, entity.c_str(), entity.size());
   if (key) {
     auto &kv = req.data.emplace_back();
-    kv.key = StringRef(key);
-    kv.value = StringRef(value);
+    ref(kv.key, key, strlen(key));
+    ref(kv.value, value.c_str(), value.size());
   }
   api::global_api_server->send_homeassistant_action(req);
 }
