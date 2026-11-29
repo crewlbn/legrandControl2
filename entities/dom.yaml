@@ -11,18 +11,23 @@ packages:
   grp_0: !include { file: ../templates/saver_group.yaml, vars: { grp: "0", name: "WYGASZACZ", icon: "\U000F0904" } }
   # ===== GRUPA 1: OŚWIETLENIE =====
   grp_1: !include { file: ../templates/group_card.yaml, vars: { grp: "1", icon: "\U000F1253", role: "light", name: "OŚWIETLENIE", count: "4" } }
-  g1_e0: !include { file: ../templates/toggle.yaml,  vars: { grp: "1", idx: "0", title: "TARAS",       entity: "switch.taras", icon: "\U000F1054" } }
-  g1_e1: !include { file: ../templates/dimmer.yaml,  vars: { grp: "1", idx: "1", title: "STÓŁ",        entity: "light.stol" } }
-  g1_e2: !include { file: ../templates/dimmer.yaml,  vars: { grp: "1", idx: "2", title: "SYPIALNIA 1", entity: "light.sypialnia_nad_garazem" } }
-  g1_e3: !include { file: ../templates/dimmer.yaml,  vars: { grp: "1", idx: "3", title: "SYPIALNIA 2", entity: "light.sypialnia_nad_garazem_2" } }
+  g1_e0: !include { file: ../templates/dimmer.yaml,  vars: { grp: "1", idx: "0", title: "STÓŁ",        entity: "light.stol" } }
+  g1_e1: !include { file: ../templates/toggle.yaml,  vars: { grp: "1", idx: "1", title: "TARAS",       entity: "switch.taras", icon: "\U000F1054" } }
+  g1_e2: !include { file: ../templates/dimmer.yaml,  vars: { grp: "1", idx: "2", title: "GÓRA", entity: "light.sypialnia_nad_garazem" } }
+  g1_e3: !include { file: ../templates/dimmer.yaml,  vars: { grp: "1", idx: "3", title: "DÓŁ", entity: "light.sypialnia_nad_garazem_2" } }
   # ===== GRUPA 2: OGRZEWANIE =====
-  grp_2: !include { file: ../templates/group_card.yaml, vars: { grp: "2", icon: "\U000F0438", role: "heat", name: "OGRZEWANIE", count: "1" } }
-  g2_e0: !include { file: ../templates/climate.yaml, vars: { grp: "2", idx: "0", title: "BIURO", entity: "climate.office" } }
+  grp_2: !include { file: ../templates/group_card.yaml, vars: { grp: "2", icon: "\U000F0438", role: "heat", name: "OGRZEWANIE", count: "6" } }
+  g2_e0: !include { file: ../templates/climate.yaml, vars: { grp: "2", idx: "0", title: "KORYTARZ", entity: "climate.corridor" } }
+  g2_e1: !include { file: ../templates/climate.yaml, vars: { grp: "2", idx: "1", title: "SYPIALNIA", entity: "climate.main_bedroom_2" } }
+  g2_e2: !include { file: ../templates/climate.yaml, vars: { grp: "2", idx: "2", title: "KACPER", entity: "climate.kacpers_room" } }
+  g2_e3: !include { file: ../templates/climate.yaml, vars: { grp: "2", idx: "3", title: "ŁAZIENKA", entity: "climate.main_bathroom" } }
+  g2_e4: !include { file: ../templates/climate.yaml, vars: { grp: "2", idx: "4", title: "ŁAZIENKA", entity: "climate.small_bathroom" } }
+  g2_e5: !include { file: ../templates/climate.yaml, vars: { grp: "2", idx: "5", title: "BIURO", entity: "climate.office" } }
   # ===== GRUPA 3: BRAMY =====
   grp_3: !include { file: ../templates/group_card.yaml, vars: { grp: "3", icon: "\U000F0299", role: "cover", name: "BRAMY", count: "3" } }
   g3_e0: !include { file: ../templates/garage.yaml,  vars: { grp: "3", idx: "0", title: "WJAZD", entity: "cover.merak_600",    style: "gate" } } 
   g3_e1: !include { file: ../templates/garage.yaml,  vars: { grp: "3", idx: "1", title: "GARAŻ DOM", entity: "cover.nice_cover",   style: "garage" } }    
-  g3_e2: !include { file: ../templates/garage.yaml,  vars: { grp: "3", idx: "2", title: "GARAŻ ZEWNĘTRZny",        entity: "cover.nice_cover_2", style: "garage" } }
+  g3_e2: !include { file: ../templates/garage.yaml,  vars: { grp: "3", idx: "2", title: "GARAŻ ZEWNĘTRZNY", entity: "cover.nice_cover_2", style: "garage" } }
   # ===== GRUPA 4: POGODA =====
   grp_4: !include { file: ../templates/group_card.yaml, vars: { grp: "4", icon: "\U000F0595", role: "cool", name: "POGODA", count: "5" } }
   g4_fc: !include { file: ../templates/forecast.yaml, vars: { grp: "4", idx_h: "0", idx_p: "1", idx_d: "2", entity: "weather.dom" } }
