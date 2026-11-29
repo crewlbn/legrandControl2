@@ -1,5 +1,6 @@
-# Symulator macOS (SDL2). Ta sama lista encji co urządzenie (entities/dom.yaml), wartości z mocków poniżej.
+# Symulator macOS (SDL2). Grupy z devices/${device}/groups.yaml (domyślnie example), wartości z mocków poniżej.
 substitutions:
+  device: example       # devices/<device>/groups.yaml
   layout: zoom          # zoom = jeden pierścień z animowanym powiększaniem grupy | dual, single = WIP/POC
 esphome:
   name: legrandcontrol2-sim
@@ -25,7 +26,7 @@ packages:
   ui_base: !include legrandcontrol2/ui_base.yaml
   ui_xmb: !include legrandcontrol2/ui_xmb.yaml
   led_ring_cfg: !include legrandcontrol2/led_ring_cfg.yaml   # ustawienie jasności (bez pierścienia)
-  entities: !include entities/dom.yaml
+  groups: !include devices/${device}/groups.yaml   # inne urządzenie: esphome -s device <nazwa> run sdl_sim.yaml
 
 # ---- Mocki: symulator nie łączy się z HA, wartości wpisywane według rodzaju encji ----
 #   A = scenariusz alarmów (pierwsza brama: przeszkoda, pierwszy termostat: okno), N = NAN na bieżącej encji
@@ -36,7 +37,7 @@ script:
           bool al = id(sim_alerts);
           bool first_gate = true, first_clim = true;
           int n_toggle = 0;
-          for (int g = 0; g < ${total_groups}; g++) {
+          for (int g = 0; g < id(group_count); g++) {
             for (int i = 0; i < id(group_sizes)[g] && i < MAX_ITEMS; i++) {
               int e = g * MAX_ITEMS + i;
               static const char *ROOMS[] = {"SALON", "JADALNIA", "SYPIALNIA NAD GARAŻEM", ""};   // jak z HA (skrypt legrandcontrol_meta)

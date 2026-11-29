@@ -1,6 +1,6 @@
 # Encje Home Assistant
 
-Lista: `entities/dom.yaml` (wspólna dla urządzenia i symulatora). Encje z prawdziwego HA podane przez użytkownika.
+Lista: `devices/<nazwa>/groups.yaml` (wzór: `devices/example/groups.yaml`, z niego korzysta symulator). Encje z prawdziwego HA podane przez użytkownika.
 
 | Grupa | Encja HA | Szablon | Nazwa na ekranie | Do sprawdzenia |
 |---|---|---|---|---|

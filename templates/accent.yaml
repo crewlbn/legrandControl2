@@ -2,8 +2,12 @@
 # i pozycja w grupie (np. USTAWIENIA). Na ekranie: pierścień = koło barw ze znacznikiem wybranego odcienia;
 # OK = edycja, obrót = odcień co 5° (przez 0° w kółko), OK / BACK = zapis. Działa bez HA.
 # Uwaga: odcienie czerwieni i bursztynu (ok. 0-60°) mylą się z kolorami alarmów.
-# Vars: grp idx title [caption]
+# Vars: [key] title [caption]
 globals:
+  - id: e_${ key | default("accent") }   # indeks pozycji (xmb_item)
+    type: int
+    restore_value: no
+    initial_value: '-1'
   - { id: accent_rgb, type: uint32_t, restore_value: no, initial_value: '0' }   # 0 = kolory ról grup (theme.yaml)
 number:
   - platform: template
@@ -22,7 +26,7 @@ number:
     on_value:
       - lambda: |-
           id(accent_rgb) = ring::hsv(x);
-          id(ent_val)[${(grp|int) * 12 + (idx|int)}] = x;
+          id(ent_val)[xi(id(e_${ key | default("accent") }))] = x;
       - script.execute: ui_render
 esphome:
   on_boot:
@@ -32,7 +36,7 @@ esphome:
     - priority: 600
       then:
         - lambda: |-
-            const int E = ${(grp|int) * 12 + (idx|int)};
+            const int E = xmb_item(); id(e_${ key | default("accent") }) = E; if (E < 0) return;
             id(ent_kind)[E] = 11; id(ent_state)[E] = 0; id(ent_flag)[E] = 0; id(ent_alert)[E] = 0;
             id(ent_val)[E] = accent::DEFAULT_HUE; id(ent_aux)[E] = NAN; id(ent_aux2)[E] = NAN; id(ent_dec)[E] = 0;
             id(ent_raw)[E] = 0; id(ent_name)[E] = "${title}"; id(ent_cap)[E] = "${caption | default('')}"; id(ent_icon)[E] = "\U000F03D8";
@@ -42,13 +46,13 @@ esphome:
         - lambda: |-
             float h = id(accent_hue).has_state() ? id(accent_hue).state : accent::DEFAULT_HUE;
             id(accent_rgb) = ring::hsv(h);
-            id(ent_val)[${(grp|int) * 12 + (idx|int)}] = h;
+            id(ent_val)[xi(id(e_${ key | default("accent") }))] = h;
 script:
   - id: !extend act_send
     then:
       - if:
           condition:
-            lambda: 'return id(cur_group) == ${grp} && id(cur_item) == ${idx};'
+            lambda: 'return id(cur_group) * MAX_ITEMS + id(cur_item) == id(e_${ key | default("accent") });'
           then:
             - number.set:
                 id: accent_hue

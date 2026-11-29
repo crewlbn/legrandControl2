@@ -1,13 +1,15 @@
 # Wspólny model stanu i nawigacji (sprzęt + symulator).
 #   nav_level 0 = oś GRUP (obrót zmienia grupę), 1 = oś ENCJI (obrót zmienia encję), 2 = EDYCJA wartości.
 #   ENTER: 0 -> 1, 1 -> przełącz / wejdź w edycję, 2 -> zatwierdź.  BACK: 2 -> 1, 1 -> 0.
-# Encje: indeks płaski e = grupa*12 + idx (max 16 grup x 12 pozycji, MAX_ITEMS w ui_hooks.h). cur_item = -1 to pozycja "powrót do grup" (segment u góry pierścienia encji)..
+# Encje: indeks płaski e = grupa*12 + numer w grupie (max 16 grup x 12 pozycji, MAX_ITEMS w ui_hooks.h); grupy i pozycje
+# rejestrują się w kolejności wpisów w devices/<nazwa>/groups.yaml (xmb_group / xmb_item). cur_item = -1 to pozycja "powrót do grup" (segment u góry pierścienia encji)..
 # Grupy (group_kind): 0 zwykła, 1 kalendarz, 2 akcja WYGASZACZ (OK na ekranie grup włącza wygaszacz).
 # Rodzaje (ent_kind): 0 przełącznik, 1 ściemniacz, 2 roleta, 3 garaż, 4 termostat, 5 czujnik, 6 łącze (HA/Wi-Fi), 7 ustawienie (number), 8 prognoza: temperatura 12 h, 9 prognoza: dni, 10 prognoza: opady 12 h, 11 kolor akcentu, 12 lokalny przełącznik, 13 akcja grupy WYGASZACZ, 14 frakcja wywozu śmieci.
 globals:
   - { id: nav_level, type: int, restore_value: no, initial_value: '0' }
   - { id: cur_group, type: int, restore_value: no, initial_value: '0' }
   - { id: cur_item,  type: int, restore_value: no, initial_value: '0' }
+  - { id: group_count, type: int, restore_value: no, initial_value: '0' }   # liczba grup (rejestracja z groups.yaml)
   - { id: group_sizes, type: 'int[16]', restore_value: no }
   - { id: group_color, type: 'uint32_t[16]', restore_value: no }
   - { id: group_kind,  type: 'int[16]', restore_value: no }     # 0 zwykła grupa, 1 kalendarz, 2 akcja WYGASZACZ
@@ -15,29 +17,29 @@ globals:
   - { id: cal_rel_s,   type: int, restore_value: no, initial_value: '10800' }   # czas względny do N sekund przed startem
   - { id: group_icons, type: 'std::string[16]', restore_value: no }
   - { id: group_names, type: 'std::string[16]', restore_value: no }
-  - { id: ent_kind,  type: 'int[192]', restore_value: no }
-  - { id: ent_state, type: 'int[192]', restore_value: no }   # kod stanu zależny od rodzaju, -1 = niedostępne
-  - { id: ent_flag,  type: 'int[192]', restore_value: no }   # okno otwarte / przeszkoda / (łącze: 0=API 1=Wi-Fi)
-  - { id: ent_alert, type: 'int[192]', restore_value: no }   # 0 brak, 1 ostrzeżenie (amber), 2 awaria (crimson)
-  - { id: ent_dec,   type: 'int[192]', restore_value: no }   # liczba miejsc po przecinku
-  - { id: ent_raw,   type: 'int[192]', restore_value: no }   # termostat: ostatni hvac_action (0 idle, 1 heating, 2 cooling)
-  - { id: ent_val,   type: 'float[192]', restore_value: no } # wartość główna (NAN = brak)
-  - { id: ent_aux,   type: 'float[192]', restore_value: no } # termostat: temperatura docelowa
-  - { id: ent_aux2,  type: 'float[192]', restore_value: no } # termostat: wilgotność
-  - { id: ent_min,   type: 'float[192]', restore_value: no }
-  - { id: ent_max,   type: 'float[192]', restore_value: no }
-  - { id: ent_step,  type: 'float[192]', restore_value: no }
-  - { id: ent_name,  type: 'std::string[192]', restore_value: no }
-  - { id: ent_unit,  type: 'std::string[192]', restore_value: no }
-  - { id: ent_icon,  type: 'std::string[192]', restore_value: no }
-  - { id: ent_note,  type: 'std::string[192]', restore_value: no }   # ustawienie: opis wartości minimalnej (np. WYŁĄCZONE)
-  - { id: ent_cap,   type: 'std::string[192]', restore_value: no }   # napis nad: kategoria (ustawienia) albo typ urządzenia (gdy brak pomieszczenia)
-  - { id: ent_ts,    type: 'uint32_t[192]', restore_value: no }      # czujnik: millis() ostatniej zmiany wartości (0 = brak)
-  - { id: ent_rgb,   type: 'uint32_t[192]', restore_value: no }      # wywóz: kolor frakcji (1 = pusty krążek, np. zmieszane)
-  - { id: ent_saver_ign, type: 'bool[192]', restore_value: no }     # wygaszacz: pomijaj alarmy tej encji
-  - { id: ent_eid,   type: 'std::string[192]', restore_value: no }   # encja HA (pobieranie nazwy i pomieszczenia)
-  - { id: ent_room,  type: 'std::string[192]', restore_value: no }   # pomieszczenie (z dom.yaml albo z HA)
-  - { id: ent_meta_lock, type: 'int[192]', restore_value: no }     # bit 1: nazwa z dom.yaml, bit 2: pomieszczenie z dom.yaml
+  - { id: ent_kind,  type: 'int[193]', restore_value: no }
+  - { id: ent_state, type: 'int[193]', restore_value: no }   # kod stanu zależny od rodzaju, -1 = niedostępne
+  - { id: ent_flag,  type: 'int[193]', restore_value: no }   # okno otwarte / przeszkoda / (łącze: 0=API 1=Wi-Fi)
+  - { id: ent_alert, type: 'int[193]', restore_value: no }   # 0 brak, 1 ostrzeżenie (amber), 2 awaria (crimson)
+  - { id: ent_dec,   type: 'int[193]', restore_value: no }   # liczba miejsc po przecinku
+  - { id: ent_raw,   type: 'int[193]', restore_value: no }   # termostat: ostatni hvac_action (0 idle, 1 heating, 2 cooling)
+  - { id: ent_val,   type: 'float[193]', restore_value: no } # wartość główna (NAN = brak)
+  - { id: ent_aux,   type: 'float[193]', restore_value: no } # termostat: temperatura docelowa
+  - { id: ent_aux2,  type: 'float[193]', restore_value: no } # termostat: wilgotność
+  - { id: ent_min,   type: 'float[193]', restore_value: no }
+  - { id: ent_max,   type: 'float[193]', restore_value: no }
+  - { id: ent_step,  type: 'float[193]', restore_value: no }
+  - { id: ent_name,  type: 'std::string[193]', restore_value: no }
+  - { id: ent_unit,  type: 'std::string[193]', restore_value: no }
+  - { id: ent_icon,  type: 'std::string[193]', restore_value: no }
+  - { id: ent_note,  type: 'std::string[193]', restore_value: no }   # ustawienie: opis wartości minimalnej (np. WYŁĄCZONE)
+  - { id: ent_cap,   type: 'std::string[193]', restore_value: no }   # napis nad: kategoria (ustawienia) albo typ urządzenia (gdy brak pomieszczenia)
+  - { id: ent_ts,    type: 'uint32_t[193]', restore_value: no }      # czujnik: millis() ostatniej zmiany wartości (0 = brak)
+  - { id: ent_rgb,   type: 'uint32_t[193]', restore_value: no }      # wywóz: kolor frakcji (1 = pusty krążek, np. zmieszane)
+  - { id: ent_saver_ign, type: 'bool[193]', restore_value: no }     # wygaszacz: pomijaj alarmy tej encji
+  - { id: ent_eid,   type: 'std::string[193]', restore_value: no }   # encja HA (pobieranie nazwy i pomieszczenia)
+  - { id: ent_room,  type: 'std::string[193]', restore_value: no }   # pomieszczenie (z groups.yaml albo z HA)
+  - { id: ent_meta_lock, type: 'int[193]', restore_value: no }     # bit 1: nazwa z groups.yaml, bit 2: pomieszczenie z groups.yaml
   - { id: meta_loaded, type: bool, restore_value: no, initial_value: 'false' }
   - { id: last_input_ms, type: uint32_t, restore_value: no, initial_value: '0' }
   - { id: edit_val,  type: float, restore_value: no, initial_value: '0' }
@@ -54,13 +56,20 @@ time:
     timezone: Europe/Warsaw
 esphome:
   includes:
-    - legrandcontrol2/ring.h
-    - legrandcontrol2/calendar.h
-    - legrandcontrol2/forecast.h
-    - legrandcontrol2/ui_hooks.h
-    - legrandcontrol2/accent.h
-    - legrandcontrol2/waste.h
+    - ring.h
+    - calendar.h
+    - forecast.h
+    - ui_hooks.h
+    - accent.h
+    - waste.h
   on_boot:
+    - priority: 590                  # po rejestracji grup i pozycji (600): liczba grup i pozycji
+      then:
+        - lambda: |-
+            id(group_count) = reg_groups;
+            for (int g = 0; g < reg_groups; g++) if (id(group_kind)[g] != 1) id(group_sizes)[g] = reg_n[g];
+            ESP_LOGI("xmb", "grupy: %d", reg_groups);
+            if (reg_groups == 0) ESP_LOGE("xmb", "brak grup: sprawdź devices/<nazwa>/groups.yaml");
     - priority: 800
       then:
         - lambda: 'cal::now_fn = []() -> int64_t { auto t = id(ha_time).now(); return t.is_valid() ? (int64_t) t.timestamp : 0; };'
@@ -94,7 +103,7 @@ script:
           if (saver_active()) { saver_wake_now(); return; }
           id(last_input_ms) = millis();
           if (id(nav_level) == 2) return;
-          id(cur_group) = (id(cur_group) + dir + ${total_groups}) % ${total_groups};
+          id(cur_group) = (id(cur_group) + dir + std::max(1, id(group_count))) % std::max(1, id(group_count));
           id(cur_item) = 0;
           if (id(nav_level) > 1) id(nav_level) = 1;
       - script.execute: ui_render
@@ -136,7 +145,7 @@ script:
           if (steps < -3) steps = -3;
           int dir = steps > 0 ? 1 : -1;
           for (int k = 0; k < abs(steps); k++) {
-            if (id(nav_level) == 0) id(cur_group) = (id(cur_group) + dir + ${total_groups}) % ${total_groups};
+            if (id(nav_level) == 0) id(cur_group) = (id(cur_group) + dir + std::max(1, id(group_count))) % std::max(1, id(group_count));
             else {
               int n = id(group_sizes)[id(cur_group)];
               int next = id(cur_item) + dir;
@@ -915,12 +924,12 @@ script:
           lv_obj_set_style_bg_color(id(bar_group), lv_color_mix(C_ACC, BLACK, 64), 0);
           lv_obj_set_style_text_color(id(bar_prev), grp_focus ? C_ACC : C_T3, 0);
           lv_obj_set_style_text_color(id(bar_next), grp_focus ? C_ACC : C_T3, 0);
-          if (SINGLE && ${total_groups} > 1) { lv_obj_remove_flag(id(bar_prev), LV_OBJ_FLAG_HIDDEN); lv_obj_remove_flag(id(bar_next), LV_OBJ_FLAG_HIDDEN); }
+          if (SINGLE && std::max(1, id(group_count)) > 1) { lv_obj_remove_flag(id(bar_prev), LV_OBJ_FLAG_HIDDEN); lv_obj_remove_flag(id(bar_next), LV_OBJ_FLAG_HIDDEN); }
           else { lv_obj_add_flag(id(bar_prev), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(bar_next), LV_OBJ_FLAG_HIDDEN); }
           lv_obj_t *pips[8] = { id(pip_0), id(pip_1), id(pip_2), id(pip_3), id(pip_4), id(pip_5), id(pip_6), id(pip_7) };
           for (int i = 0; i < 8; i++) {
-            if (!SINGLE || i >= ${total_groups}) { lv_obj_add_flag(pips[i], LV_OBJ_FLAG_HIDDEN); continue; }
-            lv_obj_set_x(pips[i], (int) roundf((i - (${total_groups} - 1) / 2.0f) * 16));
+            if (!SINGLE || i >= std::max(1, id(group_count))) { lv_obj_add_flag(pips[i], LV_OBJ_FLAG_HIDDEN); continue; }
+            lv_obj_set_x(pips[i], (int) roundf((i - (std::max(1, id(group_count)) - 1) / 2.0f) * 16));
             lv_color_t pcol = (i == g) ? (grp_focus ? C_ACC_HI : C_T2) : lv_color_mix(C_T3, BLACK, 110);
             lv_obj_set_style_bg_color(pips[i], pcol, 0);
             lv_obj_remove_flag(pips[i], LV_OBJ_FLAG_HIDDEN);
@@ -1002,9 +1011,9 @@ script:
             // --- Pierścień grup (układ B): kolor = najgorszy alert w grupie, fokus = kolor roli ---
             lv_obj_t *gsegs[16] = { id(gseg_0), id(gseg_1), id(gseg_2), id(gseg_3), id(gseg_4), id(gseg_5), id(gseg_6), id(gseg_7),
                                     id(gseg_8), id(gseg_9), id(gseg_10), id(gseg_11), id(gseg_12), id(gseg_13), id(gseg_14), id(gseg_15) };
-            float gspan = 360.0f / ${total_groups};
+            float gspan = 360.0f / std::max(1, id(group_count));
             for (int i = 0; i < 16; i++) {
-              if (!DUAL || i >= ${total_groups}) { lv_obj_add_flag(gsegs[i], LV_OBJ_FLAG_HIDDEN); continue; }
+              if (!DUAL || i >= std::max(1, id(group_count))) { lv_obj_add_flag(gsegs[i], LV_OBJ_FLAG_HIDDEN); continue; }
               float a0 = 270.0f + i * gspan + ${ring_gap} / 2.0f;
               float a1 = a0 + gspan - ${ring_gap};
               lv_arc_set_bg_angles(gsegs[i], ((int) roundf(a0)) % 360, ((int) roundf(a1)) % 360);
@@ -1045,7 +1054,7 @@ script:
           if (ZOOM) {
             lv_obj_remove_flag(id(ring_canvas), LV_OBJ_FLAG_HIDDEN);
             if (ring::S.obj == nullptr) ring::init(id(ring_canvas), ${zoom_perf} == 1, ${ring_nb}, ${ring_inv_grp}, ${arc_d} / 2, ${ring_direct} ? static_cast<esphome::display::Display *>(id(main_display)) : nullptr, ${display_big_endian});
-            const int G = ${total_groups};
+            const int G = std::max(1, id(group_count));
             const float gap = ${ring_gap};
             const float span = 360.0f / G;
             const float slot_len = span - gap;
@@ -1152,7 +1161,7 @@ script:
           // --- Stan dla wskaźników poza ekranem (pierścień LED) ---
           {
             UiState &u = ui_state;
-            u.level = lvl; u.group = g; u.groups = ${total_groups};
+            u.level = lvl; u.group = g; u.groups = std::max(1, id(group_count));
             u.item = back ? -1 : it; u.items = n; u.kind = kind; u.state = (back || CAL) ? -1 : st;
             u.pct = (ring_mode == 1 && !unavailable) ? pct : NAN;
             u.dot = (ring_mode == 1 && !unavailable) ? cur_pct : NAN;
@@ -1162,7 +1171,7 @@ script:
             if (!ZOOM) { u.focus_a = NAN; u.alert_n = 0; }
             u.accent = lv_color_to_u32(C_ACC) & 0xFFFFFF;
             u.alert = 0; u.alert_group = -1;
-            for (int i = 0; i < ${total_groups} && i < 16; i++) {
+            for (int i = 0; i < std::max(1, id(group_count)) && i < 16; i++) {
               int al = group_alert(i);
               u.group_alert[i] = (uint8_t) al;
               if (al > u.alert) { u.alert = al; u.alert_group = i; }

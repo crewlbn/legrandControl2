@@ -1,24 +1,28 @@
-# Grupa "wywóz śmieci" (zastępuje group_card): pozycje = frakcje (templates/waste.yaml, ta sama grupa).
+# Grupa "wywóz śmieci" (zamiast group.yaml): pozycje items = frakcje (templates/waste.yaml).
 # Przypomnienia: POJUTRZE i JUTRO przez cały dzień, DZIŚ do today_until (odbiór rano). Pokazuje je wygaszacz
 # (linia informacji, po alarmach) i status grupy. Dzień przed wywozem od wake_hour przypomnienie raz budzi ekran
 # i prowadzi do frakcji. OK na frakcji z przypomnieniem = "wystawione" (dla wszystkich frakcji tego dnia;
 # drugie OK cofa). Wymaga templates/saver.yaml.
-# Vars: grp name icon (f_icon_l) count [today_until] [wake_hour]
+# Vars: name icon (f_icon_l) items [today_until] [wake_hour]
 globals:
   - { id: waste_done, type: int, restore_value: yes, initial_value: '0' }   # potwierdzony wywóz (yyyymmdd)
   - { id: waste_woken, type: int, restore_value: no, initial_value: '0' }   # wywóz, dla którego już obudzono ekran
+packages:
+  - esphome:                            # nagłówek grupy (przed pozycjami)
+      on_boot:
+        - priority: 600
+          then:
+            - lambda: |-
+                const int g = xmb_group();
+                if (g < 0) return;
+                id(group_names)[g] = "${name}";
+                id(group_icons)[g] = "${icon}";
+                id(group_color)[g] = ${c_role_system};
+                waste::grp = g;
+                waste::today_until = ${today_until | default(8)};
+                waste::wake_hour = ${wake_hour | default(18)};
+  - ${items}
 esphome:
-  on_boot:
-    - priority: 600
-      then:
-        - lambda: |-
-            id(group_sizes)[${grp}] = ${count};
-            id(group_names)[${grp}] = "${name}";
-            id(group_icons)[${grp}] = "${icon}";
-            id(group_color)[${grp}] = ${c_role_system};
-            waste::grp = ${grp};
-            waste::today_until = ${today_until | default(8)};
-            waste::wake_hour = ${wake_hour | default(18)};
     - priority: -100
       then:
         - lambda: |-
@@ -32,12 +36,12 @@ esphome:
             // Tekst przypomnienia ("JUTRO: PAPIER · SZKŁO"); pusty = brak. Najbliższy aktywny dzień, bez potwierdzonego.
             waste_reminder_fn = [](size_t max_len) -> std::string {
               const int64_t now = cal::now();
-              if (!now) return "";
+              if (!now || waste::grp < 0) return "";
               int best = 99, ymd_best = 0;
               std::vector<std::string> names;
               for (int pass = 0; pass < 2; pass++)
-                for (int i = 0; i < id(group_sizes)[${grp}] && i < MAX_ITEMS; i++) {
-                  const int e = ${grp} * MAX_ITEMS + i, ymd = id(ent_raw)[e];
+                for (int i = 0; i < id(group_sizes)[waste::grp] && i < MAX_ITEMS; i++) {
+                  const int e = waste::grp * MAX_ITEMS + i, ymd = id(ent_raw)[e];
                   if (id(ent_kind)[e] != 14 || !ymd || ymd == waste::done_ymd) continue;
                   const int d = waste::days_to(ymd, now);
                   if (!waste::active(d, now)) continue;
@@ -51,17 +55,17 @@ interval:
   - interval: 60s                       # dzień przed wywozem od wake_hour: raz budzi ekran i pokazuje frakcję
     then:
       - lambda: |-
-          if (!saver_active()) return;
+          if (!saver_active() || waste::grp < 0) return;
           const int64_t now = cal::now();
           if (!now || cal::local(now).tm_hour < waste::wake_hour) return;
-          for (int i = 0; i < id(group_sizes)[${grp}] && i < MAX_ITEMS; i++) {
-            const int e = ${grp} * MAX_ITEMS + i, ymd = id(ent_raw)[e];
+          for (int i = 0; i < id(group_sizes)[waste::grp] && i < MAX_ITEMS; i++) {
+            const int e = waste::grp * MAX_ITEMS + i, ymd = id(ent_raw)[e];
             if (id(ent_kind)[e] != 14 || !ymd || ymd == waste::done_ymd || ymd == id(waste_woken)) continue;
             if (waste::days_to(ymd, now) != 1) continue;
             id(waste_woken) = ymd;
             ESP_LOGI("waste", "przypomnienie: jutro %s, budzę ekran", id(ent_name)[e].c_str());
             saver_wake_now();
-            id(cur_group) = ${grp}; id(cur_item) = i; id(nav_level) = 1;
+            id(cur_group) = waste::grp; id(cur_item) = i; id(nav_level) = 1;
             id(ui_render).execute();
             return;
           }

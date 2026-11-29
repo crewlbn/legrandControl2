@@ -2,8 +2,26 @@
 #pragma once
 #include <cstdint>
 #include <cmath>
-// Maks. liczba pozycji w grupie (indeks encji = grupa * MAX_ITEMS + idx; szablony: ${(grp|int) * 12 + (idx|int)}).
+// Maks. liczba pozycji w grupie i grup (tablice encji: MAX_GROUPS * MAX_ITEMS + 1 komórka zapasowa).
 static const int MAX_ITEMS = 12;
+static const int MAX_GROUPS = 16;
+// Rejestracja grup i pozycji w kolejności wpisów w devices/<nazwa>/groups.yaml (on_boot, priorytet 600):
+// grupa (templates/group.yaml i grupy specjalne) woła xmb_group(), każda pozycja w jej items: xmb_item().
+// Indeks pozycji = grupa * MAX_ITEMS + kolejny numer w grupie; -1 = przekroczony limit (pozycja pominięta).
+inline int reg_groups = 0, reg_cur = -1;
+inline int reg_n[MAX_GROUPS] = {};
+inline int xmb_group() {
+  if (reg_groups >= MAX_GROUPS) { ESP_LOGE("xmb", "za dużo grup (max %d), grupa pominięta", MAX_GROUPS); reg_cur = -1; return -1; }
+  reg_cur = reg_groups++;
+  return reg_cur;
+}
+inline int xmb_item() {
+  if (reg_cur < 0) { ESP_LOGE("xmb", "pozycja poza grupą (albo w pominiętej grupie)"); return -1; }
+  if (reg_n[reg_cur] >= MAX_ITEMS) { ESP_LOGE("xmb", "grupa %d: za dużo pozycji (max %d), pozycja pominięta", reg_cur, MAX_ITEMS); return -1; }
+  return reg_cur * MAX_ITEMS + reg_n[reg_cur]++;
+}
+// Bezpieczny indeks tablic encji: niezarejestrowana pozycja (-1) trafia do komórki zapasowej MAX_GROUPS * MAX_ITEMS.
+inline int xi(int e) { return e >= 0 ? e : MAX_GROUPS * MAX_ITEMS; }
 inline bool (*saver_active_fn)() = nullptr;   // ustawia templates/saver.yaml
 inline void (*saver_wake_fn)() = nullptr;
 inline void (*saver_start_fn)() = nullptr;   // ręczne włączenie (grupa WYGASZACZ, templates/saver_group.yaml)
@@ -13,8 +31,8 @@ inline uint32_t (*accent_rgb_fn)() = nullptr;  // ustawia templates/accent.yaml 
 inline uint32_t accent_rgb_now() { return accent_rgb_fn != nullptr ? accent_rgb_fn() : 0; }
 #include <string>
 #include <cctype>
-// Nazwa / pomieszczenie: wartość z dom.yaml blokuje nadpisanie z HA. room "-" = nie pokazuj.
-// Bez nazwy w dom.yaml: do czasu odpowiedzi z HA nazwa z id encji (light.stol -> STOL).
+// Nazwa / pomieszczenie: wartość z groups.yaml blokuje nadpisanie z HA. room "-" = nie pokazuj.
+// Bez nazwy w groups.yaml: do czasu odpowiedzi z HA nazwa z id encji (light.stol -> STOL).
 inline void meta_lock_init(std::string &name, std::string &room, int &lock, const std::string &eid) {
   lock = (name.empty() ? 0 : 1) | (room.empty() ? 0 : 2);
   if (room == "-") room.clear();

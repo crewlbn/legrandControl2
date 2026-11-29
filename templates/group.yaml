@@ -1,0 +1,11 @@
+# Grupa XMB: nazwa, duża ikona ekranu grupy, rola kolorystyczna i pozycje (w kolejności wpisów).
+#   name   nazwa grupy na ekranie
+#   icon   kod MDI dużej ikony ekranu grupy (lista glyphs fontu f_icon_l w legrandcontrol2/ui_base.yaml)
+#   role   light | cover | heat | cool | energy | system (kolory w theme.yaml; tylko bez accent.yaml)
+#   items  pozycje grupy (max 12):
+#            items:
+#              packages:
+#                - !include { file: ../../templates/toggle.yaml, vars: { entity: switch.taras, icon: "\U000F1054" } }
+packages:
+  - !include { file: group_head.yaml }
+  - ${items}

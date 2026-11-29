@@ -1,12 +1,17 @@
 # Ustawienie urządzenia (lokalna encja "number", np. czasy wygaszacza) edytowane z ekranu jak wartość.
 # OK = edycja, obrót = zmiana o krok, OK/BACK = zapis. Działa też bez połączenia z HA.
-# Vars: grp idx title [caption] number (id encji number) unit dec icon zero (opis wartości minimalnej, np. "WYŁĄCZONE")
+# Vars: [key] title [caption] number (id encji number) unit dec icon zero (opis wartości minimalnej, np. "WYŁĄCZONE")
+globals:
+  - id: e_${ key | default(number) }   # indeks pozycji (xmb_item)
+    type: int
+    restore_value: no
+    initial_value: '-1'
 esphome:
   on_boot:
     - priority: 600
       then:
         - lambda: |-
-            const int E = ${(grp|int) * 12 + (idx|int)};
+            const int E = xmb_item(); id(e_${ key | default(number) }) = E; if (E < 0) return;
             id(ent_kind)[E] = 7; id(ent_state)[E] = 0; id(ent_flag)[E] = 0; id(ent_alert)[E] = 0;
             id(ent_val)[E] = NAN; id(ent_aux)[E] = NAN; id(ent_aux2)[E] = NAN; id(ent_dec)[E] = ${dec};
             id(ent_raw)[E] = 0; id(ent_name)[E] = "${title}"; id(ent_cap)[E] = "${caption | default('')}"; id(ent_unit)[E] = "${unit}"; id(ent_icon)[E] = "${icon}";
@@ -14,7 +19,7 @@ esphome:
     - priority: -100
       then:
         - lambda: |-
-            const int E = ${(grp|int) * 12 + (idx|int)};
+            const int E = xi(id(e_${ key | default(number) }));
             auto *n = id(${number});
             id(ent_min)[E] = n->traits.get_min_value();
             id(ent_max)[E] = n->traits.get_max_value();
@@ -23,14 +28,14 @@ esphome:
 number:
   - id: !extend ${number}
     on_value:
-      - lambda: 'id(ent_val)[${(grp|int) * 12 + (idx|int)}] = x;'
+      - lambda: 'id(ent_val)[xi(id(e_${ key | default(number) }))] = x;'
       - script.execute: ui_render
 script:
   - id: !extend act_send
     then:
       - if:
           condition:
-            lambda: 'return id(cur_group) == ${grp} && id(cur_item) == ${idx};'
+            lambda: 'return id(cur_group) * MAX_ITEMS + id(cur_item) == id(e_${ key | default(number) });'
           then:
             - lambda: |-
                 auto call = id(${number})->make_call();

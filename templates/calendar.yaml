@@ -1,8 +1,7 @@
 # Grupa "kalendarz": nadchodzące wydarzenia z jednego lub kilku kalendarzy HA (wspólna lista po czasie).
-# Zastępuje group_card dla tej grupy. Liczba pozycji = liczba wydarzeń (dynamicznie, max cal::MAX_EV = 12).
+# Zamiast group.yaml dla tej grupy (bez items). Liczba pozycji = liczba wydarzeń (dynamicznie, max cal::MAX_EV = 12).
 # OK na wydarzeniu = szczegóły (godziny, miejsce, opis); OK / BACK / obrót = powrót.
 # Vars:
-#   grp       numer grupy
 #   name      nazwa grupy na ekranie
 #   icon      kod MDI dużej ikony grupy (lista f_icon_l w ui_base.yaml), np. "\U000F00ED"
 #   entities  encje kalendarzy, po przecinku: "calendar.dom, calendar.praca"
@@ -15,12 +14,14 @@ esphome:
     - priority: 600
       then:
         - lambda: |-
-            id(group_sizes)[${grp}] = 1;              // do pierwszej odpowiedzi: jedna pozycja "BRAK WYDARZEŃ"
-            id(group_names)[${grp}] = "${name}";
-            id(group_icons)[${grp}] = "${icon}";
-            id(group_color)[${grp}] = ${c_role_system};
-            id(group_kind)[${grp}] = 1;
-            id(cal_group) = ${grp};
+            const int g = xmb_group();
+            if (g < 0) return;
+            id(group_sizes)[g] = 1;                   // do pierwszej odpowiedzi: jedna pozycja "BRAK WYDARZEŃ"
+            id(group_names)[g] = "${name}";
+            id(group_icons)[g] = "${icon}";
+            id(group_color)[g] = ${c_role_system};
+            id(group_kind)[g] = 1;
+            id(cal_group) = g;
             id(cal_rel_s) = ${rel_hours} * 3600;
 script:
   - id: cal_fetch

@@ -2,48 +2,48 @@
 # Nunito ma cyfry tabelaryczne (wszystkie 600/1000 em), więc wartości nie "skaczą".
 font:
   -
-    file: "fonts/Nunito-Regular.ttf"
+    file: "../fonts/Nunito-Regular.ttf"
     id: f_cap
     size: 16
     bpp: 4
     glyphs: '!"%()+,-./0123456789:°?ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyzĄĆĘŁŃÓŚŹŻąćęłńóśźż·• –—&@#*;='''
-  - file: "fonts/Nunito-Bold.ttf"
+  - file: "../fonts/Nunito-Bold.ttf"
     id: f_cap_b
     size: 16
     bpp: 4
     glyphs: '!"%()+,-./0123456789:°?ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyzĄĆĘŁŃÓŚŹŻąćęłńóśźż·• –—&@#*;='''
     extras:                    # znaki alarmów w pigułce i na wygaszaczu (kształt, nie tylko kolor)
-      - file: "fonts/materialdesignicons-webfont.ttf"
+      - file: "../fonts/materialdesignicons-webfont.ttf"
         glyphs:
           - "\U000F0026"  # alert (trójkąt): UWAGA
           - "\U000F0029"  # alert-octagon (ośmiokąt): AWARIA
-  - file: "fonts/Nunito-Regular.ttf"
+  - file: "../fonts/Nunito-Regular.ttf"
     id: f_name
     size: 22
     bpp: 4
     glyphs: '!"%()+,-./0123456789:°?ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyzĄĆĘŁŃÓŚŹŻąćęłńóśźż·• –—&@#*;='''
-  - file: "fonts/Nunito-Regular.ttf"
+  - file: "../fonts/Nunito-Regular.ttf"
     id: f_unit
     size: 28
     bpp: 4
     glyphs: '%°/ abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'   # jednostki z HA (°C, mm, mm/h, W, kWh, hPa, lx...)
-  - file: "fonts/Nunito-Bold.ttf"
+  - file: "../fonts/Nunito-Bold.ttf"
     id: f_word
     size: 36
     bpp: 4
     glyphs: '!%()+,-./0123456789:°? ABCDEFGHIJKLMNOPQRSTUVWXYZĄĆĘŁŃÓŚŹŻ–—'
-  - file: "fonts/Nunito-Bold.ttf"
+  - file: "../fonts/Nunito-Bold.ttf"
     id: f_clock                # wygaszacz: godzina
     size: 104
     bpp: 4
     glyphs: '0123456789:-'
-  - file: "fonts/Nunito-Bold.ttf"
+  - file: "../fonts/Nunito-Bold.ttf"
     id: f_hero
     size: 72
     bpp: 4
     glyphs: '0123456789.,:-–—%°+ '
   # Ikony Material Design Icons (codepointy z materialdesignicons.css v7.4.47)
-  - file: "fonts/materialdesignicons-webfont.ttf"
+  - file: "../fonts/materialdesignicons-webfont.ttf"
     id: f_icon
     size: 34
     bpp: 4
@@ -106,7 +106,7 @@ font:
       - "\U000F059D"
       - "\U000F059E"
   # Ikony stanu encji boolean (przełącznik, brama, łącze, powrót). Nowa ikona przełącznika = dopisz kod tutaj.
-  - file: "fonts/materialdesignicons-webfont.ttf"
+  - file: "../fonts/materialdesignicons-webfont.ttf"
     id: f_icon_xl
     size: 76
     bpp: 4
@@ -134,7 +134,7 @@ font:
       - "\U000F00F4"  # calendar-remove (brak wydarzeń)
       - "\U000F050F"  # thermometer (lokalny przełącznik: kolory temperatury)
   # Duże ikony ekranu grupy (poziom 0). Nowa ikona grupy = dopisz kod tutaj.
-  - file: "fonts/materialdesignicons-webfont.ttf"
+  - file: "../fonts/materialdesignicons-webfont.ttf"
     id: f_icon_l
     size: 64
     bpp: 4
@@ -152,7 +152,7 @@ font:
       - "\U000F07D1"  # home-automation
       - "\U000F0493"  # cog
       - "\U000F00ED"  # calendar
-  - file: "fonts/materialdesignicons-webfont.ttf"
+  - file: "../fonts/materialdesignicons-webfont.ttf"
     id: f_icon_s
     size: 18
     bpp: 4

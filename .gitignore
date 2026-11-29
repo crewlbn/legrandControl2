@@ -4,3 +4,11 @@ secrets.yaml
 .esphome
 .idea
 /.claude/skills/apple-design/
+# Urządzenia: w repozytorium tylko wzór devices/example
+/devices/*
+!/devices/example/
+# Stare położenie konfiguracji (przed devices/)
+/legrandcontrol2.yaml
+/entities/
+# Wspólne secrets.yaml w głównym folderze; legrandcontrol2/secrets.yaml to dowiązanie (ESPHome szuka obok base.yaml)
+!/legrandcontrol2/secrets.yaml

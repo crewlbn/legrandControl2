@@ -1,10 +1,15 @@
-# Przełącznik on/off (light.*, switch.*). Vars: grp idx [title] [room] entity icon
+# Przełącznik on/off (light.*, switch.*). Vars: [key] [title] [room] entity icon
+globals:
+  - id: e_${ key | default(entity | replace(".", "_")) }   # indeks pozycji (xmb_item)
+    type: int
+    restore_value: no
+    initial_value: '-1'
 esphome:
   on_boot:
     - priority: 600
       then:
         - lambda: |-
-            const int E = ${(grp|int) * 12 + (idx|int)};
+            const int E = xmb_item(); id(e_${ key | default(entity | replace(".", "_")) }) = E; if (E < 0) return; id(ent_saver_ign)[E] = ${ saver_ignore | default(0) };
             id(ent_kind)[E] = 0; id(ent_state)[E] = -1; id(ent_flag)[E] = 0; id(ent_alert)[E] = 0;
             id(ent_val)[E] = NAN; id(ent_aux)[E] = NAN; id(ent_aux2)[E] = NAN; id(ent_dec)[E] = 0;
             id(ent_raw)[E] = 0; id(ent_name)[E] = "${title | default('')}"; id(ent_eid)[E] = "${entity}";
@@ -13,19 +18,19 @@ esphome:
             id(ent_icon)[E] = "${icon}";
 text_sensor:
   - platform: homeassistant
-    id: ha_ts_g${grp}_e${idx}
+    id: ha_ts_${ key | default(entity | replace(".", "_")) }
     entity_id: ${entity}
     internal: true
     on_value:
       - lambda: |-
-          id(ent_state)[${(grp|int) * 12 + (idx|int)}] = (x == "on") ? 1 : ((x == "off") ? 0 : -1);
+          id(ent_state)[xi(id(e_${ key | default(entity | replace(".", "_")) }))] = (x == "on") ? 1 : ((x == "off") ? 0 : -1);
       - script.execute: ui_render
 script:
   - id: !extend act_primary
     then:
       - if:
           condition:
-            lambda: 'return id(cur_group) == ${grp} && id(cur_item) == ${idx};'
+            lambda: 'return id(cur_group) * MAX_ITEMS + id(cur_item) == id(e_${ key | default(entity | replace(".", "_")) });'
           then:
           - logger.log:
               tag: ha

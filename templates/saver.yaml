@@ -3,7 +3,7 @@
 # albo najbliższe wydarzenie z kalendarza. Po kolejnych M minutach może zgasić podświetlenie.
 # Pierwszy obrót / naciśnięcie tylko budzi: powrót do encji z alarmem, a bez alarmu do ekranu grup.
 # Nowy alarm (awaria lub ostrzeżenie, np. przeszkoda w bramie, otwarte okno) budzi ekran sam; brak HA nie budzi.
-# Encję można wyłączyć z alarmów wygaszacza: templates/saver_ignore.yaml.
+# Encję można wyłączyć z alarmów wygaszacza polem saver_ignore: "1" w groups.yaml.
 # Czasy i jasność: encje "number" w HA (Konfiguracja urządzenia) albo pozycje w grupie USTAWIENIA (templates/setting.yaml).
 # Vars:
 #   temp_in_entity, temp_in_attribute   temperatura w domu (np. climate.office + current_temperature)
@@ -206,7 +206,7 @@ script:
       - lambda: |-
           int best = 0, bg = -1, bi = 0, crit = 0, cnt = 0;
           std::string text;
-          for (int g = 0; g < ${total_groups}; g++) {
+          for (int g = 0; g < id(group_count); g++) {
             if (id(group_kind)[g] != 0) continue;
             int n = id(group_sizes)[g];
             for (int i = 0; i < n && i < MAX_ITEMS; i++) {

@@ -1,11 +1,21 @@
 # Brama / drzwi cover.* (garaż, brama wjazdowa, furtka). OK: otwórz / zamknij / zatrzymaj.
-# Vars: grp idx [title] [room] entity style (garage | gate | door). Czujnik przeszkody: dodatkowo templates/flag.yaml.
+# Vars: [key] [title] [room] entity style (garage | gate | door). [obstacle] [saver_ignore]
+# obstacle: binary_sensor.* = czujnik przeszkody (pigułka PRZESZKODA); saver_ignore: "1" = bez alarmu na wygaszaczu (np. stale otwarta brama).
+packages:
+  - !include
+    file: "${ 'flag.yaml' if (obstacle | default('')) else 'none.yaml' }"
+    vars: { flag_entity: "${ obstacle | default('') }", flag_level: "2" }
+globals:
+  - id: e_${ key | default(entity | replace(".", "_")) }   # indeks pozycji (xmb_item)
+    type: int
+    restore_value: no
+    initial_value: '-1'
 esphome:
   on_boot:
     - priority: 600
       then:
         - lambda: |-
-            const int E = ${(grp|int) * 12 + (idx|int)};
+            const int E = xmb_item(); id(e_${ key | default(entity | replace(".", "_")) }) = E; if (E < 0) return; id(ent_saver_ign)[E] = ${ saver_ignore | default(0) };
             id(ent_kind)[E] = 3; id(ent_state)[E] = -1; id(ent_flag)[E] = 0; id(ent_alert)[E] = 0;
             id(ent_val)[E] = NAN; id(ent_aux)[E] = NAN; id(ent_aux2)[E] = NAN; id(ent_dec)[E] = 0;
             id(ent_raw)[E] = 0; id(ent_name)[E] = "${title | default('')}"; id(ent_eid)[E] = "${entity}";
@@ -17,7 +27,7 @@ esphome:
             else { id(ent_icon)[E] = "\U000F06D9"; id(ent_unit)[E] = "\U000F06DA"; }
 text_sensor:
   - platform: homeassistant
-    id: ha_ts_g${grp}_e${idx}
+    id: ha_ts_${ key | default(entity | replace(".", "_")) }
     entity_id: ${entity}
     internal: true
     on_value:
@@ -25,16 +35,16 @@ text_sensor:
           int s = -1;
           if (x == "closed") s = 0; else if (x == "open") s = 1; else if (x == "opening") s = 2;
           else if (x == "closing") s = 3; else if (x == "stopped") s = 4;
-          id(ent_state)[${(grp|int) * 12 + (idx|int)}] = s;
+          id(ent_state)[xi(id(e_${ key | default(entity | replace(".", "_")) }))] = s;
       - script.execute: ui_render
 script:
   - id: !extend act_primary
     then:
       - if:
           condition:
-            lambda: 'return id(cur_group) == ${grp} && id(cur_item) == ${idx};'
+            lambda: 'return id(cur_group) * MAX_ITEMS + id(cur_item) == id(e_${ key | default(entity | replace(".", "_")) });'
           then:
-          - lambda: 'id(edit_val) = id(ent_state)[${(grp|int) * 12 + (idx|int)}];'
+          - lambda: 'id(edit_val) = id(ent_state)[xi(id(e_${ key | default(entity | replace(".", "_")) }))];'
           - if:
               condition:
                 lambda: 'return id(edit_val) == 0;'

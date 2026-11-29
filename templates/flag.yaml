@@ -1,13 +1,12 @@
-# Dodatkowy binary_sensor przypięty do istniejącej encji (ten sam grp/idx):
-#   termostat: otwarte okno (pigułka OKNO, amber), brama: przeszkoda (pigułka PRZESZKODA, crimson).
-# Vars: grp idx entity level (1 = ostrzeżenie amber, 2 = awaria crimson)
+# Dodatkowy binary_sensor encji, dołączany polem encji: termostat window:, brama obstacle:
+#   (pigułka OKNO amber albo PRZESZKODA crimson). Vars (przekazuje encja): flag_entity flag_level + klucz encji.
 binary_sensor:
   - platform: homeassistant
-    id: ha_flag_g${grp}_e${idx}
-    entity_id: ${entity}
+    id: ha_flag_${ key | default(entity | replace(".", "_")) }
+    entity_id: ${flag_entity}
     internal: true
     on_state:
       - lambda: |-
-          id(ent_flag)[${(grp|int) * 12 + (idx|int)}] = x ? 1 : 0;
-          id(ent_alert)[${(grp|int) * 12 + (idx|int)}] = x ? ${level} : 0;
+          id(ent_flag)[xi(id(e_${ key | default(entity | replace(".", "_")) }))] = x ? 1 : 0;
+          id(ent_alert)[xi(id(e_${ key | default(entity | replace(".", "_")) }))] = x ? ${flag_level} : 0;
       - script.execute: ui_render

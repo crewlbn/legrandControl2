@@ -1,20 +1,20 @@
 # Prognoza pogody z encji weather.* (np. Met.no): trzy pozycje w grupie (styl tarczy zegara).
-#   idx_h: TEMPERATURA - 12 godzin na pozycjach tarczy, łuk temperatur, środek: teraz, warunki, max / min
-#   idx_p: OPADY       - 12 godzin, słupki opadów (mm), środek: suma 12 h, kiedy zacznie / przestanie padać
-#   idx_d: NASTĘPNE DNI - dziś + 5 dni co 60 stopni, łuk temperatur, środek: dziś max / min
+#   1. TEMPERATURA - 12 godzin na pozycjach tarczy, łuk temperatur, środek: teraz, warunki, max / min
+#   2. OPADY       - 12 godzin, słupki opadów (mm), środek: suma 12 h, kiedy zacznie / przestanie padać
+#   3. NASTĘPNE DNI - dziś + 5 dni co 60 stopni, łuk temperatur, środek: dziś max / min
 # Tylko odczyt. Pobieranie co 30 min (weather.get_forecasts), HA przycina odpowiedź szablonem.
-# Vars: grp idx_h idx_p idx_d entity
+# Vars: entity. Rejestruje trzy kolejne pozycje grupy (TEMPERATURA, OPADY, NASTĘPNE DNI).
 # Wymaga zgody na akcje HA (jak kalendarz).
 esphome:
   on_boot:
     - priority: 600
       then:
         - lambda: |-
-            static const int IDX[3] = { ${idx_h}, ${idx_p}, ${idx_d} };
             static const int KIND[3] = { 8, 10, 9 };
             static const char *NAME[3] = { "TEMPERATURA", "OPADY", "NASTĘPNE DNI" };
             for (int k = 0; k < 3; k++) {
-              const int E = ${grp} * 12 + IDX[k];
+              const int E = xmb_item();
+              if (E < 0) return;
               id(ent_kind)[E] = KIND[k]; id(ent_state)[E] = 0; id(ent_flag)[E] = 0; id(ent_alert)[E] = 0;
               id(ent_val)[E] = NAN; id(ent_aux)[E] = NAN; id(ent_aux2)[E] = NAN; id(ent_dec)[E] = 0;
               id(ent_raw)[E] = 0; id(ent_name)[E] = NAME[k];
