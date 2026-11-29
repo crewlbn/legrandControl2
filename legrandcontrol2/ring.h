@@ -23,6 +23,8 @@
 #include "lvgl.h"
 #include "esphome/core/hal.h"
 #include "esphome/core/log.h"
+#include "esphome/core/macros.h"
+#include "esphome/core/version.h"
 #include "esphome/components/display/display.h"
 #include <vector>
 #include <cstring>
@@ -559,8 +561,13 @@ inline void push_tiles(Mask m) {
       uint16_t *q = tbuf;
       for (int i = w * h; i > 0; i--, q++) *q = (uint16_t) ((*q << 8) | (*q >> 8));
     }
+#if ESPHOME_VERSION_CODE >= VERSION_CODE(2026, 11, 0)
+    // 2026.11+: wersja z ColorOrder jest przestarzała i w klasie bazowej rysuje piksel po pikselu (sterownik jej nie przejmuje)
+    disp->draw_pixels_at(tl.x1, tl.y1, w, h, (const uint8_t *) tbuf, esphome::display::COLOR_BITNESS_565, disp_big_endian, 0, 0, 0);
+#else
     disp->draw_pixels_at(tl.x1, tl.y1, w, h, (const uint8_t *) tbuf, esphome::display::COLOR_ORDER_RGB,
                          esphome::display::COLOR_BITNESS_565, disp_big_endian, 0, 0, 0);
+#endif
     S.tile_n++;
     S.tile_px += (uint32_t) (w * h);
   }
