@@ -195,6 +195,7 @@ struct Target {
   int stride = 0;
   lv_area_t buf{};           // obszar bufora (współrzędne ekranu)
   lv_area_t clip{};          // obszar, w którym wolno rysować
+  bool swapped = false;      // bufor RGB565 z zamienionymi bajtami (LVGL 9.6 / ESPHome 2026.11+)
 };
 
 static inline void blend565(uint16_t *p, uint16_t c, uint32_t a32) {   // a32: 0..32
@@ -244,6 +245,7 @@ inline void band(const Target &t, float cx, float cy, float ro, float w, float a
   const float c1 = cosf((a0 + len) * k), s1 = sinf((a0 + len) * k);
   const bool wide = len > 180.0f;
   const uint16_t col = lv_color_to_u16(lv_color_hex(rgb));
+  const uint16_t colw = t.swapped ? __builtin_bswap16(col) : col;   // wartość do zapisu w buforze
   float bx1 = cx - ro - 1, bx2 = cx + ro + 1, by1 = cy - ro - 1, by2 = cy + ro + 1;
   if (!full && len < 90.0f) {
     float xs[4] = {cx + c0 * ro, cx + c0 * ri, cx + c1 * ro, cx + c1 * ri};
@@ -316,8 +318,12 @@ inline void band(const Target &t, float cx, float cy, float ro, float w, float a
             if (e1 < 1.0f) cov *= e1;
           }
         }
-        if (opaque && cov >= 0.985f) { row[x] = col; continue; }
-        blend565(&row[x], col, (uint32_t) (cov * a32s + 0.5f));
+        if (opaque && cov >= 0.985f) { row[x] = colw; continue; }
+        if (t.swapped) {
+          uint16_t v = __builtin_bswap16(row[x]);
+          blend565(&v, col, (uint32_t) (cov * a32s + 0.5f));
+          row[x] = __builtin_bswap16(v);
+        } else blend565(&row[x], col, (uint32_t) (cov * a32s + 0.5f));
       }
     }
   }
@@ -423,12 +429,14 @@ inline void draw_cb(lv_event_t *e) {
   S.cb_n++;
   S.clip_px += (uint32_t) lv_area_get_size(&layer->_clip_area);
   if (lv_draw_layer_alloc_buf(layer) == nullptr || layer->draw_buf == nullptr) return;
-  if (layer->draw_buf->header.cf != LV_COLOR_FORMAT_RGB565) {
+  const bool swapped = (int) layer->draw_buf->header.cf == 0x1B;   // LV_COLOR_FORMAT_RGB565_SWAPPED (LVGL 9.6+)
+  if (layer->draw_buf->header.cf != LV_COLOR_FORMAT_RGB565 && !swapped) {
     static bool warned = false;
-    if (!warned) { warned = true; ESP_LOGE("ring", "nieobslugiwany format bufora %d (wymagany RGB565)", (int) layer->draw_buf->header.cf); }
+    if (!warned) { warned = true; ESP_LOGE("ring", "nieobslugiwany format bufora %d (wymagany RGB565 albo RGB565_SWAPPED)", (int) layer->draw_buf->header.cf); }
     return;
   }
   Target t;
+  t.swapped = swapped;
   t.buf = layer->buf_area;
   t.stride = layer->draw_buf->header.stride;
   t.base = (uint8_t *) layer->draw_buf->data;
