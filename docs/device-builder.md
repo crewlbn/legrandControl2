@@ -11,11 +11,11 @@ substitutions:
   display: boe180                  # boe180 | gc9b72
   led_top: "0"                     # pierścień LED (docs/hardware.md)
 
-packages:
-  legrandcontrol:
-    url: https://gitea.internal/brandon/legrandControl2.git
-    ref: v1.1.0                    # wersja; aktualizacja = zmiana ref
-    files: [legrandcontrol.yaml]
+external_components:               # komponent legrandcontrol z repozytorium
+  - source: github://<konto>/<repo>@v1.1.0
+    components: [legrandcontrol]
+packages:                          # silnik z tego samego repozytorium i wersji
+  legrandcontrol: github://<konto>/<repo>/legrandcontrol.yaml@v1.1.0
 
 legrandcontrol:
   saver: { temp_in: climate.salon, temp_in_attribute: current_temperature, temp_out: sensor.temperatura_zewnetrzna }
@@ -29,14 +29,22 @@ legrandcontrol:
           title: STÓŁ
     - type: settings
 ```
+Repozytorium nie zawiera własnego adresu: komponent i silnik wskazuje plik urządzenia, zawsze w tej samej wersji (`@v1.1.0`). Inny serwer git (np. Gitea): zamiast skrótu `github://` pełna forma
+```yaml
+external_components:
+  - source: { type: git, url: https://<serwer>/<konto>/<repo>.git, ref: v1.1.0 }
+    components: [legrandcontrol]
+packages:
+  legrandcontrol: { url: https://<serwer>/<konto>/<repo>.git, ref: v1.1.0, files: [legrandcontrol.yaml] }
+```
 2. `secrets.yaml` Device Buildera musi mieć `wifi_ssid` i `wifi_password`.
 3. *Install*. Po pierwszym starcie w integracji ESPHome włącz „Zezwalaj urządzeniu na wykonywanie akcji Home Assistant” ([build.md](build.md#home-assistant-i-ota)).
 
-Pełny opis grup i pozycji: [configuration.md](configuration.md). Wzór z komentarzami: [`devices/example.yaml`](../devices/example.yaml) (zamień `external_components` i `packages: engine` na blok `packages: legrandcontrol` jak wyżej).
+Pełny opis grup i pozycji: [configuration.md](configuration.md). Wzór z komentarzami: [`devices/example.yaml`](../devices/example.yaml) (zamień `external_components` i `packages` na wersję z repozytorium jak wyżej).
 
 ## Aktualizacja
-Zmień `ref` na nową wersję i zainstaluj ponownie. ESPHome pobiera repozytorium raz dziennie (`refresh: 1d`); żeby od razu pobrać zmiany z gałęzi, dodaj `refresh: 0s`.
+Zmień wersję w obu miejscach (`@v1.1.0`) i zainstaluj ponownie. ESPHome pobiera repozytorium raz dziennie (`refresh: 1d`); żeby od razu pobrać zmiany z gałęzi, dodaj `refresh: 0s` (w pełnej formie obu wpisów).
 
 ## Wymagania
 * ESPHome 2026.10 lub nowszy.
-* Device Builder musi mieć dostęp do repozytorium (dla Gitei: nazwa `gitea.internal` w sieci HA i zaufany certyfikat).
+* Device Builder musi mieć dostęp do repozytorium (serwer git z certyfikatem, któremu ufa HA).

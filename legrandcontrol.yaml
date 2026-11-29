@@ -1,17 +1,4 @@
-# legrandControl dla ESPHome Device Builder: silnik + komponent z repozytorium (jedna linia w pliku urządzenia).
-#   packages:
-#     legrandcontrol: { url: https://gitea.internal/brandon/legrandControl2.git, ref: v1.1.0, files: [legrandcontrol.yaml] }
-#   legrandcontrol:
-#     groups: [...]
-# Opis: docs/device-builder.md
-substitutions:
-  lc_repo: https://gitea.internal/brandon/legrandControl2.git
-  lc_ref: v1.1               # wersja komponentu = wersja pakietu (ustawiane przy wydaniu)
-external_components:
-  - source:
-      type: git
-      url: ${lc_repo}
-      ref: ${lc_ref}
-    components: [legrandcontrol]
+# legrandControl: silnik dla ESPHome Device Builder. Plik urządzenia wskazuje to samo repozytorium dwa razy:
+# komponent (external_components) i silnik (packages), w tej samej wersji. Opis: docs/device-builder.md
 packages:
   engine: !include legrandcontrol2/engine.yaml
