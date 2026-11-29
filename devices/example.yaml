@@ -1,0 +1,89 @@
+# Wzór urządzenia (w repozytorium). Nowe urządzenie: cp devices/example.yaml devices/salon.yaml (poza repozytorium),
+# zmień device_name, friendly_name i grupy. Opis pól: docs/configuration.md.
+#   esphome run devices/salon.yaml                     kompilacja i wgranie
+#   esphome -s platform sim run devices/salon.yaml     symulator (macOS, SDL2)
+# Device Builder (bez kopii repozytorium): docs/device-builder.md
+substitutions:
+  device_name: legrandcontrol-example   # nazwa w sieci (małe litery i "-"), unikalna; zmiana = nowe urządzenie w HA
+  friendly_name: legrandControl Example # nazwa w HA, przedrostek encji urządzenia
+  display: boe180                       # boe180 (1.8" BOE ST77916) | gc9b72 (2.1" GC9B72)
+  led_top: "0"                          # pierścień LED: numer diody na godzinie 12 (docs/hardware.md)
+  led_cw: "1"
+  led_calib: "1"                        # 1, 2 = kalibracja, 0 = praca
+
+external_components:
+  - source: ../components
+packages:
+  engine: !include ../legrandcontrol2/engine.yaml
+
+legrandcontrol:
+  saver:                                # wygaszacz: temperatura w domu i na zewnątrz
+    temp_in: climate.salon
+    temp_in_attribute: current_temperature
+    temp_out: sensor.temperatura_zewnetrzna
+  groups:                               # kolejność = kolejność na pierścieniu (od góry, zgodnie z ruchem wskazówek)
+    - type: saver                       # OK na ekranie grup włącza wygaszacz
+
+    - name: OŚWIETLENIE
+      icon: mdi:lightbulb-group         # ikony: https://pictogrammers.com/library/mdi/
+      role: light
+      items:
+        - dimmer: light.stol
+          title: STÓŁ
+        - toggle: switch.ekspres
+          title: EKSPRES
+          icon: mdi:coffee-maker
+        - dimmer: light.salon           # bez title / room: nazwa i pomieszczenie z HA
+        - dimmer: light.sypialnia_kinkiet
+          title: KINKIET
+          room: SYPIALNIA
+
+    - name: OGRZEWANIE
+      icon: mdi:radiator
+      role: heat
+      items:
+        - climate: climate.salon
+          title: SALON
+          window: binary_sensor.okno_salon   # pigułka OKNO
+        - { climate: climate.biuro, title: BIURO }
+
+    - name: BRAMY
+      icon: mdi:gate
+      role: cover
+      items:
+        - garage: cover.brama_wjazdowa
+          title: WJAZD
+          style: gate
+          saver_ignore: true            # bez alarmu na wygaszaczu
+        - garage: cover.garaz
+          title: GARAŻ
+          obstacle: binary_sensor.garaz_przeszkoda   # pigułka PRZESZKODA
+        - { shutter: cover.roleta_salon, title: ROLETA }
+
+    - name: POGODA
+      icon: mdi:weather-partly-cloudy
+      role: cool
+      items:
+        - forecast: weather.dom         # trzy pozycje: temperatura, opady, następne dni
+        - { sensor: sensor.temperatura_zewnetrzna, title: NA ZEWNĄTRZ, unit: °C, icon: mdi:thermometer }
+        - { sensor: sensor.opad, title: DESZCZ, unit: mm, icon: mdi:weather-rainy }
+
+    - type: energy
+      grid_import: sensor.pobor_z_sieci_moc     # kW
+      grid_export: sensor.oddawanie_do_sieci_moc
+      pv: sensor.panele_moc
+      load: sensor.dom_moc
+      pv_today: sensor.panele_energia_dzis      # kWh od północy
+
+    - type: calendar
+      entities: [calendar.rodzina]
+
+    - type: waste
+      items:
+        - { fraction: sensor.harmonogram_smieci_zmieszane, title: ZMIESZANE, color: empty }
+        - { fraction: sensor.harmonogram_smieci_bio, title: BIO, color: "#92623A", icon: mdi:leaf }
+        - { fraction: sensor.harmonogram_smieci_metale, title: METALE I TWORZYWA, color: "#FACC15", icon: mdi:recycle }
+        - { fraction: sensor.harmonogram_smieci_papier, title: PAPIER, color: "#3B82F6", icon: mdi:package-variant-closed }
+        - { fraction: sensor.harmonogram_smieci_szklo, title: SZKŁO, color: "#22C55E", icon: mdi:bottle-wine }
+
+    - type: settings

@@ -28,7 +28,7 @@ sensor:
           int r = std::isnan(x) ? 0 : (int) lroundf(x);
           if (r == id(wifi_rssi)) return;
           id(wifi_rssi) = r;
-          if (id(nav_level) >= 1 && id(cur_item) >= 0 && id(ent_kind)[id(cur_group) * MAX_ITEMS + id(cur_item)] == 6) id(ui_render).execute();
+          if (id(nav_level) >= 1 && id(cur_item) >= 0 && xmb::ent_kind[id(cur_group) * MAX_ITEMS + id(cur_item)] == 6) id(ui_render).execute();
 # Wi-Fi: nazwa sieci i adres IP (ekran USTAWIENIA > WI-FI)
 text_sensor:
   - platform: wifi_info
@@ -37,13 +37,13 @@ text_sensor:
       name: "Wi-Fi sieć"
       entity_category: diagnostic
       on_value:
-        - lambda: 'id(wifi_ssid) = x; if (id(nav_level) >= 1 && id(cur_item) >= 0 && id(ent_kind)[id(cur_group) * MAX_ITEMS + id(cur_item)] == 6) id(ui_render).execute();'
+        - lambda: 'id(wifi_ssid) = x; if (id(nav_level) >= 1 && id(cur_item) >= 0 && xmb::ent_kind[id(cur_group) * MAX_ITEMS + id(cur_item)] == 6) id(ui_render).execute();'
     ip_address:
       id: wifi_ip_s
       name: "Wi-Fi adres IP"
       entity_category: diagnostic
       on_value:
-        - lambda: 'id(wifi_ip) = x; if (id(nav_level) >= 1 && id(cur_item) >= 0 && id(ent_kind)[id(cur_group) * MAX_ITEMS + id(cur_item)] == 6) id(ui_render).execute();'
+        - lambda: 'id(wifi_ip) = x; if (id(nav_level) >= 1 && id(cur_item) >= 0 && xmb::ent_kind[id(cur_group) * MAX_ITEMS + id(cur_item)] == 6) id(ui_render).execute();'
 binary_sensor:
   - platform: gpio
     pin:

@@ -1,5 +1,4 @@
-# Wspólna konfiguracja każdego kontrolera (ESP32-S3 N16R8 + ekran okrągły + enkoder).
-# Plik urządzenia (devices/<nazwa>/device.yaml) ustawia device_name, friendly_name, ekran, układ i dołącza groups.yaml.
+# Platforma: kontroler ESP32-S3 N16R8 (ekran okrągły, enkoder, pierścień LED). Wybór: substytucja platform: esp32 (domyślnie).
 esphome:
   name: ${device_name}
   friendly_name: ${friendly_name}
@@ -21,14 +20,7 @@ wifi:
   password: !secret wifi_password
   enable_on_boot: true
 packages:
-  display: !include display/${display}.yaml   # boe180 | gc9b72 (substytucja display w device.yaml)
-  theme: !include theme.yaml
-  grid: !include grid.yaml
-  layout: !include layout_${layout}.yaml
-  nav: !include nav.yaml
+  display: !include display/${display}.yaml   # boe180 | gc9b72 (substytucja display)
   hardware: !include hardware.yaml
-  ui_base: !include ui_base.yaml
-  ui_xmb: !include ui_xmb.yaml
   meta: !include meta.yaml           # nazwy i pomieszczenia z HA (skrypt docs/ha/legrandcontrol_meta.yaml)
-  led_ring_cfg: !include led_ring_cfg.yaml
   led_ring: !include led_ring.yaml     # pierścień LED pod enkoderem (GPIO13, kalibracja: led_calib)

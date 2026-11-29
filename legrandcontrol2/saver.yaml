@@ -3,11 +3,9 @@
 # albo najbliższe wydarzenie z kalendarza. Po kolejnych M minutach może zgasić podświetlenie.
 # Pierwszy obrót / naciśnięcie tylko budzi: powrót do encji z alarmem, a bez alarmu do ekranu grup.
 # Nowy alarm (awaria lub ostrzeżenie, np. przeszkoda w bramie, otwarte okno) budzi ekran sam; brak HA nie budzi.
-# Encję można wyłączyć z alarmów wygaszacza polem saver_ignore: "1" w groups.yaml.
-# Czasy i jasność: encje "number" w HA (Konfiguracja urządzenia) albo pozycje w grupie USTAWIENIA (templates/setting.yaml).
-# Vars:
-#   temp_in_entity, temp_in_attribute   temperatura w domu (np. climate.office + current_temperature)
-#   temp_out_entity                     temperatura na zewnątrz (sensor.*, stan liczbowy)
+# Encję można wyłączyć z alarmów wygaszacza polem saver_ignore: true pozycji.
+# Czasy i jasność: encje "number" w HA (Konfiguracja urządzenia) albo pozycje w grupie USTAWIENIA.
+# Temperatury: legrandcontrol: saver: temp_in / temp_in_attribute / temp_out (komponent).
 esphome:
   on_boot:
     - priority: 800
@@ -24,8 +22,6 @@ globals:
   - { id: saver_bl_prev,   type: float, restore_value: no, initial_value: '1.0' }
   - { id: saver_crit0,     type: int, restore_value: no, initial_value: '0' }
   - { id: saver_min_last,  type: int, restore_value: no, initial_value: '-1' }
-  - { id: saver_t_in,      type: float, restore_value: no, initial_value: 'NAN' }
-  - { id: saver_t_out,     type: float, restore_value: no, initial_value: 'NAN' }
   # wynik skanowania alarmów: poziom (0 brak, 1 amber, 2 crimson), tekst, encja, liczba krytycznych
   - { id: saver_al_lvl,    type: int, restore_value: no, initial_value: '0' }
   - { id: saver_al_text,   type: std::string, restore_value: no }
@@ -73,20 +69,6 @@ number:
     restore_value: true
     optimistic: true
 
-sensor:
-  - platform: homeassistant
-    id: saver_ha_t_in
-    entity_id: ${temp_in_entity}
-    attribute: ${temp_in_attribute}
-    internal: true
-    on_value:
-      - lambda: 'id(saver_t_in) = x;'
-  - platform: homeassistant
-    id: saver_ha_t_out
-    entity_id: ${temp_out_entity}
-    internal: true
-    on_value:
-      - lambda: 'id(saver_t_out) = x;'
 
 lvgl:
   pages:
@@ -206,22 +188,22 @@ script:
       - lambda: |-
           int best = 0, bg = -1, bi = 0, crit = 0, cnt = 0;
           std::string text;
-          for (int g = 0; g < id(group_count); g++) {
-            if (id(group_kind)[g] != 0) continue;
-            int n = id(group_sizes)[g];
+          for (int g = 0; g < xmb::group_count; g++) {
+            if (xmb::group_kind[g] != 0) continue;
+            int n = xmb::group_sizes[g];
             for (int i = 0; i < n && i < MAX_ITEMS; i++) {
               int e = g * MAX_ITEMS + i;
-              if (id(ent_saver_ign)[e]) continue;
-              int k = id(ent_kind)[e], st = id(ent_state)[e];
+              if (xmb::ent_saver_ign[e]) continue;
+              int k = xmb::ent_kind[e], st = xmb::ent_state[e];
               int lvl = 0;
               std::string t;
               if (k == 6) continue;                                    // łącza: osobno (niżej)
-              if (k == 3 && id(ent_flag)[e]) { lvl = 2; t = "PRZESZKODA · " + id(ent_name)[e]; }
+              if (k == 3 && xmb::ent_flag[e]) { lvl = 2; t = "PRZESZKODA · " + xmb::ent_name[e]; }
               else if (k == 3 && st >= 1 && st <= 4) {
                 static const char *G[] = {"", "OTWARTA", "OTWIERA SIĘ", "ZAMYKA SIĘ", "ZATRZYMANA"};
-                lvl = 1; t = id(ent_name)[e] + " · " + G[st];
-              } else if (k == 4 && id(ent_flag)[e]) { lvl = 1; t = "OKNO OTWARTE · " + id(ent_name)[e]; }
-              else if (id(ent_alert)[e] >= 1) { lvl = id(ent_alert)[e]; t = (lvl == 2 ? "AWARIA · " : "UWAGA · ") + id(ent_name)[e]; }
+                lvl = 1; t = xmb::ent_name[e] + " · " + G[st];
+              } else if (k == 4 && xmb::ent_flag[e]) { lvl = 1; t = "OKNO OTWARTE · " + xmb::ent_name[e]; }
+              else if (xmb::ent_alert[e] >= 1) { lvl = xmb::ent_alert[e]; t = (lvl == 2 ? "AWARIA · " : "UWAGA · ") + xmb::ent_name[e]; }
               if (lvl == 2) crit++;
               if (lvl >= 1) cnt++;
               if (lvl > best) { best = lvl; text = t; bg = g; bi = i; }
@@ -263,10 +245,10 @@ script:
             lv_label_set_text(id(saver_time), "--:--");
             lv_label_set_text(id(saver_date), "");
           }
-          if (std::isnan(id(saver_t_in))) lv_label_set_text(id(saver_tin), "--");
-          else { snprintf(b, sizeof(b), "%.1f°", id(saver_t_in)); lv_label_set_text(id(saver_tin), b); }
-          if (std::isnan(id(saver_t_out))) lv_label_set_text(id(saver_tout), "--");
-          else { snprintf(b, sizeof(b), "%.1f°", id(saver_t_out)); lv_label_set_text(id(saver_tout), b); }
+          if (std::isnan(xmb::saver_t_in)) lv_label_set_text(id(saver_tin), "--");
+          else { snprintf(b, sizeof(b), "%.1f°", xmb::saver_t_in); lv_label_set_text(id(saver_tin), b); }
+          if (std::isnan(xmb::saver_t_out)) lv_label_set_text(id(saver_tout), "--");
+          else { snprintf(b, sizeof(b), "%.1f°", xmb::saver_t_out); lv_label_set_text(id(saver_tout), b); }
           // linia informacji: alarm, a bez alarmu najbliższe wydarzenie (do cal_rel_s)
           std::string info;
           lv_color_t ic = lv_color_hex(${c_text_2});
@@ -286,7 +268,7 @@ script:
             const cal::Ev &ev = cal::evs[0];
             int64_t dt = ev.start - now;
             if (ev.start <= now && now < ev.end) info = "TERAZ · " + ev.title;
-            else if (!ev.allday && dt >= 0 && dt < id(cal_rel_s)) {
+            else if (!ev.allday && dt >= 0 && dt < xmb::cal_rel_s) {
               int m = (int) ((dt + 59) / 60);
               if (m < 60) snprintf(b, sizeof(b), "ZA %d MIN · ", m);
               else snprintf(b, sizeof(b), "ZA %d:%02d H · ", m / 60, m % 60);

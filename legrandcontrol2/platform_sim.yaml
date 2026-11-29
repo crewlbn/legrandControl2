@@ -1,12 +1,10 @@
-# Symulator macOS (SDL2). Grupy z devices/${device}/groups.yaml (domyślnie example), wartości z mocków poniżej.
-substitutions:
-  device: example       # devices/<device>/groups.yaml
-  layout: zoom          # zoom = jeden pierścień z animowanym powiększaniem grupy | dual, single = WIP/POC
+# Platforma: symulator macOS (SDL2), wartości encji z mocków poniżej.
+# Uruchomienie: esphome -s platform sim run devices/<nazwa>.yaml
 esphome:
-  name: legrandcontrol2-sim
-  friendly_name: legrandControl2 Sim
+  name: ${device_name}-sim
+  friendly_name: ${friendly_name} Sim
   on_boot:
-    - priority: 200     # po rejestracji encji (priorytet 600 w szablonach)
+    - priority: 200     # po rejestracji grup i pozycji (komponent: 595)
       then:
         - lambda: |-
             id(ha_online) = true;
@@ -17,17 +15,8 @@ logger:
   level: DEBUG
 api:
 packages:
-  display: !include legrandcontrol2/display/sdl_sim.yaml
-  theme: !include legrandcontrol2/theme.yaml
-  grid: !include legrandcontrol2/grid.yaml
-  layout: !include legrandcontrol2/layout_${layout}.yaml
-  nav: !include legrandcontrol2/nav.yaml
-  hardware: !include legrandcontrol2/hardware_sdl.yaml
-  ui_base: !include legrandcontrol2/ui_base.yaml
-  ui_xmb: !include legrandcontrol2/ui_xmb.yaml
-  led_ring_cfg: !include legrandcontrol2/led_ring_cfg.yaml   # ustawienie jasności (bez pierścienia)
-  groups: !include devices/${device}/groups.yaml   # inne urządzenie: esphome -s device <nazwa> run sdl_sim.yaml
-
+  display: !include display/sdl_sim.yaml
+  hardware: !include hardware_sdl.yaml
 # ---- Mocki: symulator nie łączy się z HA, wartości wpisywane według rodzaju encji ----
 #   A = scenariusz alarmów (pierwsza brama: przeszkoda, pierwszy termostat: okno), N = NAN na bieżącej encji
 script:
@@ -37,32 +26,32 @@ script:
           bool al = id(sim_alerts);
           bool first_gate = true, first_clim = true;
           int n_toggle = 0;
-          for (int g = 0; g < id(group_count); g++) {
-            for (int i = 0; i < id(group_sizes)[g] && i < MAX_ITEMS; i++) {
+          for (int g = 0; g < xmb::group_count; g++) {
+            for (int i = 0; i < xmb::group_sizes[g] && i < MAX_ITEMS; i++) {
               int e = g * MAX_ITEMS + i;
               static const char *ROOMS[] = {"SALON", "JADALNIA", "SYPIALNIA NAD GARAŻEM", ""};   // jak z HA (skrypt legrandcontrol_meta)
-              if (!id(ent_eid)[e].empty() && !(id(ent_meta_lock)[e] & 2)) id(ent_room)[e] = ROOMS[(g + i) % 4];
-              switch (id(ent_kind)[e]) {
-                case 0: id(ent_state)[e] = (n_toggle++ % 2 == 0) ? 1 : 0; break;                 // przełącznik
-                case 1: id(ent_state)[e] = 1; id(ent_val)[e] = (i % 2) ? 35 : 62;                 // światło
-                        id(ent_flag)[e] = (i == 3) ? 1 : 0; break;                                // ostatnie bez ściemniania
-                case 2: id(ent_state)[e] = 0; id(ent_val)[e] = 35; break;                         // roleta
-                case 3: id(ent_state)[e] = (al && first_gate) ? 2 : (i == 1 ? 1 : 0);             // brama
-                        id(ent_flag)[e] = (al && first_gate) ? 1 : 0; id(ent_alert)[e] = id(ent_flag)[e] ? 2 : 0;
+              if (!xmb::ent_eid[e].empty() && !(xmb::ent_meta_lock[e] & 2)) xmb::ent_room[e] = ROOMS[(g + i) % 4];
+              switch (xmb::ent_kind[e]) {
+                case 0: xmb::ent_state[e] = (n_toggle++ % 2 == 0) ? 1 : 0; break;                 // przełącznik
+                case 1: xmb::ent_state[e] = 1; xmb::ent_val[e] = (i % 2) ? 35 : 62;                 // światło
+                        xmb::ent_flag[e] = (i == 3) ? 1 : 0; break;                                // ostatnie bez ściemniania
+                case 2: xmb::ent_state[e] = 0; xmb::ent_val[e] = 35; break;                         // roleta
+                case 3: xmb::ent_state[e] = (al && first_gate) ? 2 : (i == 1 ? 1 : 0);             // brama
+                        xmb::ent_flag[e] = (al && first_gate) ? 1 : 0; xmb::ent_alert[e] = xmb::ent_flag[e] ? 2 : 0;
                         first_gate = false; break;
-                case 4: id(ent_state)[e] = 1; id(ent_raw)[e] = 1; id(ent_val)[e] = 21.4f;          // termostat
-                        id(ent_aux)[e] = 22.5f; id(ent_aux2)[e] = NAN;
-                        id(ent_flag)[e] = (al && first_clim) ? 1 : 0; id(ent_alert)[e] = id(ent_flag)[e];
+                case 4: xmb::ent_state[e] = 1; xmb::ent_raw[e] = 1; xmb::ent_val[e] = 21.4f;          // termostat
+                        xmb::ent_aux[e] = 22.5f; xmb::ent_aux2[e] = NAN;
+                        xmb::ent_flag[e] = (al && first_clim) ? 1 : 0; xmb::ent_alert[e] = xmb::ent_flag[e];
                         first_clim = false; break;
-                case 5: id(ent_state)[e] = 0; id(ent_ts)[e] = (millis() > 200000 ? millis() - 180000 : 1) | 1;   // czujnik (zmiana 3 min temu)
-                        id(ent_val)[e] = (id(ent_unit)[e] == "°C") ? 7.3f : 0.4f; break;
+                case 5: xmb::ent_state[e] = 0; xmb::ent_ts[e] = (millis() > 200000 ? millis() - 180000 : 1) | 1;   // czujnik (zmiana 3 min temu)
+                        xmb::ent_val[e] = (xmb::ent_unit[e] == "°C") ? 7.3f : 0.4f; break;
                 case 14: {                                                                         // wywóz śmieci (względem 13.03.2026)
                   static const int OFF[] = {1, 1, 2, 5, 5, -1, 17, -1};
                   int off = OFF[i % 8];
-                  if (off < 0) { id(ent_raw)[e] = 0; id(ent_state)[e] = -1; break; }
+                  if (off < 0) { xmb::ent_raw[e] = 0; xmb::ent_state[e] = -1; break; }
                   struct tm t = {}; t.tm_year = 2026 - 1900; t.tm_mon = 2; t.tm_mday = 13 + off; t.tm_hour = 12; t.tm_isdst = -1;
                   mktime(&t);
-                  id(ent_raw)[e] = (t.tm_year + 1900) * 10000 + (t.tm_mon + 1) * 100 + t.tm_mday; id(ent_state)[e] = 0; break;
+                  xmb::ent_raw[e] = (t.tm_year + 1900) * 10000 + (t.tm_mon + 1) * 100 + t.tm_mday; xmb::ent_state[e] = 0; break;
                 }
                 default: break;
               }
@@ -76,8 +65,8 @@ script:
             energy::imp = 0; energy::exp_ = 2.4f; energy::on_grid(m, cal::now());
             energy::pv = 3.1f; energy::load = 0.7f; energy::pv_today = 11.4f;
           }
-          id(saver_t_in) = 21.4f;                       // wygaszacz: temperatury
-          id(saver_t_out) = 7.3f;
+          xmb::saver_t_in = 21.4f;                       // wygaszacz: temperatury
+          xmb::saver_t_out = 7.3f;
           {                                             // prognoza: punkty godzinowe i dzienne
             struct tm tf = {};
             tf.tm_year = 2026 - 1900; tf.tm_mon = 2; tf.tm_mday = 13; tf.tm_hour = 9; tf.tm_isdst = -1;
@@ -92,7 +81,7 @@ script:
             for (int i = 0; i < 6; i++) { fc::Pt p; p.t = h0 + i * 86400; p.temp = DT[i]; p.tlow = DL[i]; p.cond = DC[i]; fc::days.push_back(p); }
             fc::cur_cond = "partlycloudy"; fc::cur_temp = 7.3f; fc::loaded_h = fc::loaded_d = true;
           }
-          if (id(cal_group) >= 0) {                     // kalendarz: stały "teraz" i przykładowe wydarzenia
+          if (xmb::cal_group >= 0) {                     // kalendarz: stały "teraz" i przykładowe wydarzenia
             struct tm tmv = {};
             tmv.tm_year = 2026 - 1900; tmv.tm_mon = 2; tmv.tm_mday = 13; tmv.tm_hour = 9; tmv.tm_min = 40; tmv.tm_isdst = -1;
             const int64_t now = (int64_t) mktime(&tmv);
@@ -108,11 +97,11 @@ script:
             ev(now - 9 * 3600 - 40 * 60 + 24 * 3600, 24 * 3600, "Urodziny Ani", "", "", true);
             ev(now + 3 * 86400 + 2 * 3600, 2 * 3600, "Przegląd auta przed wyjazdem na wakacje do Chorwacji", "Serwis Bosch, ul. Długa 5, Warszawa", "Wymiana oleju i klocków hamulcowych, sprawdzenie zawieszenia i klimatyzacji. Zabrać dowód rejestracyjny, kartę gwarancyjną i zapasowy kluczyk. Zapytać o koszt wymiany opon na letnie oraz o przegląd okresowy przed upływem terminu.");
             cal::loaded = true;
-            id(group_sizes)[id(cal_group)] = (int) cal::evs.size();
+            xmb::group_sizes[xmb::cal_group] = (int) cal::evs.size();
           }
           if (id(sim_nan) && id(cur_item) >= 0) {
             int e = id(cur_group) * MAX_ITEMS + id(cur_item);
-            id(ent_val)[e] = NAN; id(ent_aux)[e] = NAN;
-            if (id(ent_kind)[e] != 6) id(ent_state)[e] = -1;
+            xmb::ent_val[e] = NAN; xmb::ent_aux[e] = NAN;
+            if (xmb::ent_kind[e] != 6) xmb::ent_state[e] = -1;
           }
       - script.execute: ui_render

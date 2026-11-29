@@ -4,9 +4,9 @@ secrets.yaml
 .esphome
 .idea
 /.claude/skills/apple-design/
-# Urządzenia: w repozytorium tylko wzór devices/example
+# Urządzenia: w repozytorium tylko wzór devices/example.yaml
 /devices/*
-!/devices/example/
+!/devices/example.yaml
 # Stare położenie konfiguracji (przed devices/)
 /legrandcontrol2.yaml
 /entities/

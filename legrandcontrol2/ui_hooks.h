@@ -2,46 +2,9 @@
 #pragma once
 #include <cstdint>
 #include <cmath>
-// Maks. liczba pozycji w grupie i grup (tablice encji: MAX_GROUPS * MAX_ITEMS + 1 komórka zapasowa).
-static const int MAX_ITEMS = 12;
-static const int MAX_GROUPS = 16;
-// Rejestracja grup i pozycji w kolejności wpisów w devices/<nazwa>/groups.yaml (on_boot, priorytet 600):
-// grupa (templates/group.yaml i grupy specjalne) woła xmb_group(), każda pozycja w jej items: xmb_item().
-// Indeks pozycji = grupa * MAX_ITEMS + kolejny numer w grupie; -1 = przekroczony limit (pozycja pominięta).
-inline int reg_groups = 0, reg_cur = -1;
-inline int reg_n[MAX_GROUPS] = {};
-inline int xmb_group() {
-  if (reg_groups >= MAX_GROUPS) { ESP_LOGE("xmb", "za dużo grup (max %d), grupa pominięta", MAX_GROUPS); reg_cur = -1; return -1; }
-  reg_cur = reg_groups++;
-  return reg_cur;
-}
-inline int xmb_item() {
-  if (reg_cur < 0) { ESP_LOGE("xmb", "pozycja poza grupą (albo w pominiętej grupie)"); return -1; }
-  if (reg_n[reg_cur] >= MAX_ITEMS) { ESP_LOGE("xmb", "grupa %d: za dużo pozycji (max %d), pozycja pominięta", reg_cur, MAX_ITEMS); return -1; }
-  return reg_cur * MAX_ITEMS + reg_n[reg_cur]++;
-}
-// Bezpieczny indeks tablic encji: niezarejestrowana pozycja (-1) trafia do komórki zapasowej MAX_GROUPS * MAX_ITEMS.
-inline int xi(int e) { return e >= 0 ? e : MAX_GROUPS * MAX_ITEMS; }
-inline bool (*saver_active_fn)() = nullptr;   // ustawia templates/saver.yaml
-inline void (*saver_wake_fn)() = nullptr;
-inline void (*saver_start_fn)() = nullptr;   // ręczne włączenie (grupa WYGASZACZ, templates/saver_group.yaml)
-inline bool saver_active() { return saver_active_fn != nullptr && saver_active_fn(); }
-inline void saver_wake_now() { if (saver_wake_fn != nullptr) saver_wake_fn(); }
-inline uint32_t (*accent_rgb_fn)() = nullptr;  // ustawia templates/accent.yaml (0 = kolory ról grup)
-inline uint32_t accent_rgb_now() { return accent_rgb_fn != nullptr ? accent_rgb_fn() : 0; }
+#include "esphome/components/legrandcontrol/registry.h"   // MAX_ITEMS, MAX_GROUPS, xmb::, xi()
 #include <string>
 #include <cctype>
-// Nazwa / pomieszczenie: wartość z groups.yaml blokuje nadpisanie z HA. room "-" = nie pokazuj.
-// Bez nazwy w groups.yaml: do czasu odpowiedzi z HA nazwa z id encji (light.stol -> STOL).
-inline void meta_lock_init(std::string &name, std::string &room, int &lock, const std::string &eid) {
-  lock = (name.empty() ? 0 : 1) | (room.empty() ? 0 : 2);
-  if (room == "-") room.clear();
-  if (name.empty()) {
-    size_t d = eid.find('.');
-    name = (d == std::string::npos) ? eid : eid.substr(d + 1);
-    for (auto &c : name) c = (c == '_') ? ' ' : (char) toupper((unsigned char) c);
-  }
-}
 // Znak poziomu alarmu (przed napisem w f_cap_b): 1 = trójkąt (UWAGA), 2 = ośmiokąt (AWARIA).
 inline const char *alert_glyph(int lvl) { return lvl == 2 ? "\U000F0029 " : (lvl == 1 ? "\U000F0026 " : ""); }
 // Stan UI dla wskaźników poza ekranem (np. pierścień LED pod enkoderem, 8 x WS2812B; zachowanie w osobnym pakiecie).
@@ -84,7 +47,3 @@ inline void ui_state_publish() {
   ui_state.seq++;
   if (ui_state_fn != nullptr) ui_state_fn(ui_state);
 }
-// Wywóz śmieci (templates/waste_group.yaml): tekst przypomnienia ("JUTRO: PAPIER · SZKŁO", pusty = brak) i OK = wystawione.
-inline std::string (*waste_reminder_fn)(size_t max_len) = nullptr;   // max_len: długość listy frakcji (dłuższa: "ZMIESZANE +2")
-inline void (*waste_toggle_fn)(int ymd) = nullptr;
-inline std::string waste_reminder(size_t max_len = 22) { return waste_reminder_fn != nullptr ? waste_reminder_fn(max_len) : std::string(); }

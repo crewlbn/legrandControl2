@@ -1,42 +1,19 @@
-# Grupa "kalendarz": nadchodzące wydarzenia z jednego lub kilku kalendarzy HA (wspólna lista po czasie).
-# Zamiast group.yaml dla tej grupy (bez items). Liczba pozycji = liczba wydarzeń (dynamicznie, max cal::MAX_EV = 12).
-# OK na wydarzeniu = szczegóły (godziny, miejsce, opis); OK / BACK / obrót = powrót.
-# Vars:
-#   name      nazwa grupy na ekranie
-#   icon      kod MDI dużej ikony grupy (lista f_icon_l w ui_base.yaml), np. "\U000F00ED"
-#   entities  encje kalendarzy, po przecinku: "calendar.dom, calendar.praca"
-#   hours     zakres w godzinach od teraz, np. "168" (7 dni)
-#   max       maks. liczba wydarzeń (<= 12)
-#   rel_hours do ilu godzin przed startem pokazywać czas względny ("ZA 20 MIN"), np. "3"
-# Wymaga w HA: Ustawienia > Urządzenia > ESPHome > Konfiguruj > "Zezwalaj na wykonywanie akcji Home Assistant".
-esphome:
-  on_boot:
-    - priority: 600
-      then:
-        - lambda: |-
-            const int g = xmb_group();
-            if (g < 0) return;
-            id(group_sizes)[g] = 1;                   // do pierwszej odpowiedzi: jedna pozycja "BRAK WYDARZEŃ"
-            id(group_names)[g] = "${name}";
-            id(group_icons)[g] = "${icon}";
-            id(group_color)[g] = ${c_role_system};
-            id(group_kind)[g] = 1;
-            id(cal_group) = g;
-            id(cal_rel_s) = ${rel_hours} * 3600;
+# Kalendarz: pobieranie wydarzeń (calendar.get_events) dla grupy kalendarza z komponentu (legrandcontrol: type: calendar).
+# Bez grupy kalendarza (xmb::cfg.cal_entities puste) nic nie pobiera. Wymaga zgody na akcje HA.
 script:
   - id: cal_fetch
     mode: single
     then:
       - if:
           condition:
-            api.connected:
+            lambda: 'return !xmb::cfg.cal_entities.empty() && api::global_api_server != nullptr && api::global_api_server->is_connected();'
           then:
-            - logger.log: { tag: cal, format: "pobieram wydarzenia: ${entities}" }
+            - logger.log: { tag: cal, level: DEBUG, format: "pobieram wydarzenia: %s", args: [ 'xmb::cfg.cal_entities.c_str()' ] }
             - homeassistant.action:
                 action: calendar.get_events
                 data:
-                  entity_id: ${entities}
-                  duration: "${hours}:00:00"
+                  entity_id: !lambda 'return xmb::cfg.cal_entities;'
+                  duration: !lambda 'return to_string(xmb::cfg.cal_hours) + ":00:00";' 
                 capture_response: true
                 on_success:
                   - lambda: |-
@@ -53,8 +30,8 @@ script:
                           cal::add(e["start"].as<const char *>(), e["end"].as<const char *>(), e["summary"].as<const char *>(),
                                    e["description"].as<const char *>(), e["location"].as<const char *>());
                       }
-                      if (cals == 0) ESP_LOGW("cal", "odpowiedz bez kalendarzy - sprawdz entity_id (${entities})");
-                      int n = cal::finish(${max} < cal::MAX_EV ? ${max} : cal::MAX_EV);
+                      if (cals == 0) ESP_LOGW("cal", "odpowiedz bez kalendarzy - sprawdz entity_id (%s)", xmb::cfg.cal_entities.c_str());
+                      int n = cal::finish(xmb::cfg.cal_max < cal::MAX_EV ? xmb::cfg.cal_max : cal::MAX_EV);
                       ESP_LOGD("cal", "wydarzen: %d", n);
                       id(cal_apply).execute();
                 on_error:
@@ -68,9 +45,10 @@ script:
     then:
       - lambda: |-
           int n = (int) cal::evs.size();
-          int g = id(cal_group);
-          id(group_sizes)[g] = n > 0 ? n : 1;
-          if (id(cur_group) == g && id(cur_item) >= id(group_sizes)[g]) id(cur_item) = id(group_sizes)[g] - 1;
+          int g = xmb::cal_group;
+          if (g < 0) return;
+          xmb::group_sizes[g] = n > 0 ? n : 1;
+          if (id(cur_group) == g && id(cur_item) >= xmb::group_sizes[g]) id(cur_item) = xmb::group_sizes[g] - 1;
           if (id(cur_group) == g && id(nav_level) == 2 && n == 0) id(nav_level) = 1;
       - script.execute: ui_render
 interval:
@@ -81,11 +59,11 @@ interval:
     then:
       - if:
           condition:
-            lambda: 'return !cal::loaded;'
+            lambda: 'return !cal::loaded && !xmb::cfg.cal_entities.empty();'
           then:
             - script.execute: cal_fetch
   - interval: 30s                                    # czas względny ("ZA 20 MIN") i usuwanie zakończonych
     then:
       - lambda: |-
           if (cal::prune(cal::now())) id(cal_apply).execute();
-          else if (id(cur_group) == id(cal_group)) id(ui_render).execute();
+          else if (id(cur_group) == xmb::cal_group) id(ui_render).execute();

@@ -1,0 +1,45 @@
+# Ustawienia urządzenia (encje w HA i pozycje grupy USTAWIENIA, rejestrowane przez komponent):
+# kolor akcentu (odcień) i kolory prognozy. Czasy wygaszacza: saver.yaml, jasność LED: led_ring_cfg.yaml.
+globals:
+  - { id: accent_rgb, type: uint32_t, restore_value: no, initial_value: '0' }   # 0 = kolory ról grup (theme.yaml)
+number:
+  - platform: template
+    id: accent_hue
+    name: "Kolor akcentu (odcień)"
+    icon: mdi:palette
+    entity_category: config
+    unit_of_measurement: "°"
+    mode: slider
+    min_value: 0
+    max_value: 355
+    step: 5
+    initial_value: 200
+    optimistic: true
+    restore_value: true
+    on_value:
+      - lambda: 'id(accent_rgb) = ring::hsv(x);'
+      - script.execute: ui_render
+switch:
+  - platform: template
+    id: fc_thermal_sw
+    name: "Prognoza: kolory ciepło-zimno"
+    icon: mdi:thermometer
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    on_turn_on:
+      - lambda: 'fc::thermal = true;'
+      - script.execute: ui_render
+    on_turn_off:
+      - lambda: 'fc::thermal = false;'
+      - script.execute: ui_render
+esphome:
+  on_boot:
+    - priority: 800
+      then:
+        - lambda: 'accent_rgb_fn = []() -> uint32_t { return id(accent_rgb); };'
+    - priority: -100
+      then:
+        - lambda: |-
+            id(accent_rgb) = ring::hsv(id(accent_hue).has_state() ? id(accent_hue).state : accent::DEFAULT_HUE);
+            fc::thermal = id(fc_thermal_sw).state;

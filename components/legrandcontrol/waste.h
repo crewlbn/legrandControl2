@@ -5,7 +5,7 @@
 #include <cstring>
 #include <string>
 #include <vector>
-#include "calendar.h"   // days_from_civil, local, now
+#include "esphome/components/legrandcontrol/calendar.h"   // days_from_civil, local, now
 namespace waste {
 // Data z tekstu stanu: "dd.mm.yyyy" (domyślny format integracji) albo "yyyy-mm-dd". 0 = brak.
 inline int parse_ymd(const std::string &s) {

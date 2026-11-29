@@ -6,7 +6,7 @@
 #include <cstring>
 #include <string>
 #include <vector>
-#include "calendar.h"   // parse_time, hhmm, local, day_diff
+#include "esphome/components/legrandcontrol/calendar.h"   // parse_time, hhmm, local, day_diff
 
 namespace fc {
 

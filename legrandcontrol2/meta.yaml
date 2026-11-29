@@ -14,7 +14,7 @@ script:
           condition:
             lambda: |-
               for (int e = 0; e < 192; e++)
-                if (!id(ent_eid)[e].empty() && id(ent_meta_lock)[e] != 3) return true;
+                if (!xmb::ent_eid[e].empty() && xmb::ent_meta_lock[e] != 3) return true;
               id(meta_loaded) = true;            // wszystko ustawione w groups.yaml: HA niepotrzebny
               return false;
           then:
@@ -28,8 +28,8 @@ script:
                         entities: !lambda |-
                           std::string s;
                           for (int e = 0; e < 192; e++) {
-                            const std::string &x = id(ent_eid)[e];
-                            if (x.empty() || id(ent_meta_lock)[e] == 3 || ("," + s + ",").find("," + x + ",") != std::string::npos) continue;
+                            const std::string &x = xmb::ent_eid[e];
+                            if (x.empty() || xmb::ent_meta_lock[e] == 3 || ("," + s + ",").find("," + x + ",") != std::string::npos) continue;
                             if (!s.empty()) s += ",";
                             s += x;
                           }
@@ -44,9 +44,9 @@ script:
                                 const char *nm = it["n"] | "";
                                 const char *ar = it["a"] | "";
                                 for (int e = 0; e < 192; e++) {
-                                  if (id(ent_eid)[e] != eid) continue;
-                                  if (!(id(ent_meta_lock)[e] & 1) && nm[0]) id(ent_name)[e] = nm;
-                                  if (!(id(ent_meta_lock)[e] & 2)) id(ent_room)[e] = ar;
+                                  if (xmb::ent_eid[e] != eid) continue;
+                                  if (!(xmb::ent_meta_lock[e] & 1) && nm[0]) xmb::ent_name[e] = nm;
+                                  if (!(xmb::ent_meta_lock[e] & 2)) xmb::ent_room[e] = ar;
                                   n++;
                                 }
                               }

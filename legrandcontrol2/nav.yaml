@@ -2,44 +2,13 @@
 #   nav_level 0 = oś GRUP (obrót zmienia grupę), 1 = oś ENCJI (obrót zmienia encję), 2 = EDYCJA wartości.
 #   ENTER: 0 -> 1, 1 -> przełącz / wejdź w edycję, 2 -> zatwierdź.  BACK: 2 -> 1, 1 -> 0.
 # Encje: indeks płaski e = grupa*12 + numer w grupie (max 16 grup x 12 pozycji, MAX_ITEMS w ui_hooks.h); grupy i pozycje
-# rejestrują się w kolejności wpisów w devices/<nazwa>/groups.yaml (xmb_group / xmb_item). cur_item = -1 to pozycja "powrót do grup" (segment u góry pierścienia encji)..
+# rejestruje komponent legrandcontrol w kolejności z konfiguracji (tablice w components/legrandcontrol/registry.h). cur_item = -1 to pozycja "powrót do grup" (segment u góry pierścienia encji)..
 # Grupy (group_kind): 0 zwykła, 1 kalendarz, 2 akcja WYGASZACZ (OK na ekranie grup włącza wygaszacz).
 # Rodzaje (ent_kind): 0 przełącznik, 1 ściemniacz, 2 roleta, 3 garaż, 4 termostat, 5 czujnik, 6 łącze (HA/Wi-Fi), 7 ustawienie (number), 8 prognoza: temperatura 12 h, 9 prognoza: dni, 10 prognoza: opady 12 h, 11 kolor akcentu, 12 lokalny przełącznik, 13 akcja grupy WYGASZACZ, 14 frakcja wywozu śmieci, 15 energia: sieć, 16 produkcja, 17 zużycie.
 globals:
   - { id: nav_level, type: int, restore_value: no, initial_value: '0' }
   - { id: cur_group, type: int, restore_value: no, initial_value: '0' }
   - { id: cur_item,  type: int, restore_value: no, initial_value: '0' }
-  - { id: group_count, type: int, restore_value: no, initial_value: '0' }   # liczba grup (rejestracja z groups.yaml)
-  - { id: group_sizes, type: 'int[16]', restore_value: no }
-  - { id: group_color, type: 'uint32_t[16]', restore_value: no }
-  - { id: group_kind,  type: 'int[16]', restore_value: no }     # 0 zwykła grupa, 1 kalendarz, 2 akcja WYGASZACZ
-  - { id: cal_group,   type: int, restore_value: no, initial_value: '-1' }
-  - { id: cal_rel_s,   type: int, restore_value: no, initial_value: '10800' }   # czas względny do N sekund przed startem
-  - { id: group_icons, type: 'std::string[16]', restore_value: no }
-  - { id: group_names, type: 'std::string[16]', restore_value: no }
-  - { id: ent_kind,  type: 'int[193]', restore_value: no }
-  - { id: ent_state, type: 'int[193]', restore_value: no }   # kod stanu zależny od rodzaju, -1 = niedostępne
-  - { id: ent_flag,  type: 'int[193]', restore_value: no }   # okno otwarte / przeszkoda / (łącze: 0=API 1=Wi-Fi)
-  - { id: ent_alert, type: 'int[193]', restore_value: no }   # 0 brak, 1 ostrzeżenie (amber), 2 awaria (crimson)
-  - { id: ent_dec,   type: 'int[193]', restore_value: no }   # liczba miejsc po przecinku
-  - { id: ent_raw,   type: 'int[193]', restore_value: no }   # termostat: ostatni hvac_action (0 idle, 1 heating, 2 cooling)
-  - { id: ent_val,   type: 'float[193]', restore_value: no } # wartość główna (NAN = brak)
-  - { id: ent_aux,   type: 'float[193]', restore_value: no } # termostat: temperatura docelowa
-  - { id: ent_aux2,  type: 'float[193]', restore_value: no } # termostat: wilgotność
-  - { id: ent_min,   type: 'float[193]', restore_value: no }
-  - { id: ent_max,   type: 'float[193]', restore_value: no }
-  - { id: ent_step,  type: 'float[193]', restore_value: no }
-  - { id: ent_name,  type: 'std::string[193]', restore_value: no }
-  - { id: ent_unit,  type: 'std::string[193]', restore_value: no }
-  - { id: ent_icon,  type: 'std::string[193]', restore_value: no }
-  - { id: ent_note,  type: 'std::string[193]', restore_value: no }   # ustawienie: opis wartości minimalnej (np. WYŁĄCZONE)
-  - { id: ent_cap,   type: 'std::string[193]', restore_value: no }   # napis nad: kategoria (ustawienia) albo typ urządzenia (gdy brak pomieszczenia)
-  - { id: ent_ts,    type: 'uint32_t[193]', restore_value: no }      # czujnik: millis() ostatniej zmiany wartości (0 = brak)
-  - { id: ent_rgb,   type: 'uint32_t[193]', restore_value: no }      # wywóz: kolor frakcji (1 = pusty krążek, np. zmieszane)
-  - { id: ent_saver_ign, type: 'bool[193]', restore_value: no }     # wygaszacz: pomijaj alarmy tej encji
-  - { id: ent_eid,   type: 'std::string[193]', restore_value: no }   # encja HA (pobieranie nazwy i pomieszczenia)
-  - { id: ent_room,  type: 'std::string[193]', restore_value: no }   # pomieszczenie (z groups.yaml albo z HA)
-  - { id: ent_meta_lock, type: 'int[193]', restore_value: no }     # bit 1: nazwa z groups.yaml, bit 2: pomieszczenie z groups.yaml
   - { id: meta_loaded, type: bool, restore_value: no, initial_value: 'false' }
   - { id: last_input_ms, type: uint32_t, restore_value: no, initial_value: '0' }
   - { id: edit_val,  type: float, restore_value: no, initial_value: '0' }
@@ -57,23 +26,22 @@ time:
 esphome:
   includes:
     - ring.h
-    - calendar.h
-    - forecast.h
     - ui_hooks.h
     - accent.h
-    - waste.h
-    - energy.h
   on_boot:
-    - priority: 590                  # po rejestracji grup i pozycji (600): liczba grup i pozycji
+    - priority: 800                  # przed komponentem legrandcontrol (595): haki i kolory ról
       then:
         - lambda: |-
-            id(group_count) = reg_groups;
-            for (int g = 0; g < reg_groups; g++) if (id(group_kind)[g] != 1) id(group_sizes)[g] = reg_n[g];
-            ESP_LOGI("xmb", "grupy: %d", reg_groups);
-            if (reg_groups == 0) ESP_LOGE("xmb", "brak grup: sprawdź devices/<nazwa>/groups.yaml");
-    - priority: 800
+            cal::now_fn = []() -> int64_t { auto t = id(ha_time).now(); return t.is_valid() ? (int64_t) t.timestamp : 0; };
+            xmb::render_fn = []() { id(ui_render).execute(); };
+            xmb::goto_fn = [](int g, int i) { id(cur_group) = g; id(cur_item) = i; id(nav_level) = 1; id(ui_render).execute(); };
+            const uint32_t RC[6] = { ${c_role_light}, ${c_role_cover}, ${c_role_heat}, ${c_role_cool}, ${c_role_energy}, ${c_role_system} };
+            for (int k = 0; k < 6; k++) xmb::role_color[k] = RC[k];
+    - priority: 500                  # po rejestracji: start nie na grupie-akcji WYGASZACZ
       then:
-        - lambda: 'cal::now_fn = []() -> int64_t { auto t = id(ha_time).now(); return t.is_valid() ? (int64_t) t.timestamp : 0; };'
+        - lambda: |-
+            if (xmb::group_count == 0) ESP_LOGE("xmb", "brak grup: sprawdź legrandcontrol: groups");
+            if (xmb::group_count > 1 && xmb::group_kind[id(cur_group)] == 2) id(cur_group) = (id(cur_group) + 1) % xmb::group_count;
     - priority: -200
       then:
         - if:
@@ -83,13 +51,13 @@ esphome:
               - delay: 20s
               - script.execute: perf_selftest
 script:
-  # ---------- Akcje rozszerzane przez szablony encji (!extend) ----------
-  - id: act_primary   # ENTER na encji (poziom 1): przełącz / start-stop
+  # ---------- Akcje (komponent legrandcontrol) ----------
+  - id: act_primary   # ENTER na encji (poziom 1): przełącz / start-stop (komponent legrandcontrol)
     then:
-      - logger.log: { level: VERBOSE, format: "act_primary" }
-  - id: act_send      # wysłanie edytowanej wartości do HA
+      - lambda: 'xmb::primary(id(cur_group) * MAX_ITEMS + id(cur_item));'
+  - id: act_send      # wysłanie edytowanej wartości (komponent legrandcontrol)
     then:
-      - logger.log: { level: VERBOSE, format: "act_send" }
+      - lambda: 'xmb::send(id(cur_group) * MAX_ITEMS + id(cur_item), id(edit_val));'
   - id: act_send_debounced
     mode: restart
     then:
@@ -104,7 +72,7 @@ script:
           if (saver_active()) { saver_wake_now(); return; }
           id(last_input_ms) = millis();
           if (id(nav_level) == 2) return;
-          id(cur_group) = (id(cur_group) + dir + std::max(1, id(group_count))) % std::max(1, id(group_count));
+          id(cur_group) = (id(cur_group) + dir + std::max(1, xmb::group_count)) % std::max(1, xmb::group_count);
           id(cur_item) = 0;
           if (id(nav_level) > 1) id(nav_level) = 1;
       - script.execute: ui_render
@@ -115,7 +83,7 @@ script:
           if (saver_active()) { saver_wake_now(); return; }
           id(last_input_ms) = millis();
           if (id(nav_level) == 2) return;
-          int n = id(group_sizes)[id(cur_group)];
+          int n = xmb::group_sizes[id(cur_group)];
           if (n <= 0) return;
           // cykl: -1 (powrót do grup), 0 .. n-1
           int next = id(cur_item) + dir;
@@ -139,16 +107,16 @@ script:
           ESP_LOGD("enc", "impulsy %+d -> kroki %+d (reszta %d), poziom %d", diff, steps, acc, id(nav_level));
           if (steps == 0) return;
           if (id(nav_level) == 2) {
-            if (id(group_kind)[id(cur_group)] == 1) { cal::page += steps > 0 ? 1 : -1; id(ui_render).execute(); return; }   // kalendarz: strony szczegółów
+            if (xmb::group_kind[id(cur_group)] == 1) { cal::page += steps > 0 ? 1 : -1; id(ui_render).execute(); return; }   // kalendarz: strony szczegółów
             id(edit_adjust).execute(steps); return;
           }
           if (steps > 3) steps = 3;                  // po długiej klatce LVGL nie przeskakuj o pół grupy
           if (steps < -3) steps = -3;
           int dir = steps > 0 ? 1 : -1;
           for (int k = 0; k < abs(steps); k++) {
-            if (id(nav_level) == 0) id(cur_group) = (id(cur_group) + dir + std::max(1, id(group_count))) % std::max(1, id(group_count));
+            if (id(nav_level) == 0) id(cur_group) = (id(cur_group) + dir + std::max(1, xmb::group_count)) % std::max(1, xmb::group_count);
             else {
-              int n = id(group_sizes)[id(cur_group)];
+              int n = xmb::group_sizes[id(cur_group)];
               int next = id(cur_item) + dir;
               if (next > n - 1) next = -1;
               if (next < -1) next = n - 1;
@@ -163,16 +131,16 @@ script:
       - lambda: |-
           if (saver_active()) { saver_wake_now(); return; }
           id(last_input_ms) = millis();
-          if (id(group_kind)[id(cur_group)] == 1) { cal::page += diff > 0 ? 1 : -1; return; }   // kalendarz: strony szczegółów
+          if (xmb::group_kind[id(cur_group)] == 1) { cal::page += diff > 0 ? 1 : -1; return; }   // kalendarz: strony szczegółów
           int e = id(cur_group) * MAX_ITEMS + id(cur_item);
-          float v = id(edit_val) + diff * id(ent_step)[e];
-          if (id(ent_kind)[e] == 11) {                    // odcień: w kółko (355 -> 0)
-            const float span = id(ent_max)[e] - id(ent_min)[e] + id(ent_step)[e];
-            while (v < id(ent_min)[e]) v += span;
-            while (v > id(ent_max)[e]) v -= span;
+          float v = id(edit_val) + diff * xmb::ent_step[e];
+          if (xmb::ent_kind[e] == 11) {                    // odcień: w kółko (355 -> 0)
+            const float span = xmb::ent_max[e] - xmb::ent_min[e] + xmb::ent_step[e];
+            while (v < xmb::ent_min[e]) v += span;
+            while (v > xmb::ent_max[e]) v -= span;
           }
-          if (v < id(ent_min)[e]) v = id(ent_min)[e];
-          if (v > id(ent_max)[e]) v = id(ent_max)[e];
+          if (v < xmb::ent_min[e]) v = xmb::ent_min[e];
+          if (v > xmb::ent_max[e]) v = xmb::ent_max[e];
           id(edit_val) = v;
       - script.execute: ui_render
       - script.execute: act_send_debounced
@@ -181,36 +149,36 @@ script:
       - lambda: |-
           if (saver_active()) { saver_wake_now(); return; }
           id(last_input_ms) = millis();
-          if (id(nav_level) == 0 && id(group_kind)[id(cur_group)] == 2) { if (saver_start_fn) saver_start_fn(); return; }   // grupa WYGASZACZ
+          if (id(nav_level) == 0 && xmb::group_kind[id(cur_group)] == 2) { if (saver_start_fn) saver_start_fn(); return; }   // grupa WYGASZACZ
           if (id(nav_level) == 1 && id(cur_item) < 0) { id(nav_level) = 0; id(cur_item) = 0; return; }   // powrót do grup
-          if (id(nav_level) >= 1 && id(group_kind)[id(cur_group)] == 1) {                      // kalendarz: szczegóły wydarzenia
+          if (id(nav_level) >= 1 && xmb::group_kind[id(cur_group)] == 1) {                      // kalendarz: szczegóły wydarzenia
             if (id(nav_level) == 1) { if (!cal::evs.empty()) { id(nav_level) = 2; cal::page = 0; } }
             else id(nav_level) = 1;
             return;
           }
           int e = id(cur_group) * MAX_ITEMS + id(cur_item);
-          int k = id(ent_kind)[e];
+          int k = xmb::ent_kind[e];
           if (id(nav_level) == 0) {
-            if (id(group_sizes)[id(cur_group)] > 0) id(nav_level) = 1;
+            if (xmb::group_sizes[id(cur_group)] > 0) id(nav_level) = 1;
           } else if (id(nav_level) == 1) {
-            if (!id(ha_online) && k != 6 && k != 7 && k != 11 && k != 12 && k != 14) { ESP_LOGW("enter", "'%s': brak połączenia z HA, OK ignorowane", id(ent_name)[e].c_str()); return; }
-            if (k == 1 && id(ent_flag)[e] == 1) {               // światło bez ściemniania: przełącz
-              ESP_LOGD("enter", "'%s': przełącz", id(ent_name)[e].c_str());
+            if (!id(ha_online) && k != 6 && k != 7 && k != 11 && k != 12 && k != 14) { ESP_LOGW("enter", "'%s': brak połączenia z HA, OK ignorowane", xmb::ent_name[e].c_str()); return; }
+            if (k == 1 && xmb::ent_flag[e] == 1) {               // światło bez ściemniania: przełącz
+              ESP_LOGD("enter", "'%s': przełącz", xmb::ent_name[e].c_str());
               id(act_primary).execute();
             } else if (k == 1 || k == 2 || k == 4 || k == 7 || k == 11) {   // edytowalne: ściemniacz, roleta, termostat, ustawienia
-              float v = (k == 4) ? id(ent_aux)[e] : id(ent_val)[e];
-              if (k == 1 && id(ent_state)[e] == 0) v = 0;
-              if (std::isnan(v)) { ESP_LOGW("enter", "'%s': brak wartości z HA (encja nie istnieje lub niedostępna?), edycja zablokowana", id(ent_name)[e].c_str()); return; }
+              float v = (k == 4) ? xmb::ent_aux[e] : xmb::ent_val[e];
+              if (k == 1 && xmb::ent_state[e] == 0) v = 0;
+              if (std::isnan(v)) { ESP_LOGW("enter", "'%s': brak wartości z HA (encja nie istnieje lub niedostępna?), edycja zablokowana", xmb::ent_name[e].c_str()); return; }
               id(edit_val) = v;
               id(nav_level) = 2;
-              ESP_LOGD("enter", "'%s': edycja, wartość %.1f", id(ent_name)[e].c_str(), v);
+              ESP_LOGD("enter", "'%s': edycja, wartość %.1f", xmb::ent_name[e].c_str(), v);
             } else if (k == 14) {                                // wywóz śmieci: wystawione / cofnij
-              if (waste_toggle_fn) waste_toggle_fn(id(ent_raw)[e]);
+              if (waste_toggle_fn) waste_toggle_fn(xmb::ent_raw[e]);
             } else if (k == 0 || k == 3 || k == 12) {
-              ESP_LOGD("enter", "'%s': akcja", id(ent_name)[e].c_str());
+              ESP_LOGD("enter", "'%s': akcja", xmb::ent_name[e].c_str());
               id(act_primary).execute();
             } else {
-              ESP_LOGD("enter", "'%s': encja tylko do odczytu", id(ent_name)[e].c_str());
+              ESP_LOGD("enter", "'%s': encja tylko do odczytu", xmb::ent_name[e].c_str());
             }
           } else {
             id(nav_level) = 1;
@@ -335,7 +303,7 @@ script:
           const bool DUAL = (MODE == 1), ZOOM = (MODE == 2), SINGLE = (MODE == 0);
           int g = id(cur_group);
           const uint32_t ACC_RGB = accent_rgb_now();
-          const lv_color_t C_ACC = lv_color_hex(ACC_RGB ? ACC_RGB : id(group_color)[g]);       // akcent: wybrany kolor albo kolor roli grupy
+          const lv_color_t C_ACC = lv_color_hex(ACC_RGB ? ACC_RGB : xmb::group_color[g]);       // akcent: wybrany kolor albo kolor roli grupy
           const lv_color_t C_ACC_HI = lv_color_mix(C_ACC, lv_color_white(), 150);
           const lv_color_t C_WARN = lv_color_hex(${c_warn});
           const lv_color_t C_ERR = lv_color_hex(${c_err});
@@ -343,38 +311,38 @@ script:
           const lv_color_t C_T1 = lv_color_hex(${c_text});
           const lv_color_t C_T2 = lv_color_hex(${c_text_2});
           const lv_color_t C_T3 = lv_color_hex(${c_text_3});
-          int n = id(group_sizes)[g];
+          int n = xmb::group_sizes[g];
           if (n <= 0) return;
           int it = id(cur_item);
           if (it >= n) it = 0;
           bool back = (it < 0);
-          const bool CAL = id(group_kind)[g] == 1;                // grupa kalendarza (pozycje = wydarzenia)
+          const bool CAL = xmb::group_kind[g] == 1;                // grupa kalendarza (pozycje = wydarzenia)
           int e = g * MAXE + ((back || CAL) ? 0 : it);
           int lvl = id(nav_level);
           bool edit = (lvl == 2) && !CAL;
           const bool deep = (lvl == 2);                            // poziom 2 (edycja albo szczegóły wydarzenia): ten sam wygląd pierścienia i paska
           const bool cal_detail = CAL && lvl == 2 && !back && it < (int) cal::evs.size();
           bool online = id(ha_online);
-          int kind = back ? -1 : (CAL ? -2 : id(ent_kind)[e]);
-          int st = id(ent_state)[e];
+          int kind = back ? -1 : (CAL ? -2 : xmb::ent_kind[e]);
+          int st = xmb::ent_state[e];
 
           // Alert encji: offline HA = ostrzeżenie dla wszystkich encji HA; łącza liczą się lokalnie
           auto alert_of = [&](int ee) -> int {
-            int k = id(ent_kind)[ee];
+            int k = xmb::ent_kind[ee];
             if (k == 6) {
-              bool ok = (id(ent_flag)[ee] == 1) ? id(wifi_ok) : id(ha_online);
+              bool ok = (xmb::ent_flag[ee] == 1) ? id(wifi_ok) : id(ha_online);
               return ok ? 0 : 2;
             }
             if (k >= 7) return 0;              // ustawienia lokalne, prognoza
             if (!online) return 1;
-            return id(ent_alert)[ee];
+            return xmb::ent_alert[ee];
           };
           auto alert_at = [&](int gg, int j) -> int {             // alert pozycji j w grupie gg
-            if (id(group_kind)[gg] == 1) return online ? 0 : 1;
+            if (xmb::group_kind[gg] == 1) return online ? 0 : 1;
             return alert_of(gg * MAXE + j);
           };
 
-          std::string hero = "--", unit, word, badge, ctx, name = id(ent_name)[e], icon = id(ent_icon)[e];
+          std::string hero = "--", unit, word, badge, ctx, name = xmb::ent_name[e], icon = xmb::ent_icon[e];
           int badge_lvl = 0;     // 0 neutralny, 1 amber, 2 crimson, 3 akcent
           bool big = false, has_arc = false;   // big = duża ikona stanu zamiast liczby
           uint32_t ring_fill = 0;              // własny kolor okręgu treści
@@ -401,7 +369,7 @@ script:
           bool unavailable = !back && !CAL && (kind != 6) && (kind != 7) && (kind != 8) && (kind != 9) && (kind != 10) && (kind != 11) && (kind != 12) && (kind != 14) && (kind < 15) && (!online || st == -1);
           const bool FC = (kind == 8 || kind == 9 || kind == 10);   // prognoza: 8 temperatura, 10 opady (12 h), 9 dni
           char buf[192];
-          float v = id(ent_val)[e];
+          float v = xmb::ent_val[e];
 
           if (CAL && !back) {                                    // ---- wydarzenie kalendarza ----
             icon = "\U000F00ED";
@@ -430,7 +398,7 @@ script:
                 ctx = "TRWA";
                 badge = "TERAZ"; badge_lvl = 3;
                 day_hl = true;
-              } else if (now && dt >= 0 && dt < id(cal_rel_s)) {   // blisko: czas względny
+              } else if (now && dt >= 0 && dt < xmb::cal_rel_s) {   // blisko: czas względny
                 use_word = true;
                 int m = (int) ((dt + 59) / 60);
                 char b2[32];
@@ -450,7 +418,7 @@ script:
             }
           } else if (back) {
             big = true; icon = "\U000F0060"; name = "WRÓĆ DO GRUP"; ctx = "NACIŚNIJ POKRĘTŁO";
-          } else if (kind == 0 || (kind == 1 && id(ent_flag)[e] == 1)) {   // przełącznik, światło bez ściemniania
+          } else if (kind == 0 || (kind == 1 && xmb::ent_flag[e] == 1)) {   // przełącznik, światło bez ściemniania
             big = true;
             if (kind == 1) icon = (st == 1) ? "\U000F0335" : "\U000F0336";
             ring_mode = (!unavailable && st == 1) ? 2 : 3;
@@ -472,47 +440,47 @@ script:
             if (!unavailable && st == 2) badge = "ZAMYKA";
           } else if (kind == 3) {
             big = true;
-            icon = (st == 0 || st == -1) ? id(ent_icon)[e] : id(ent_unit)[e];
+            icon = (st == 0 || st == -1) ? xmb::ent_icon[e] : xmb::ent_unit[e];
             static const char *G[] = {"ZAMKNIĘTA", "OTWARTA", "OTWIERA SIĘ", "ZAMYKA SIĘ", "ZATRZYMANA"};
             ctx = unavailable ? "--" : (st >= 0 && st <= 4 ? G[st] : "--");
             ring_mode = unavailable ? 3 : (st == 0 ? 3 : (st == 1 ? 2 : 4));
             big_col = unavailable ? C_T3 : (st == 0 ? C_T2 : C_ACC);
 
-            if (!unavailable && id(ent_flag)[e] == 1) { badge = "PRZESZKODA"; badge_lvl = 2; }
+            if (!unavailable && xmb::ent_flag[e] == 1) { badge = "PRZESZKODA"; badge_lvl = 2; }
           } else if (kind == 4) {                                // termostat: duża wartość = zadana, łuk = aktualna, biała kreska = zadana
             has_arc = true; unit = "°C";
-            float tgt = id(ent_aux)[e];
+            float tgt = xmb::ent_aux[e];
             if (edit) tgt = id(edit_val);
             icon = (st == 1) ? "\U000F0238" : (st == 2 ? "\U000F0717" : "\U000F0393");
             if (!unavailable && !std::isnan(tgt)) { snprintf(buf, sizeof(buf), "%.1f", tgt); hero = buf; }
-            float span_t = id(ent_max)[e] - id(ent_min)[e];
+            float span_t = xmb::ent_max[e] - xmb::ent_min[e];
             if (span_t <= 0) span_t = 1;
-            if (!unavailable && !std::isnan(v)) pct = (v - id(ent_min)[e]) / span_t * 100.0f;
-            if (!std::isnan(tgt)) cur_pct = (tgt - id(ent_min)[e]) / span_t * 100.0f;
+            if (!unavailable && !std::isnan(v)) pct = (v - xmb::ent_min[e]) / span_t * 100.0f;
+            if (!std::isnan(tgt)) cur_pct = (tgt - xmb::ent_min[e]) / span_t * 100.0f;
             if (!unavailable) {
               char t[16] = "--";
               if (!std::isnan(v)) snprintf(t, sizeof(t), "%.1f°", v);
-              if (!edit && !std::isnan(id(ent_aux2)[e])) snprintf(buf, sizeof(buf), "TERAZ %s  ·  %.0f%%", t, id(ent_aux2)[e]);
+              if (!edit && !std::isnan(xmb::ent_aux2[e])) snprintf(buf, sizeof(buf), "TERAZ %s  ·  %.0f%%", t, xmb::ent_aux2[e]);
               else snprintf(buf, sizeof(buf), "TERAZ %s", t);
               ctx = buf;
               if (st == 1) badge = "GRZEJE";
               else if (st == 2) badge = "CHŁODZI";
               else if (st == 3) badge = "WYŁ.";
-              if (id(ent_flag)[e] == 1) { badge = "OKNO"; badge_lvl = 1; }
+              if (xmb::ent_flag[e] == 1) { badge = "OKNO"; badge_lvl = 1; }
             }
           } else if (kind == 5) {
-            unit = id(ent_unit)[e];
-            if (!unavailable && !std::isnan(v)) { snprintf(buf, sizeof(buf), "%.*f", id(ent_dec)[e], v); hero = buf; }
-            if (unavailable || id(ent_ts)[e] == 0) ctx = "--";               // podpis: od ostatniej zmiany wartości (odświeżany co 30 s)
+            unit = xmb::ent_unit[e];
+            if (!unavailable && !std::isnan(v)) { snprintf(buf, sizeof(buf), "%.*f", xmb::ent_dec[e], v); hero = buf; }
+            if (unavailable || xmb::ent_ts[e] == 0) ctx = "--";               // podpis: od ostatniej zmiany wartości (odświeżany co 30 s)
             else {
-              uint32_t s = (millis() - id(ent_ts)[e]) / 1000;
+              uint32_t s = (millis() - xmb::ent_ts[e]) / 1000;
               if (s < 60) ctx = "TERAZ";
               else if (s < 3600) { snprintf(buf, sizeof(buf), "%u MIN TEMU", (unsigned) (s / 60)); ctx = buf; }
               else if (s < 86400) { snprintf(buf, sizeof(buf), "%u GODZ. TEMU", (unsigned) (s / 3600)); ctx = buf; }
               else { snprintf(buf, sizeof(buf), "%u DNI TEMU", (unsigned) (s / 86400)); ctx = buf; }
             }
-            if (!unavailable && id(ent_alert)[e] == 2) { badge = "AWARIA"; badge_lvl = 2; }
-            else if (!unavailable && id(ent_alert)[e] == 1) { badge = "UWAGA"; badge_lvl = 1; }
+            if (!unavailable && xmb::ent_alert[e] == 2) { badge = "AWARIA"; badge_lvl = 2; }
+            else if (!unavailable && xmb::ent_alert[e] == 1) { badge = "UWAGA"; badge_lvl = 1; }
           } else if (FC) {                                       // prognoza: środek jak w innych encjach + pierścień prognozy
             const int64_t now = cal::now();
             ring_mode = 5;
@@ -642,13 +610,13 @@ script:
             if (kind == 15) unavailable = stl;
           } else if (kind == 14) {                               // wywóz śmieci: data względna, data, przypomnienie
             const int64_t now = cal::now();
-            const int ymd = id(ent_raw)[e], d = waste::days_to(ymd, now);
+            const int ymd = xmb::ent_raw[e], d = waste::days_to(ymd, now);
             use_word = true;
             if (!ymd) { word = "--"; ctx = "BRAK TERMINU"; }
             else {
               word = (d < 0) ? std::string("--") : waste::rel(d, ymd);
               ctx = waste::date_short(ymd);
-              wdots.push_back(id(ent_rgb)[e]);
+              wdots.push_back(xmb::ent_rgb[e]);
               if (ymd == waste::done_ymd) ctx = "WYSTAWIONE";
               else if (d >= 0 && waste::active(d, now)) { badge = "PRZYPOMNIENIE"; badge_lvl = 3; }
             }
@@ -656,7 +624,7 @@ script:
             big = true;
             ring_mode = 6; choice_n = 2; choice_sel = (st == 1) ? 1 : 0;   // odcinek 0 (prawy) = off_text, 1 (lewy) = on_text
             big_col = C_T2;
-            ctx = (st == 1) ? id(ent_unit)[e] : id(ent_note)[e];
+            ctx = (st == 1) ? xmb::ent_unit[e] : xmb::ent_note[e];
           } else if (kind == 11) {                               // kolor akcentu: koło barw, znacznik = odcień, nazwa barwy w tym kolorze
             float h = edit ? id(edit_val) : v;
             if (std::isnan(h)) h = accent::DEFAULT_HUE;
@@ -666,20 +634,20 @@ script:
             snprintf(buf, sizeof(buf), "ODCIEŃ %d°", (int) lroundf(h));
             ctx = edit ? std::string("OBRÓĆ, ABY ZMIENIĆ") : std::string(buf);
           } else if (kind == 7) {                                // ustawienie (number)
-            has_arc = true; unit = id(ent_unit)[e];
+            has_arc = true; unit = xmb::ent_unit[e];
             if (edit) v = id(edit_val);
-            float sp = id(ent_max)[e] - id(ent_min)[e];
+            float sp = xmb::ent_max[e] - xmb::ent_min[e];
             if (!std::isnan(v)) {
-              snprintf(buf, sizeof(buf), "%.*f", id(ent_dec)[e], v); hero = buf;
-              pct = sp > 0 ? (v - id(ent_min)[e]) / sp * 100.0f : 0;
-              if (!id(ent_note)[e].empty()) {                     // podpis: znaczenie wartości minimalnej ("0 = NIGDY"), na niej sam opis
-                if (v <= id(ent_min)[e]) ctx = id(ent_note)[e];
-                else { snprintf(buf, sizeof(buf), "%.*f = %s", id(ent_dec)[e], id(ent_min)[e], id(ent_note)[e].c_str()); ctx = buf; }
+              snprintf(buf, sizeof(buf), "%.*f", xmb::ent_dec[e], v); hero = buf;
+              pct = sp > 0 ? (v - xmb::ent_min[e]) / sp * 100.0f : 0;
+              if (!xmb::ent_note[e].empty()) {                     // podpis: znaczenie wartości minimalnej ("0 = NIGDY"), na niej sam opis
+                if (v <= xmb::ent_min[e]) ctx = xmb::ent_note[e];
+                else { snprintf(buf, sizeof(buf), "%.*f = %s", xmb::ent_dec[e], xmb::ent_min[e], xmb::ent_note[e].c_str()); ctx = buf; }
               }
             }
           } else if (kind == 6) {
             big = true;
-            const bool WIFI = (id(ent_flag)[e] == 1);
+            const bool WIFI = (xmb::ent_flag[e] == 1);
             bool ok = WIFI ? id(wifi_ok) : id(ha_online);
             icon = WIFI ? (ok ? "\U000F05A9" : "\U000F05AA") : "\U000F07D0";
             big_col = ok ? C_T2 : C_ERR;
@@ -714,20 +682,20 @@ script:
             std::vector<std::string> wnames;
             bool fcg = false;
             for (int i = 0; i < n && i < MAXE && !CAL; i++) {
-              int ee = g * MAXE + i, k = id(ent_kind)[ee], s0 = id(ent_state)[ee];
+              int ee = g * MAXE + i, k = xmb::ent_kind[ee], s0 = xmb::ent_state[ee];
               int al = alert_of(ee);
               if (al > worst) worst = al;
               if (k == 0 || k == 1) { sw++; if (s0 == 1) on++; }
-              else if (k == 2) { cov++; if (!std::isnan(id(ent_val)[ee]) && id(ent_val)[ee] > 0) open++; }
+              else if (k == 2) { cov++; if (!std::isnan(xmb::ent_val[ee]) && xmb::ent_val[ee] > 0) open++; }
               else if (k == 3) { cov++; if (s0 > 0) open++; }
               else if (k == 4) { if (clim < 0) clim = ee; if (s0 == 1) heating++; }
               else if (k == 5) { if (sens < 0) sens = ee; }
               else if (k == 8) fcg = true;
-              else if (k == 14 && id(ent_raw)[ee]) {
-                int d0 = waste::days_to(id(ent_raw)[ee], cal::now());
+              else if (k == 14 && xmb::ent_raw[ee]) {
+                int d0 = waste::days_to(xmb::ent_raw[ee], cal::now());
                 if (d0 == 0 && !waste::active(0, cal::now())) d0 = -1;   // dziś po odbiorze: pomiń
-                if (d0 >= 0 && d0 < wd) { wd = d0; wymd = id(ent_raw)[ee]; wnames.assign(1, id(ent_name)[ee]); }
-                else if (d0 >= 0 && d0 == wd) wnames.push_back(id(ent_name)[ee]);
+                if (d0 >= 0 && d0 < wd) { wd = d0; wymd = xmb::ent_raw[ee]; wnames.assign(1, xmb::ent_name[ee]); }
+                else if (d0 >= 0 && d0 == wd) wnames.push_back(xmb::ent_name[ee]);
               }
               else if (k == 6) { links++; if (alert_of(ee) == 0) links_ok++; }
             }
@@ -737,12 +705,12 @@ script:
             else {
               if (sw) { if (on) { snprintf(b2, sizeof(b2), "WŁĄCZONE: %d / %d", on, sw); parts.push_back(b2); } else parts.push_back("WSZYSTKIE WYŁĄCZONE"); }
               if (cov) { if (open) { snprintf(b2, sizeof(b2), "OTWARTE: %d / %d", open, cov); parts.push_back(b2); } else parts.push_back("WSZYSTKIE ZAMKNIĘTE"); }
-              if (clim >= 0 && !std::isnan(id(ent_val)[clim])) {
-                if (!std::isnan(id(ent_aux)[clim])) snprintf(b2, sizeof(b2), "%.1f°  ·  CEL %.1f°", id(ent_val)[clim], id(ent_aux)[clim]);
-                else snprintf(b2, sizeof(b2), "%.1f°", id(ent_val)[clim]);
+              if (clim >= 0 && !std::isnan(xmb::ent_val[clim])) {
+                if (!std::isnan(xmb::ent_aux[clim])) snprintf(b2, sizeof(b2), "%.1f°  ·  CEL %.1f°", xmb::ent_val[clim], xmb::ent_aux[clim]);
+                else snprintf(b2, sizeof(b2), "%.1f°", xmb::ent_val[clim]);
                 parts.push_back(b2);
-              } else if (sens >= 0 && !std::isnan(id(ent_val)[sens])) {
-                snprintf(b2, sizeof(b2), "%.*f %s", id(ent_dec)[sens], id(ent_val)[sens], id(ent_unit)[sens].c_str());
+              } else if (sens >= 0 && !std::isnan(xmb::ent_val[sens])) {
+                snprintf(b2, sizeof(b2), "%.*f %s", xmb::ent_dec[sens], xmb::ent_val[sens], xmb::ent_unit[sens].c_str());
                 parts.push_back(b2);
               }
               if (fcg && !fc::hours.empty()) {
@@ -782,14 +750,14 @@ script:
               }
               worst = online ? 0 : 1;
             }
-            if (id(group_kind)[g] == 2) { parts.clear(); parts.push_back("NACIŚNIJ POKRĘTŁO"); worst = 0; links = n; }   // akcja: bez OFFLINE
+            if (xmb::group_kind[g] == 2) { parts.clear(); parts.push_back("NACIŚNIJ POKRĘTŁO"); worst = 0; links = n; }   // akcja: bez OFFLINE
             for (size_t i = 0; i < parts.size() && i < 2; i++) gstat += (i ? "  ·  " : "") + parts[i];
             if (g == waste::grp && wymd && online) {             // ŚMIECI: dzień + kropki frakcji zamiast nazw
               gstat = waste::rel(wd, wymd);
               wdots.clear();                                     // bez kropki bieżącej pozycji (podgląd encji)
               for (int i = 0; i < n && i < MAXE; i++) {
                 const int ee = g * MAXE + i;
-                if (id(ent_kind)[ee] == 14 && id(ent_raw)[ee] == wymd) wdots.push_back(id(ent_rgb)[ee]);
+                if (xmb::ent_kind[ee] == 14 && xmb::ent_raw[ee] == wymd) wdots.push_back(xmb::ent_rgb[ee]);
               }
             }
             if (worst == 2) { badge = "AWARIA"; badge_lvl = 2; }
@@ -800,9 +768,9 @@ script:
           lv_obj_t *ent_w[8] = { id(lbl_icon), id(row_num), id(lbl_word), id(lbl_name), id(lbl_ctx), id(lbl_bigicon), id(detail_box), id(lbl_day) };
           lv_obj_t *grp_w[3] = { id(lbl_gicon), id(lbl_gname), id(lbl_gstat) };
           if (gview) {
-            lv_label_set_text(id(lbl_gicon), id(group_icons)[g].c_str());
+            lv_label_set_text(id(lbl_gicon), xmb::group_icons[g].c_str());
             lv_obj_set_style_text_color(id(lbl_gicon), C_ACC, 0);
-            lv_label_set_text(id(lbl_gname), id(group_names)[g].c_str());
+            lv_label_set_text(id(lbl_gname), xmb::group_names[g].c_str());
             lv_label_set_text(id(lbl_gstat), gstat.c_str());
             for (auto *o : grp_w) lv_obj_remove_flag(o, LV_OBJ_FLAG_HIDDEN);
             lv_obj_add_flag(id(bar_group), LV_OBJ_FLAG_HIDDEN);
@@ -921,9 +889,9 @@ script:
           {
             if (!back && !CAL) {
               if (kind >= 0 && kind <= 5) {
-                caption = id(ent_room)[e];
-                if (caption.empty() || caption == name) caption = id(ent_cap)[e];
-              } else if (caption.empty()) caption = id(ent_cap)[e];
+                caption = xmb::ent_room[e];
+                if (caption.empty() || caption == name) caption = xmb::ent_cap[e];
+              } else if (caption.empty()) caption = xmb::ent_cap[e];
             }
             if (CAL && !big) caption = cal_detail ? dwhen : day;
             if (!gview && !back && !caption.empty() && caption != name) {
@@ -980,18 +948,18 @@ script:
 
           // --- Nazwa grupy; w układzie A dodatkowo chip + szewrony + pager ---
           bool grp_focus = (lvl == 0);
-          lv_label_set_text(id(bar_name), FC ? "PROGNOZA" : id(group_names)[g].c_str());   // prognoza: para PROGNOZA / zakres
+          lv_label_set_text(id(bar_name), FC ? "PROGNOZA" : xmb::group_names[g].c_str());   // prognoza: para PROGNOZA / zakres
           lv_obj_set_style_text_color(id(bar_name), deep ? C_T3 : (grp_focus ? C_ACC_HI : C_T2), 0);
           lv_obj_set_style_bg_opa(id(bar_group), (grp_focus && SINGLE) ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
           lv_obj_set_style_bg_color(id(bar_group), lv_color_mix(C_ACC, BLACK, 64), 0);
           lv_obj_set_style_text_color(id(bar_prev), grp_focus ? C_ACC : C_T3, 0);
           lv_obj_set_style_text_color(id(bar_next), grp_focus ? C_ACC : C_T3, 0);
-          if (SINGLE && std::max(1, id(group_count)) > 1) { lv_obj_remove_flag(id(bar_prev), LV_OBJ_FLAG_HIDDEN); lv_obj_remove_flag(id(bar_next), LV_OBJ_FLAG_HIDDEN); }
+          if (SINGLE && std::max(1, xmb::group_count) > 1) { lv_obj_remove_flag(id(bar_prev), LV_OBJ_FLAG_HIDDEN); lv_obj_remove_flag(id(bar_next), LV_OBJ_FLAG_HIDDEN); }
           else { lv_obj_add_flag(id(bar_prev), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(bar_next), LV_OBJ_FLAG_HIDDEN); }
           lv_obj_t *pips[8] = { id(pip_0), id(pip_1), id(pip_2), id(pip_3), id(pip_4), id(pip_5), id(pip_6), id(pip_7) };
           for (int i = 0; i < 8; i++) {
-            if (!SINGLE || i >= std::max(1, id(group_count))) { lv_obj_add_flag(pips[i], LV_OBJ_FLAG_HIDDEN); continue; }
-            lv_obj_set_x(pips[i], (int) roundf((i - (std::max(1, id(group_count)) - 1) / 2.0f) * 16));
+            if (!SINGLE || i >= std::max(1, xmb::group_count)) { lv_obj_add_flag(pips[i], LV_OBJ_FLAG_HIDDEN); continue; }
+            lv_obj_set_x(pips[i], (int) roundf((i - (std::max(1, xmb::group_count) - 1) / 2.0f) * 16));
             lv_color_t pcol = (i == g) ? (grp_focus ? C_ACC_HI : C_T2) : lv_color_mix(C_T3, BLACK, 110);
             lv_obj_set_style_bg_color(pips[i], pcol, 0);
             lv_obj_remove_flag(pips[i], LV_OBJ_FLAG_HIDDEN);
@@ -1067,7 +1035,7 @@ script:
 
           }
           auto group_alert = [&](int gg) -> int {
-            int w = 0, ng = id(group_sizes)[gg];
+            int w = 0, ng = xmb::group_sizes[gg];
             for (int i = 0; i < ng && i < MAXE; i++) { int a = alert_at(gg, i); if (a > w) w = a; }
             return w;
           };
@@ -1075,9 +1043,9 @@ script:
             // --- Pierścień grup (układ B): kolor = najgorszy alert w grupie, fokus = kolor roli ---
             lv_obj_t *gsegs[16] = { id(gseg_0), id(gseg_1), id(gseg_2), id(gseg_3), id(gseg_4), id(gseg_5), id(gseg_6), id(gseg_7),
                                     id(gseg_8), id(gseg_9), id(gseg_10), id(gseg_11), id(gseg_12), id(gseg_13), id(gseg_14), id(gseg_15) };
-            float gspan = 360.0f / std::max(1, id(group_count));
+            float gspan = 360.0f / std::max(1, xmb::group_count);
             for (int i = 0; i < 16; i++) {
-              if (!DUAL || i >= std::max(1, id(group_count))) { lv_obj_add_flag(gsegs[i], LV_OBJ_FLAG_HIDDEN); continue; }
+              if (!DUAL || i >= std::max(1, xmb::group_count)) { lv_obj_add_flag(gsegs[i], LV_OBJ_FLAG_HIDDEN); continue; }
               float a0 = 270.0f + i * gspan + ${ring_gap} / 2.0f;
               float a1 = a0 + gspan - ${ring_gap};
               lv_arc_set_bg_angles(gsegs[i], ((int) roundf(a0)) % 360, ((int) roundf(a1)) % 360);
@@ -1118,7 +1086,7 @@ script:
           if (ZOOM) {
             lv_obj_remove_flag(id(ring_canvas), LV_OBJ_FLAG_HIDDEN);
             if (ring::S.obj == nullptr) ring::init(id(ring_canvas), ${zoom_perf} == 1, ${ring_nb}, ${ring_inv_grp}, ${arc_d} / 2, ${ring_direct} ? static_cast<esphome::display::Display *>(id(main_display)) : nullptr, ${display_big_endian});
-            const int G = std::max(1, id(group_count));
+            const int G = std::max(1, xmb::group_count);
             const float gap = ${ring_gap};
             const float span = 360.0f / G;
             const float slot_len = span - gap;
@@ -1225,7 +1193,7 @@ script:
           // --- Stan dla wskaźników poza ekranem (pierścień LED) ---
           {
             UiState &u = ui_state;
-            u.level = lvl; u.group = g; u.groups = std::max(1, id(group_count));
+            u.level = lvl; u.group = g; u.groups = std::max(1, xmb::group_count);
             u.item = back ? -1 : it; u.items = n; u.kind = kind; u.state = (back || CAL) ? -1 : st;
             u.pct = (ring_mode == 1 && !unavailable) ? pct : NAN;
             u.dot = (ring_mode == 1 && !unavailable) ? cur_pct : NAN;
@@ -1235,7 +1203,7 @@ script:
             if (!ZOOM) { u.focus_a = NAN; u.alert_n = 0; }
             u.accent = lv_color_to_u32(C_ACC) & 0xFFFFFF;
             u.alert = 0; u.alert_group = -1;
-            for (int i = 0; i < std::max(1, id(group_count)) && i < 16; i++) {
+            for (int i = 0; i < std::max(1, xmb::group_count) && i < 16; i++) {
               int al = group_alert(i);
               u.group_alert[i] = (uint8_t) al;
               if (al > u.alert) { u.alert = al; u.alert_group = i; }
@@ -1252,4 +1220,4 @@ interval:
     then:
       - lambda: |-
           if (saver_active() || id(nav_level) < 1 || id(cur_item) < 0) return;
-          if (id(ent_kind)[id(cur_group) * MAX_ITEMS + id(cur_item)] == 5) id(ui_render).execute();
+          if (xmb::ent_kind[id(cur_group) * MAX_ITEMS + id(cur_item)] == 5) id(ui_render).execute();

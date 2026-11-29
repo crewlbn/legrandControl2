@@ -1,0 +1,19 @@
+# Silnik legrandControl: wspólne pakiety ekranu i nawigacji. Grupy i pozycje: komponent legrandcontrol.
+# Dołączany przez legrandcontrol.yaml (Device Builder, komponent z repozytorium) albo lokalnie przez devices/<nazwa>.yaml.
+substitutions:
+  platform: esp32        # esp32 | sim (symulator: esphome -s platform sim run ...)
+  display: boe180        # boe180 (1.8" BOE ST77916, QSPI) | gc9b72 (2.1" GC9B72, SPI)
+  layout: zoom           # zoom | dual, single (WIP/POC)
+packages:
+  platform: !include platform_${platform}.yaml
+  theme: !include theme.yaml
+  grid: !include grid.yaml
+  layout: !include layout_${layout}.yaml
+  nav: !include nav.yaml
+  ui_base: !include ui_base.yaml
+  ui_xmb: !include ui_xmb.yaml
+  led_ring_cfg: !include led_ring_cfg.yaml
+  settings: !include settings.yaml
+  saver: !include saver.yaml
+  calendar: !include calendar.yaml
+  forecast: !include forecast.yaml
