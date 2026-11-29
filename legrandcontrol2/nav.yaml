@@ -230,19 +230,19 @@ script:
     - delay: 800ms
     - lambda: |-
         id(dispatch_enter).execute();
-        lv_obj_add_flag(id(row_num), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_word), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_icon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_bigicon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_name), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_ctx), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(pill), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(bar_group), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gicon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gname), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gstat), LV_OBJ_FLAG_HIDDEN);
+        ui_hide(id(row_num), true); ui_hide(id(lbl_word), true); ui_hide(id(lbl_icon), true); ui_hide(id(lbl_bigicon), true); ui_hide(id(lbl_name), true); ui_hide(id(lbl_ctx), true); ui_hide(id(pill), true); ui_hide(id(bar_group), true); ui_hide(id(lbl_gicon), true); ui_hide(id(lbl_gname), true); ui_hide(id(lbl_gstat), true);
     - delay: 900ms
     - lambda: |-
         id(dispatch_back).execute();
-        lv_obj_add_flag(id(row_num), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_word), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_icon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_bigicon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_name), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_ctx), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(pill), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(bar_group), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gicon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gname), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gstat), LV_OBJ_FLAG_HIDDEN);
+        ui_hide(id(row_num), true); ui_hide(id(lbl_word), true); ui_hide(id(lbl_icon), true); ui_hide(id(lbl_bigicon), true); ui_hide(id(lbl_name), true); ui_hide(id(lbl_ctx), true); ui_hide(id(pill), true); ui_hide(id(bar_group), true); ui_hide(id(lbl_gicon), true); ui_hide(id(lbl_gname), true); ui_hide(id(lbl_gstat), true);
     - delay: 900ms
     - lambda: |-
         id(dispatch_enter).execute();
-        lv_obj_add_flag(id(row_num), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_word), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_icon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_bigicon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_name), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_ctx), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(pill), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(bar_group), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gicon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gname), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gstat), LV_OBJ_FLAG_HIDDEN);
+        ui_hide(id(row_num), true); ui_hide(id(lbl_word), true); ui_hide(id(lbl_icon), true); ui_hide(id(lbl_bigicon), true); ui_hide(id(lbl_name), true); ui_hide(id(lbl_ctx), true); ui_hide(id(pill), true); ui_hide(id(bar_group), true); ui_hide(id(lbl_gicon), true); ui_hide(id(lbl_gname), true); ui_hide(id(lbl_gstat), true);
     - delay: 900ms
     - lambda: |-
         id(dispatch_back).execute();
-        lv_obj_add_flag(id(row_num), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_word), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_icon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_bigicon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_name), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_ctx), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(pill), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(bar_group), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gicon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gname), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gstat), LV_OBJ_FLAG_HIDDEN);
+        ui_hide(id(row_num), true); ui_hide(id(lbl_word), true); ui_hide(id(lbl_icon), true); ui_hide(id(lbl_bigicon), true); ui_hide(id(lbl_name), true); ui_hide(id(lbl_ctx), true); ui_hide(id(pill), true); ui_hide(id(bar_group), true); ui_hide(id(lbl_gicon), true); ui_hide(id(lbl_gname), true); ui_hide(id(lbl_gstat), true);
     - delay: 900ms
     - lambda: |-
         ESP_LOGI("selftest", "=== wariant E tylko pierscien nawigacji");
@@ -252,19 +252,19 @@ script:
     - delay: 800ms
     - lambda: |-
         id(dispatch_enter).execute();
-        lv_obj_add_flag(id(row_num), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_word), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_icon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_bigicon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_name), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_ctx), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(pill), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(bar_group), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gicon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gname), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gstat), LV_OBJ_FLAG_HIDDEN);
+        ui_hide(id(row_num), true); ui_hide(id(lbl_word), true); ui_hide(id(lbl_icon), true); ui_hide(id(lbl_bigicon), true); ui_hide(id(lbl_name), true); ui_hide(id(lbl_ctx), true); ui_hide(id(pill), true); ui_hide(id(bar_group), true); ui_hide(id(lbl_gicon), true); ui_hide(id(lbl_gname), true); ui_hide(id(lbl_gstat), true);
     - delay: 900ms
     - lambda: |-
         id(dispatch_back).execute();
-        lv_obj_add_flag(id(row_num), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_word), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_icon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_bigicon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_name), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_ctx), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(pill), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(bar_group), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gicon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gname), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gstat), LV_OBJ_FLAG_HIDDEN);
+        ui_hide(id(row_num), true); ui_hide(id(lbl_word), true); ui_hide(id(lbl_icon), true); ui_hide(id(lbl_bigicon), true); ui_hide(id(lbl_name), true); ui_hide(id(lbl_ctx), true); ui_hide(id(pill), true); ui_hide(id(bar_group), true); ui_hide(id(lbl_gicon), true); ui_hide(id(lbl_gname), true); ui_hide(id(lbl_gstat), true);
     - delay: 900ms
     - lambda: |-
         id(dispatch_enter).execute();
-        lv_obj_add_flag(id(row_num), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_word), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_icon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_bigicon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_name), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_ctx), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(pill), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(bar_group), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gicon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gname), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gstat), LV_OBJ_FLAG_HIDDEN);
+        ui_hide(id(row_num), true); ui_hide(id(lbl_word), true); ui_hide(id(lbl_icon), true); ui_hide(id(lbl_bigicon), true); ui_hide(id(lbl_name), true); ui_hide(id(lbl_ctx), true); ui_hide(id(pill), true); ui_hide(id(bar_group), true); ui_hide(id(lbl_gicon), true); ui_hide(id(lbl_gname), true); ui_hide(id(lbl_gstat), true);
     - delay: 900ms
     - lambda: |-
         id(dispatch_back).execute();
-        lv_obj_add_flag(id(row_num), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_word), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_icon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_bigicon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_name), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_ctx), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(pill), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(bar_group), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gicon), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gname), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(lbl_gstat), LV_OBJ_FLAG_HIDDEN);
+        ui_hide(id(row_num), true); ui_hide(id(lbl_word), true); ui_hide(id(lbl_icon), true); ui_hide(id(lbl_bigicon), true); ui_hide(id(lbl_name), true); ui_hide(id(lbl_ctx), true); ui_hide(id(pill), true); ui_hide(id(bar_group), true); ui_hide(id(lbl_gicon), true); ui_hide(id(lbl_gname), true); ui_hide(id(lbl_gstat), true);
     - delay: 900ms
     - lambda: |-
         ESP_LOGI("selftest", "=== wariant G pelny ekran, grupa 1 (okrag on/off)");
@@ -772,11 +772,11 @@ script:
             lv_obj_set_style_text_color(id(lbl_gicon), C_ACC, 0);
             lv_label_set_text(id(lbl_gname), xmb::group_names[g].c_str());
             lv_label_set_text(id(lbl_gstat), gstat.c_str());
-            for (auto *o : grp_w) lv_obj_remove_flag(o, LV_OBJ_FLAG_HIDDEN);
-            lv_obj_add_flag(id(bar_group), LV_OBJ_FLAG_HIDDEN);
+            for (auto *o : grp_w) ui_hide(o, false);
+            ui_hide(id(bar_group), true);
           } else {
-            for (auto *o : grp_w) lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
-            lv_obj_remove_flag(id(bar_group), LV_OBJ_FLAG_HIDDEN);
+            for (auto *o : grp_w) ui_hide(o, true);
+            ui_hide(id(bar_group), false);
           }
 
           // --- Scena centralna ---
@@ -791,8 +791,8 @@ script:
             lv_label_set_text(id(lbl_dwhen), ctx.c_str());
             lv_label_set_text(id(lbl_dtitle), name.c_str());
             lv_obj_set_style_text_color(id(lbl_dwhen), C_ACC, 0);
-            if (detail.empty()) lv_obj_add_flag(id(lbl_detail), LV_OBJ_FLAG_HIDDEN);
-            else lv_obj_remove_flag(id(lbl_detail), LV_OBJ_FLAG_HIDDEN);
+            if (detail.empty()) ui_hide(id(lbl_detail), true);
+            else ui_hide(id(lbl_detail), false);
           }
           lv_label_set_text(id(lbl_day), day.c_str());
           lv_obj_set_style_text_color(id(lbl_day), day_hl ? C_ACC : C_T1, 0);
@@ -822,7 +822,7 @@ script:
             lv_obj_align(id(lbl_name), LV_ALIGN_CENTER, (!gview && nd) ? tx : 0, ly);
             const int dx0 = gview ? (-total / 2 + tw + gap) : (-total / 2);
             for (int k = 0; k < 6; k++) {
-              if (k >= nd || cal_detail) { lv_obj_add_flag(wd[k], LV_OBJ_FLAG_HIDDEN); continue; }
+              if (k >= nd || cal_detail) { ui_hide(wd[k], true); continue; }
               const uint32_t c = wdots[k];
               if (c <= 1) {                                       // pusty krążek (zmieszane: czarny na OLED)
                 lv_obj_set_style_bg_color(wd[k], BLACK, 0);
@@ -833,22 +833,22 @@ script:
                 lv_obj_set_style_border_width(wd[k], 0, 0);
               }
               lv_obj_align(wd[k], LV_ALIGN_CENTER, dx0 + k * (DS + DG) + DS / 2, ly);
-              lv_obj_remove_flag(wd[k], LV_OBJ_FLAG_HIDDEN);
+              ui_hide(wd[k], false);
             }
           }
-          if (gview) for (auto *o : ent_w) lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
+          if (gview) for (auto *o : ent_w) ui_hide(o, true);
           else {
-            lv_obj_remove_flag(id(lbl_name), LV_OBJ_FLAG_HIDDEN);
-            lv_obj_remove_flag(id(lbl_ctx), LV_OBJ_FLAG_HIDDEN);
-            lv_obj_add_flag(id(lbl_word), LV_OBJ_FLAG_HIDDEN);
-            lv_obj_add_flag(id(lbl_day), LV_OBJ_FLAG_HIDDEN);
+            ui_hide(id(lbl_name), false);
+            ui_hide(id(lbl_ctx), false);
+            ui_hide(id(lbl_word), true);
+            ui_hide(id(lbl_day), true);
             if (cal_detail) {       // szczegóły wydarzenia: dzień i godziny w napisie nad, w ramce pełny tytuł, miejsce, opis; obrót = strony
-              lv_obj_remove_flag(id(lbl_icon), LV_OBJ_FLAG_HIDDEN);
-              lv_obj_add_flag(id(row_num), LV_OBJ_FLAG_HIDDEN);
-              lv_obj_add_flag(id(lbl_bigicon), LV_OBJ_FLAG_HIDDEN);
-              lv_obj_add_flag(id(lbl_name), LV_OBJ_FLAG_HIDDEN);
-              lv_obj_add_flag(id(lbl_ctx), LV_OBJ_FLAG_HIDDEN);
-              lv_obj_remove_flag(id(detail_box), LV_OBJ_FLAG_HIDDEN);
+              ui_hide(id(lbl_icon), false);
+              ui_hide(id(row_num), true);
+              ui_hide(id(lbl_bigicon), true);
+              ui_hide(id(lbl_name), true);
+              ui_hide(id(lbl_ctx), true);
+              ui_hide(id(detail_box), false);
               lv_obj_set_style_pad_row(id(detail_inner), 0, 0);       // bez odstępów: linie w siatce co lh (strony bez uciętych linii)
               const int lh = lv_font_get_line_height(lv_obj_get_style_text_font(id(lbl_detail), LV_PART_MAIN));
               const int H = lh * ${g_cal_lines};
@@ -866,23 +866,23 @@ script:
               } else badge = "SZCZEGÓŁY";
               badge_lvl = 3;
             } else if (CAL && !big) {     // wydarzenie: ikona kalendarza u góry, dzień w napisie nad
-              lv_obj_remove_flag(id(lbl_icon), LV_OBJ_FLAG_HIDDEN);
-              lv_obj_add_flag(id(lbl_bigicon), LV_OBJ_FLAG_HIDDEN);
-              if (use_word) { lv_obj_add_flag(id(row_num), LV_OBJ_FLAG_HIDDEN); lv_obj_remove_flag(id(lbl_word), LV_OBJ_FLAG_HIDDEN); }
-              else lv_obj_remove_flag(id(row_num), LV_OBJ_FLAG_HIDDEN);
+              ui_hide(id(lbl_icon), false);
+              ui_hide(id(lbl_bigicon), true);
+              if (use_word) { ui_hide(id(row_num), true); ui_hide(id(lbl_word), false); }
+              else ui_hide(id(row_num), false);
             } else if (big) {        // duża ikona zamiast małej ikony i liczby
-              lv_obj_add_flag(id(lbl_icon), LV_OBJ_FLAG_HIDDEN);
-              lv_obj_add_flag(id(row_num), LV_OBJ_FLAG_HIDDEN);
-              lv_obj_remove_flag(id(lbl_bigicon), LV_OBJ_FLAG_HIDDEN);
+              ui_hide(id(lbl_icon), true);
+              ui_hide(id(row_num), true);
+              ui_hide(id(lbl_bigicon), false);
             } else {
-              lv_obj_remove_flag(id(lbl_icon), LV_OBJ_FLAG_HIDDEN);
-              if (use_word) { lv_obj_add_flag(id(row_num), LV_OBJ_FLAG_HIDDEN); lv_obj_remove_flag(id(lbl_word), LV_OBJ_FLAG_HIDDEN); }
-              else lv_obj_remove_flag(id(row_num), LV_OBJ_FLAG_HIDDEN);
-              lv_obj_add_flag(id(lbl_bigicon), LV_OBJ_FLAG_HIDDEN);
+              ui_hide(id(lbl_icon), false);
+              if (use_word) { ui_hide(id(row_num), true); ui_hide(id(lbl_word), false); }
+              else ui_hide(id(row_num), false);
+              ui_hide(id(lbl_bigicon), true);
             }
-            if (!cal_detail) lv_obj_add_flag(id(detail_box), LV_OBJ_FLAG_HIDDEN);
+            if (!cal_detail) ui_hide(id(detail_box), true);
           }
-          if (gview) lv_obj_add_flag(id(detail_box), LV_OBJ_FLAG_HIDDEN);
+          if (gview) ui_hide(id(detail_box), true);
           lv_obj_set_style_text_color(id(lbl_ctx), CAL ? C_T2 : C_T3, 0);
           // --- Napis nad (para z nazwą grupy): pomieszczenie; gdy brak / jak nazwa: typ urządzenia; ustawienia: kategoria;
           //     prognoza: zakres; kalendarz: dzień (DZIŚ w akcencie). Widok encji i edycja. ---
@@ -899,8 +899,8 @@ script:
               lv_obj_set_style_text_color(id(lbl_room), (CAL && (day_hl || cal_detail)) ? C_ACC : C_T3, 0);
               lv_obj_set_style_text_font(id(lbl_room), cal_detail ? id(f_name) : id(f_cap), 0);
               lv_obj_set_width(id(lbl_room), cal_detail ? ${g_w_r2_cal} : ${g_w_r2});   // szczegóły: dzień i godziny większe (główna informacja tego widoku)
-              lv_obj_remove_flag(id(lbl_room), LV_OBJ_FLAG_HIDDEN);
-            } else lv_obj_add_flag(id(lbl_room), LV_OBJ_FLAG_HIDDEN);
+              ui_hide(id(lbl_room), false);
+            } else ui_hide(id(lbl_room), true);
           }
           // --- Mała ikona: u góry; prognoza: przy wartości (prawy górny róg, jak indeks górny) ---
           if (FC && !gview) {
@@ -914,15 +914,15 @@ script:
                                   id(fcn8), id(fcn9), id(fcn10), id(fcn11) };
             const bool show = FC && !gview;
             const float rn = (kind == 9) ? 114.0f : 124.0f, stepd = (kind == 9) ? 60.0f : 30.0f;
-            lv_obj_add_flag(id(fcn_pill), LV_OBJ_FLAG_HIDDEN);
+            ui_hide(id(fcn_pill), true);
             for (int k2 = 0; k2 < 12; k2++) {
-              if (!show || fcn_pos[k2] < 0) { lv_obj_add_flag(fcn[k2], LV_OBJ_FLAG_HIDDEN); continue; }
+              if (!show || fcn_pos[k2] < 0) { ui_hide(fcn[k2], true); continue; }
               float a = (270.0f + fcn_pos[k2] * stepd) * 3.14159265f / 180.0f;
               int x = (int) lroundf(cosf(a) * rn), y = (int) lroundf(sinf(a) * rn);
               lv_label_set_text(fcn[k2], fcn_txt[k2].c_str());
               lv_obj_set_style_text_color(fcn[k2], k2 == 0 ? C_T1 : (kind == 10 && fcn_wet[k2] ? C_ACC : C_T2), 0);
               lv_obj_align(fcn[k2], LV_ALIGN_CENTER, x, y);
-              lv_obj_remove_flag(fcn[k2], LV_OBJ_FLAG_HIDDEN);
+              ui_hide(fcn[k2], false);
               if (k2 == 0) {                                       // "teraz": pigułka pod węzłem
                 lv_obj_update_layout(fcn[k2]);
                 const int pw = lv_obj_get_width(fcn[k2]) + 18, ph = lv_obj_get_height(fcn[k2]) + 8;
@@ -930,20 +930,20 @@ script:
                 lv_obj_set_style_radius(id(fcn_pill), ph > 32 ? 12 : ph / 2, 0);   // dwie linie (dni): zaokrąglony prostokąt, nie koło
                 lv_obj_set_style_bg_color(id(fcn_pill), lv_color_mix(C_ACC, BLACK, 80), 0);
                 lv_obj_align(id(fcn_pill), LV_ALIGN_CENTER, x, y);
-                lv_obj_remove_flag(id(fcn_pill), LV_OBJ_FLAG_HIDDEN);
+                ui_hide(id(fcn_pill), false);
               }
             }
             lv_obj_set_width(id(lbl_name), FC ? ${g_w_r3_fc} : ${g_w_r3});
           }
           // --- Pigułka ---
-          if (badge.empty()) lv_obj_add_flag(id(pill), LV_OBJ_FLAG_HIDDEN);
+          if (badge.empty()) ui_hide(id(pill), true);
           else {
             lv_color_t pc = badge_lvl == 1 ? C_WARN : (badge_lvl == 2 ? C_ERR : (badge_lvl == 3 ? C_ACC_HI : (badge_lvl == 4 ? lv_color_hex(${c_import}) : C_T2)));
             lv_color_t pb = badge_lvl == 0 ? C_IDLE : lv_color_mix(pc, BLACK, 56);
             lv_label_set_text(id(pill_lbl), (std::string(alert_glyph(badge_lvl == 1 || badge_lvl == 2 ? badge_lvl : 0)) + badge).c_str());
             lv_obj_set_style_text_color(id(pill_lbl), pc, 0);
             lv_obj_set_style_bg_color(id(pill), pb, 0);
-            lv_obj_remove_flag(id(pill), LV_OBJ_FLAG_HIDDEN);
+            ui_hide(id(pill), false);
           }
 
           // --- Nazwa grupy; w układzie A dodatkowo chip + szewrony + pager ---
@@ -954,24 +954,24 @@ script:
           lv_obj_set_style_bg_color(id(bar_group), lv_color_mix(C_ACC, BLACK, 64), 0);
           lv_obj_set_style_text_color(id(bar_prev), grp_focus ? C_ACC : C_T3, 0);
           lv_obj_set_style_text_color(id(bar_next), grp_focus ? C_ACC : C_T3, 0);
-          if (SINGLE && std::max(1, xmb::group_count) > 1) { lv_obj_remove_flag(id(bar_prev), LV_OBJ_FLAG_HIDDEN); lv_obj_remove_flag(id(bar_next), LV_OBJ_FLAG_HIDDEN); }
-          else { lv_obj_add_flag(id(bar_prev), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(bar_next), LV_OBJ_FLAG_HIDDEN); }
+          if (SINGLE && std::max(1, xmb::group_count) > 1) { ui_hide(id(bar_prev), false); ui_hide(id(bar_next), false); }
+          else { ui_hide(id(bar_prev), true); ui_hide(id(bar_next), true); }
           lv_obj_t *pips[8] = { id(pip_0), id(pip_1), id(pip_2), id(pip_3), id(pip_4), id(pip_5), id(pip_6), id(pip_7) };
           for (int i = 0; i < 8; i++) {
-            if (!SINGLE || i >= std::max(1, xmb::group_count)) { lv_obj_add_flag(pips[i], LV_OBJ_FLAG_HIDDEN); continue; }
+            if (!SINGLE || i >= std::max(1, xmb::group_count)) { ui_hide(pips[i], true); continue; }
             lv_obj_set_x(pips[i], (int) roundf((i - (std::max(1, xmb::group_count) - 1) / 2.0f) * 16));
             lv_color_t pcol = (i == g) ? (grp_focus ? C_ACC_HI : C_T2) : lv_color_mix(C_T3, BLACK, 110);
             lv_obj_set_style_bg_color(pips[i], pcol, 0);
-            lv_obj_remove_flag(pips[i], LV_OBJ_FLAG_HIDDEN);
+            ui_hide(pips[i], false);
           }
 
           // --- Pierścień treści ---
           if (ZOOM) {
             // układ zoom: rysowany przez ring.h (kawałki z ciasnym przycięciem, patrz komentarz w ring.h)
-            if (ring::S.obj == nullptr) { lv_obj_remove_flag(id(ring_canvas), LV_OBJ_FLAG_HIDDEN); ring::init(id(ring_canvas), ${zoom_perf} == 1, ${ring_nb}, ${ring_inv_grp}, ${arc_d} / 2, ${ring_direct} ? static_cast<esphome::display::Display *>(id(main_display)) : nullptr, ${display_big_endian}); }
-            lv_obj_add_flag(id(arc_val), LV_OBJ_FLAG_HIDDEN);
-            lv_obj_add_flag(id(arc_base), LV_OBJ_FLAG_HIDDEN);
-            lv_obj_add_flag(id(dot_cur), LV_OBJ_FLAG_HIDDEN);
+            if (ring::S.obj == nullptr) { ui_hide(id(ring_canvas), false); ring::init(id(ring_canvas), ${zoom_perf} == 1, ${ring_nb}, ${ring_inv_grp}, ${arc_d} / 2, ${ring_direct} ? static_cast<esphome::display::Display *>(id(main_display)) : nullptr, ${display_big_endian}); }
+            ui_hide(id(arc_val), true);
+            ui_hide(id(arc_base), true);
+            ui_hide(id(dot_cur), true);
             ring::Content cn;
             cn.mode = ring_mode;
             cn.width = edit ? ${arc_w_edit} : ${arc_w};
@@ -998,7 +998,7 @@ script:
             if (has_arc) {
               if (pct < 0) pct = 0;
               if (pct > 100) pct = 100;
-              lv_obj_remove_flag(id(arc_val), LV_OBJ_FLAG_HIDDEN);
+              ui_hide(id(arc_val), false);
               lv_arc_set_value(id(arc_val), (int) roundf(unavailable ? 0 : pct));
               int w = edit ? ${arc_w_edit} : ${arc_w};
               lv_obj_set_style_arc_width(id(arc_val), w, LV_PART_MAIN);
@@ -1006,17 +1006,17 @@ script:
               lv_obj_set_style_arc_color(id(arc_val), edit ? C_ACC_HI : C_ACC, LV_PART_INDICATOR);
               lv_obj_set_style_arc_opa(id(arc_val), unavailable ? LV_OPA_TRANSP : (edit ? LV_OPA_COVER : LV_OPA_80), LV_PART_INDICATOR);
             } else {
-              lv_obj_add_flag(id(arc_val), LV_OBJ_FLAG_HIDDEN);
+              ui_hide(id(arc_val), true);
             }
             // --- Pełny okrąg pod łukiem wartości / stan boolean ---
-            if (ring_mode == 0) lv_obj_add_flag(id(arc_base), LV_OBJ_FLAG_HIDDEN);
+            if (ring_mode == 0) ui_hide(id(arc_base), true);
             else {
               int w = edit ? ${arc_w_edit} : ${arc_w};
               lv_color_t c = (ring_mode == 1) ? lv_color_hex(${c_offscale}) : ((ring_mode == 3) ? lv_color_hex(${c_track}) : C_ACC);
               lv_obj_set_style_arc_width(id(arc_base), w, LV_PART_MAIN);
               lv_obj_set_style_arc_color(id(arc_base), c, LV_PART_MAIN);
               lv_obj_set_style_arc_opa(id(arc_base), (ring_mode == 4) ? LV_OPA_50 : (ring_mode == 2 ? LV_OPA_80 : LV_OPA_COVER), LV_PART_MAIN);
-              lv_obj_remove_flag(id(arc_base), LV_OBJ_FLAG_HIDDEN);
+              ui_hide(id(arc_base), false);
             }
             // Znacznik temperatury zadanej: kropka na środku grubości łuku wartości (łuk = aktualna)
             if (has_arc && !std::isnan(cur_pct)) {
@@ -1028,9 +1028,9 @@ script:
               int d = w + 4;
               lv_obj_set_size(id(dot_cur), d, d);
               lv_obj_align(id(dot_cur), LV_ALIGN_CENTER, (int) lroundf(cosf(a) * rm), (int) lroundf(sinf(a) * rm));
-              lv_obj_remove_flag(id(dot_cur), LV_OBJ_FLAG_HIDDEN);
+              ui_hide(id(dot_cur), false);
             } else {
-              lv_obj_add_flag(id(dot_cur), LV_OBJ_FLAG_HIDDEN);
+              ui_hide(id(dot_cur), true);
             }
 
           }
@@ -1045,7 +1045,7 @@ script:
                                     id(gseg_8), id(gseg_9), id(gseg_10), id(gseg_11), id(gseg_12), id(gseg_13), id(gseg_14), id(gseg_15) };
             float gspan = 360.0f / std::max(1, xmb::group_count);
             for (int i = 0; i < 16; i++) {
-              if (!DUAL || i >= std::max(1, xmb::group_count)) { lv_obj_add_flag(gsegs[i], LV_OBJ_FLAG_HIDDEN); continue; }
+              if (!DUAL || i >= std::max(1, xmb::group_count)) { ui_hide(gsegs[i], true); continue; }
               float a0 = 270.0f + i * gspan + ${ring_gap} / 2.0f;
               float a1 = a0 + gspan - ${ring_gap};
               lv_arc_set_bg_angles(gsegs[i], ((int) roundf(a0)) % 360, ((int) roundf(a1)) % 360);
@@ -1057,14 +1057,14 @@ script:
               else if (gf) c = (lvl == 0) ? C_ACC : lv_color_mix(C_ACC, BLACK, 90);
               lv_obj_set_style_arc_color(gsegs[i], c, LV_PART_MAIN);
               lv_obj_set_style_arc_width(gsegs[i], (gf && lvl == 0) ? ${grp_w_focus} : ${grp_w}, LV_PART_MAIN);
-              lv_obj_remove_flag(gsegs[i], LV_OBJ_FLAG_HIDDEN);
+              ui_hide(gsegs[i], false);
             }
 
             // --- Pierścień encji: N równych łuków + mały segment "powrót do grup" u góry (12 stopni) ---
             lv_obj_t *segs[NSEG] = { id(seg_0), id(seg_1), id(seg_2), id(seg_3), id(seg_4), id(seg_5) };
             float span = (360.0f - 20.0f) / n;
             for (int i = 0; i < NSEG; i++) {
-              if (i >= n) { lv_obj_add_flag(segs[i], LV_OBJ_FLAG_HIDDEN); continue; }
+              if (i >= n) { ui_hide(segs[i], true); continue; }
               float a0 = 280.0f + i * span + ${ring_gap} / 2.0f;
               float a1 = a0 + span - ${ring_gap};
               lv_arc_set_bg_angles(segs[i], ((int) roundf(a0)) % 360, ((int) roundf(a1)) % 360);
@@ -1076,15 +1076,15 @@ script:
               else if (focus) c = deep ? C_ACC_HI : (lvl == 0 ? lv_color_mix(C_ACC, BLACK, 90) : C_ACC);
               lv_obj_set_style_arc_color(segs[i], c, LV_PART_MAIN);
               lv_obj_set_style_arc_width(segs[i], (focus && lvl > 0) ? ${ring_w_focus} : ${ring_w}, LV_PART_MAIN);
-              lv_obj_remove_flag(segs[i], LV_OBJ_FLAG_HIDDEN);
+              ui_hide(segs[i], false);
             }
             lv_obj_set_style_arc_color(id(seg_back), back ? C_T2 : C_IDLE, LV_PART_MAIN);
             lv_obj_set_style_arc_width(id(seg_back), back ? ${ring_w_focus} : ${ring_w}, LV_PART_MAIN);
-            lv_obj_remove_flag(id(seg_back), LV_OBJ_FLAG_HIDDEN);
+            ui_hide(id(seg_back), false);
           }
           // ===== Układ zoom: jeden pierścień rysowany przez ring.h (animacja, przycinanie do kubełków 30°) =====
           if (ZOOM) {
-            lv_obj_remove_flag(id(ring_canvas), LV_OBJ_FLAG_HIDDEN);
+            ui_hide(id(ring_canvas), false);
             if (ring::S.obj == nullptr) ring::init(id(ring_canvas), ${zoom_perf} == 1, ${ring_nb}, ${ring_inv_grp}, ${arc_d} / 2, ${ring_direct} ? static_cast<esphome::display::Display *>(id(main_display)) : nullptr, ${display_big_endian});
             const int G = std::max(1, xmb::group_count);
             const float gap = ${ring_gap};
@@ -1188,7 +1188,7 @@ script:
             }
             ring::apply(ta0, tl, tv, tc, tw, zoomed, ${zoom_anim_ms});
           } else {
-            lv_obj_add_flag(id(ring_canvas), LV_OBJ_FLAG_HIDDEN);
+            ui_hide(id(ring_canvas), true);
           }
           // --- Stan dla wskaźników poza ekranem (pierścień LED) ---
           {

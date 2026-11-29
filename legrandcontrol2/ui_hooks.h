@@ -2,6 +2,7 @@
 #pragma once
 #include <cstdint>
 #include <cmath>
+#include "lvgl.h"
 #include "esphome/components/legrandcontrol/registry.h"   // MAX_ITEMS, MAX_GROUPS, xmb::, xi()
 #include <string>
 #include <cctype>
@@ -46,4 +47,13 @@ inline void (*ui_state_fn)(const UiState &) = nullptr;
 inline void ui_state_publish() {
   ui_state.seq++;
   if (ui_state_fn != nullptr) ui_state_fn(ui_state);
+}
+// Ukrycie / pokazanie widżetu: lv_obj_set_hidden() w LVGL 9.6+ (ESPHome 2026.11+), flaga HIDDEN w starszych.
+inline void ui_hide(lv_obj_t *o, bool h) {
+#if LVGL_VERSION_MAJOR > 9 || (LVGL_VERSION_MAJOR == 9 && LVGL_VERSION_MINOR >= 6)
+  lv_obj_set_hidden(o, h);
+#else
+  if (h) lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
+  else lv_obj_remove_flag(o, LV_OBJ_FLAG_HIDDEN);
+#endif
 }

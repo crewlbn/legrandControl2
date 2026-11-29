@@ -283,8 +283,8 @@ script:
           lv_obj_set_style_text_color(id(saver_info), ic, 0);
           if (lvl > 0) {
             lv_obj_set_style_arc_color(id(saver_ring), ic, LV_PART_MAIN);
-            lv_obj_remove_flag(id(saver_ring), LV_OBJ_FLAG_HIDDEN);
-          } else lv_obj_add_flag(id(saver_ring), LV_OBJ_FLAG_HIDDEN);
+            ui_hide(id(saver_ring), false);
+          } else ui_hide(id(saver_ring), true);
   - id: saver_start
     mode: single
     then:
