@@ -4,6 +4,7 @@ globals:
 sensor:
   - platform: rotary_encoder
     name: "Knob Encoder"
+    internal: true         # bez encji w HA (stan co ząbek zaśmiecał historię i logi)
     id: rotary_counter
     pin_a:
       number: GPIO10
@@ -51,6 +52,7 @@ binary_sensor:
       mode: { input: true, pullup: true }
       inverted: true
     name: "Knob Button"
+    internal: true
     filters:
       - delayed_on: 20ms
     on_multi_click:
