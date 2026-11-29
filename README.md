@@ -1,4 +1,4 @@
-# legrandControl2 (POC)
+# legrandControl2
 
 Konfiguracja **ESPHome** z interfejsem **LVGL** dla bezdotykowego kontrolera obrotowego: **ESP32-S3-N16R8**, okrągły ekran **360×360 px** (**1.8" BOE ST77916** albo **2.1" GC9B72**), enkoder z przyciskiem i pierścień **8 × WS2812B** pod pokrętłem. Integracja z **Home Assistant** przez API ESPHome. Styl OLED Stealth, nawigacja XMB na pierścieniu (układ zoom).
 
