@@ -1,4 +1,4 @@
-// Wywóz śmieci (templates/waste_group.yaml + templates/waste.yaml): daty z sensorów integracji
+// Wywóz śmieci (grupa type: waste): daty z sensorów integracji
 // Waste Collection Schedule (HACS, stan np. "on Wed, 09.12.2026"), daty względne i przypomnienia.
 #pragma once
 #include <cstdio>
@@ -57,7 +57,7 @@ inline std::string join(const std::vector<std::string> &n, size_t max_len = 22) 
   snprintf(b, sizeof(b), " +%d", (int) n.size() - 1);
   return n[0] + b;
 }
-// Ustawienia (templates/waste_group.yaml)
+// Ustawienia (komponent legrandcontrol)
 inline int grp = -1;            // grupa ŚMIECI
 inline int today_until = 8;     // "DZIŚ" do tej godziny (odbiór rano)
 inline int wake_hour = 18;      // od tej godziny dzień przed wywozem przypomnienie budzi ekran
