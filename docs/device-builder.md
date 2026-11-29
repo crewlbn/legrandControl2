@@ -12,10 +12,10 @@ substitutions:
   led_top: "0"                     # pierścień LED (docs/hardware.md)
 
 external_components:               # komponent legrandcontrol z repozytorium
-  - source: github://<konto>/<repo>@v1.1.0
+  - source: github://crewlbn/legrandControl2@v1.1.0
     components: [legrandcontrol]
 packages:                          # silnik z tego samego repozytorium i wersji
-  legrandcontrol: github://<konto>/<repo>/legrandcontrol.yaml@v1.1.0
+  legrandcontrol: github://crewlbn/legrandControl2/legrandcontrol.yaml@v1.1.0
 
 legrandcontrol:
   saver: { temp_in: climate.salon, temp_in_attribute: current_temperature, temp_out: sensor.temperatura_zewnetrzna }
@@ -29,7 +29,7 @@ legrandcontrol:
           title: STÓŁ
     - type: settings
 ```
-Repozytorium nie zawiera własnego adresu: komponent i silnik wskazuje plik urządzenia, zawsze w tej samej wersji (`@v1.1.0`). Inny serwer git (np. Gitea): zamiast skrótu `github://` pełna forma
+Repozytorium nie zawiera własnego adresu: komponent i silnik wskazuje plik urządzenia, zawsze w tej samej wersji (`@v1.1.0`). Repozytorium: [github.com/crewlbn/legrandControl2](https://github.com/crewlbn/legrandControl2). Fork albo inny serwer git (np. Gitea): zamiast skrótu `github://` pełna forma
 ```yaml
 external_components:
   - source: { type: git, url: https://<serwer>/<konto>/<repo>.git, ref: v1.1.0 }

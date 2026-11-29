@@ -9,7 +9,7 @@ cp devices/example.yaml devices/salon.yaml        # nowe urządzenie (plik poza 
 esphome run devices/salon.yaml                    # kompilacja i wgranie
 esphome -s platform sim run devices/salon.yaml    # symulator (macOS, SDL2)
 ```
-ESPHome Device Builder (bez kopii repozytorium): [docs/device-builder.md](docs/device-builder.md).
+ESPHome Device Builder (bez kopii repozytorium, komponent i silnik z [github.com/crewlbn/legrandControl2](https://github.com/crewlbn/legrandControl2)): [docs/device-builder.md](docs/device-builder.md).
 
 ## Dokumentacja
 | Plik | Zawartość |
