@@ -11,7 +11,8 @@ Grupy specjalne i funkcje urządzenia. Jak je dodać do urządzenia: [configurat
 Grupa ENERGIA (`templates/energy_group.yaml`) pokazuje stan bieżący z sensorów mocy w HA (kW), np. FoxESS: `grid_consumption_power` (pobór), `feedin_power` (oddawanie), `pv_power`, `load_power`, `energy_generated` (kWh dziś). Ten sam model działa z innym źródłem (Modbus, licznik Shelly), wystarczy zmienić id encji.
 * **SIEĆ:** łuk dwukierunkowy na skali 270°, zero u góry: pobór rośnie w lewo (koral, nie czerwień alarmu), oddawanie w prawo (kolor akcentu). Skala pierwiastkowa (małe moce widoczne), koniec łuku = `import_max` / `export_max`. Szara kreska = bilans sprzed `trend_min` minut (urządzenie trzyma bufor próbek), więc trend widać po położeniu łuku względem kreski. Środek: moc bez znaku, `POBÓR` / `ODDAWANIE` / `BILANS ZEROWY`, podpis `PV · DOM`.
 * **Podpowiedź:** `NADWYŻKA` przy oddawaniu od `surplus_kw` (dobry moment na pranie), `DUŻY POBÓR` od `import_warn_kw` (wstrzymaj duże odbiorniki), histereza `hyst_kw`. Widać ją w pigułce SIECI, w statusie grupy, na wygaszaczu (po alarmach i śmieciach) i w tle pierścienia LED (nadwyżka: akcent jaśniej, duży pobór: koral). Nie budzi ekranu.
-* **PRODUKCJA** (gdy `pv`) i **ZUŻYCIE** (gdy `load`): łuk 0..`pv_max` / `load_max`, podpis `DZIŚ 11.4 kWh` i udział paneli w zużyciu.
+* **PRODUKCJA** (gdy `pv`): łuk liniowy 0..`pv_max`, podpis `DZIŚ 11.4 kWh`.
+* **ZUŻYCIE** (gdy `load`): łuk liniowy 0..`load_max` z dwóch odcinków: najpierw część pokrywana przez panele (akcent), dalej część z sieci (koral); podpis `PANELE 0.4 · SIEĆ 1.8 kW` (albo `PANELE 100 %`).
 * **Brak danych:** brak nowej wartości przez `stale_min` minut albo encja niedostępna (np. inwerter wyłączony w nocy, dane z chmury): łuk znika, `--`, `BRAK DANYCH`, `DANE Z 22:10`; podpowiedź znika. To nie jest alarm.
 * **Magazyn energii:** planowany (`battery_power`, `battery_soc`), jeszcze bez obsługi.
 

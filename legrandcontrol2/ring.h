@@ -62,6 +62,7 @@ struct State {
 struct Content {
   int mode = 0;
   float pct = 0;             // wypełnienie skali 0-100 (tryb 1)
+  float pct2 = NAN;          // tryb 1: drugi odcinek pct..pct2 w kolorze c_neg (np. zużycie: panele + sieć)
   bool fill = true;          // tryb 1: rysuj wypełnienie
   float dot = NAN;           // tryb 1: kreska (np. temperatura zadana), 0-100
   int width = 10;
@@ -330,6 +331,10 @@ inline void draw_content(const Target &t, float cx, float cy) {
     band(t, cx, cy, rr, w, 135.0f, 270.0f, C.c_track, 255);      // skala
     float p = C.pct < 0 ? 0 : (C.pct > 100 ? 100 : C.pct);
     if (C.fill && p > 0.05f) band(t, cx, cy, rr, w, 135.0f, p * 2.7f, C.c_fill, 255);
+    if (C.fill && !std::isnan(C.pct2)) {
+      float p2 = C.pct2 > 100 ? 100 : C.pct2;
+      if (p2 - p > 0.05f) band(t, cx, cy, rr, w, 135.0f + p * 2.7f, (p2 - p) * 2.7f, C.c_neg, 255);
+    }
     if (!std::isnan(C.dot)) {                                       // kreska (np. temperatura zadana termostatu)
       float q = C.dot < 0 ? 0 : (C.dot > 100 ? 100 : C.dot);
       float a = 135.0f + q * 2.7f;
@@ -587,6 +592,7 @@ inline void set_content(const Content &n) {
   bool look = (o.mode != n.mode || o.width != n.width || o.c_fill != n.c_fill || o.c_track != n.c_track ||
                o.c_off != n.c_off || o.fill != n.fill || o.fn != n.fn || o.c_tick != n.c_tick || o.fnow != n.fnow ||
                memcmp(o.fcol, n.fcol, sizeof(o.fcol)) != 0 || memcmp(o.fbar, n.fbar, sizeof(o.fbar)) != 0 ||
+               std::isnan(o.pct2) != std::isnan(n.pct2) || (!std::isnan(n.pct2) && (fabsf(o.pct2 - n.pct2) > 0.01f || fabsf(o.pct - n.pct) > 0.01f || o.c_neg != n.c_neg)) ||
                (n.mode == 8 && (o.c_neg != n.c_neg || std::isnan(o.bi) != std::isnan(n.bi) || std::isnan(o.bi_prev) != std::isnan(n.bi_prev) ||
                                 fabsf(o.bi - n.bi) > 0.001f || fabsf(o.bi_prev - n.bi_prev) > 0.001f)));
   if (look) {

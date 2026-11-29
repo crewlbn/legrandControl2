@@ -393,6 +393,7 @@ script:
           int choice_n = 0, choice_sel = -1;   // tryb 6
           float hue_dot = NAN;                 // tryb 7
           float en_bi = NAN, en_bi_prev = NAN; // tryb 8 (energia)
+          float pct_b = NAN;                   // tryb 1: koniec drugiego odcinka (zużycie z sieci)
           std::string caption;                 // mały napis nad ikoną (pomieszczenie, WI-FI)
           lv_color_t big_col = C_T2;
           float cur_pct = NAN;   // termostat: temperatura zadana na łuku (biała kreska)
@@ -618,12 +619,23 @@ script:
               has_arc = true;
               const float val = (kind == 16) ? energy::pv : energy::load;
               const float mx = (kind == 16) ? energy::pv_max : energy::load_max;
-              if (!stl && !std::isnan(val)) { hero = energy::kw(val); pct = energy::frac(val, mx) * 100.0f; }
+              if (!stl && !std::isnan(val)) {                    // skala liniowa
+                hero = energy::kw(val);
+                const float q = mx > 0 ? fminf(fmaxf(val / mx, 0.0f), 1.0f) * 100.0f : 0.0f;
+                pct = q;
+                if (kind == 17) {                                // zużycie: część z paneli (akcent), reszta z sieci (koral)
+                  const float pvp = std::isnan(energy::pv) ? 0.0f : fminf(fmaxf(energy::pv, 0.0f), val);
+                  pct = mx > 0 ? fminf(pvp / mx, 1.0f) * 100.0f : 0.0f;
+                  pct_b = q;
+                }
+              }
               if (stl) ctx = "BRAK DANYCH";
               else if (kind == 16) ctx = std::isnan(energy::pv_today) ? std::string("PANELE") : "DZIŚ " + energy::kw(energy::pv_today) + " kWh";
               else if (!std::isnan(energy::load) && energy::load > 0.05f && !std::isnan(energy::pv)) {
-                int share = (int) lroundf(fminf(energy::pv, energy::load) / energy::load * 100.0f);
-                snprintf(buf, sizeof(buf), "Z PANELI %d %%", share); ctx = buf;
+                const float pvp = fminf(fmaxf(energy::pv, 0.0f), energy::load);
+                int share = (int) lroundf(pvp / energy::load * 100.0f);
+                ctx = "PANELE " + energy::kw(pvp) + " · SIEĆ " + energy::kw(energy::load - pvp) + " kW";
+                if (share >= 100) { snprintf(buf, sizeof(buf), "PANELE 100 %%"); ctx = buf; }
               } else ctx = "DOM";
               unavailable = stl;
             }
@@ -1005,6 +1017,7 @@ script:
             if (ring_mode == 6) { cn.fn = choice_n; cn.fnow = choice_sel; }
             if (ring_mode == 7) cn.dot = hue_dot;
             if (ring_mode == 8) { cn.bi = en_bi; cn.bi_prev = en_bi_prev; cn.c_neg = ${c_import}; }
+            if (ring_mode == 1 && !std::isnan(pct_b)) { cn.pct2 = pct_b; cn.c_neg = ${c_import}; }
             if (ring_mode == 5) {
               cn.fn = fcc.fn; cn.c_tick = fcc.c_tick; cn.c_fill = fcc.c_fill; cn.fnow = fcn_pos[0];
               if (cn.fnow >= 0 && fcc.fcol[cn.fnow] && !fc::thermal) fcc.fcol[cn.fnow] = fcc.c_fill;   // "teraz": pełny akcent
@@ -1229,6 +1242,7 @@ script:
             }
             u.ha_online = online; u.wifi_ok = id(wifi_ok); u.saver = false;
             u.bi = (ring_mode == 8) ? en_bi : NAN;
+            u.pct2 = (ring_mode == 1) ? pct_b : NAN;
             u.energy_hint = energy::hint_now(millis());
             ui_state_publish();
           }
