@@ -10,3 +10,4 @@ secrets.yaml
 # Stare położenie konfiguracji (przed devices/)
 /legrandcontrol2.yaml
 /entities/
+__pycache__/
