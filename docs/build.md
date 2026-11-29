@@ -20,13 +20,12 @@ Po pierwszym starcie dodaj urządzenie w Home Assistant (*Ustawienia → Urządz
 Nazwy i pomieszczenia z HA wymagają skryptu `docs/ha/legrandcontrol_meta.yaml` ([configuration.md](configuration.md#napisy-nazwa-pomieszczenie-podpis)).
 
 ## Szyfrowanie API
-Bez szyfrowania Device Builder ostrzega „API is enabled without encryption”. Dopisz w pliku urządzenia (łączy się z `api:` silnika):
+API jest zawsze szyfrowane (`api: encryption: {}` w `platform_esp32.yaml`), bez klucza w plikach: urządzenie startuje bez klucza, a HA ustawia go przy dodaniu urządzenia (*Ustawienia → Urządzenia i usługi → ESPHome → Dodaj*). Urządzenie dodane wcześniej bez szyfrowania: usuń je z HA i dodaj ponownie. Własny klucz zamiast tego (np. przy innym kliencie API) w pliku urządzenia:
 ```yaml
 api:
   encryption:
-    key: !secret legrandcontrol2_api_key   # klucz: openssl rand -base64 32 (osobny dla każdego urządzenia)
+    key: !secret salon_api_key   # openssl rand -base64 32
 ```
-Po wgraniu HA poprosi o klucz przy połączeniu z urządzeniem (*Ustawienia → Urządzenia i usługi → ESPHome → Skonfiguruj*).
 
 ## Symulator
 ```bash

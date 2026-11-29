@@ -13,6 +13,7 @@ logger:
   level: INFO
   #hardware_uart: UART0
 api:
+  encryption: {}        # szyfrowanie API; klucz ustawia HA przy dodaniu urządzenia (można podać własny: api: encryption: key:)
 ota:
   - platform: esphome
 wifi:

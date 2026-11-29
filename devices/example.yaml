@@ -16,7 +16,8 @@ external_components:
 packages:
   engine: !include ../legrandcontrol2/engine.yaml
 
-# api:                                  # szyfrowanie API (zalecane, docs/build.md)
+# API jest szyfrowane; klucz ustawia HA przy dodaniu urządzenia. Własny klucz (docs/build.md):
+# api:
 #   encryption:
 #     key: !secret salon_api_key
 
