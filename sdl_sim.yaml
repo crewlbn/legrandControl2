@@ -69,6 +69,13 @@ script:
             }
           }
           id(wifi_ssid) = "Dom_5G"; id(wifi_ip) = "192.168.1.47"; id(wifi_rssi) = -61;   // Wi-Fi
+          {                                             // energia: oddawanie 2.4 kW (5 min temu 1.6 kW), PV 3.1 kW, dom 0.7 kW
+            const uint32_t m = millis();
+            energy::buf.clear();
+            energy::buf.push_back({m - 300001u, -1.6f});   // próbka sprzed 5 min (arytmetyka bez znaku)
+            energy::imp = 0; energy::exp_ = 2.4f; energy::on_grid(m, cal::now());
+            energy::pv = 3.1f; energy::load = 0.7f; energy::pv_today = 11.4f;
+          }
           id(saver_t_in) = 21.4f;                       // wygaszacz: temperatury
           id(saver_t_out) = 7.3f;
           {                                             // prognoza: punkty godzinowe i dzienne

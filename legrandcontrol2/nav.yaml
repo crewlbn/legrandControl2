@@ -4,7 +4,7 @@
 # Encje: indeks płaski e = grupa*12 + numer w grupie (max 16 grup x 12 pozycji, MAX_ITEMS w ui_hooks.h); grupy i pozycje
 # rejestrują się w kolejności wpisów w devices/<nazwa>/groups.yaml (xmb_group / xmb_item). cur_item = -1 to pozycja "powrót do grup" (segment u góry pierścienia encji)..
 # Grupy (group_kind): 0 zwykła, 1 kalendarz, 2 akcja WYGASZACZ (OK na ekranie grup włącza wygaszacz).
-# Rodzaje (ent_kind): 0 przełącznik, 1 ściemniacz, 2 roleta, 3 garaż, 4 termostat, 5 czujnik, 6 łącze (HA/Wi-Fi), 7 ustawienie (number), 8 prognoza: temperatura 12 h, 9 prognoza: dni, 10 prognoza: opady 12 h, 11 kolor akcentu, 12 lokalny przełącznik, 13 akcja grupy WYGASZACZ, 14 frakcja wywozu śmieci.
+# Rodzaje (ent_kind): 0 przełącznik, 1 ściemniacz, 2 roleta, 3 garaż, 4 termostat, 5 czujnik, 6 łącze (HA/Wi-Fi), 7 ustawienie (number), 8 prognoza: temperatura 12 h, 9 prognoza: dni, 10 prognoza: opady 12 h, 11 kolor akcentu, 12 lokalny przełącznik, 13 akcja grupy WYGASZACZ, 14 frakcja wywozu śmieci, 15 energia: sieć, 16 produkcja, 17 zużycie.
 globals:
   - { id: nav_level, type: int, restore_value: no, initial_value: '0' }
   - { id: cur_group, type: int, restore_value: no, initial_value: '0' }
@@ -62,6 +62,7 @@ esphome:
     - ui_hooks.h
     - accent.h
     - waste.h
+    - energy.h
   on_boot:
     - priority: 590                  # po rejestracji grup i pozycji (600): liczba grup i pozycji
       then:
@@ -391,11 +392,12 @@ script:
           int ring_mode = 0;     // 0 brak okręgu, 1 wartość (270 stopni + dół poza skalą), 2 zapalony, 3 zgaszony, 4 w ruchu (przygaszony), 6 wybór opcji, 7 koło barw
           int choice_n = 0, choice_sel = -1;   // tryb 6
           float hue_dot = NAN;                 // tryb 7
+          float en_bi = NAN, en_bi_prev = NAN; // tryb 8 (energia)
           std::string caption;                 // mały napis nad ikoną (pomieszczenie, WI-FI)
           lv_color_t big_col = C_T2;
           float cur_pct = NAN;   // termostat: temperatura zadana na łuku (biała kreska)
           float pct = 0;
-          bool unavailable = !back && !CAL && (kind != 6) && (kind != 7) && (kind != 8) && (kind != 9) && (kind != 10) && (kind != 11) && (kind != 12) && (kind != 14) && (!online || st == -1);
+          bool unavailable = !back && !CAL && (kind != 6) && (kind != 7) && (kind != 8) && (kind != 9) && (kind != 10) && (kind != 11) && (kind != 12) && (kind != 14) && (kind < 15) && (!online || st == -1);
           const bool FC = (kind == 8 || kind == 9 || kind == 10);   // prognoza: 8 temperatura, 10 opady (12 h), 9 dni
           char buf[192];
           float v = id(ent_val)[e];
@@ -589,6 +591,43 @@ script:
                 }
               }
             }
+          } else if (kind >= 15 && kind <= 17) {                 // energia: sieć (łuk dwukierunkowy), produkcja, zużycie
+            const uint32_t nowm = millis();
+            const bool stl = energy::stale(nowm) || !online;
+            unit = "kW";
+            if (kind == 15) {
+              ring_mode = 8;
+              const float nt = energy::net();
+              if (stl) {
+                name = "BRAK DANYCH";
+                if (energy::t_grid_wall) ctx = "DANE Z " + cal::hhmm(energy::t_grid_wall); else ctx = "--";
+              } else {
+                hero = energy::kw(fabsf(nt));
+                name = (fabsf(nt) < 0.05f) ? "BILANS ZEROWY" : (nt > 0 ? "POBÓR" : "ODDAWANIE");
+                en_bi = energy::bi(nt);
+                en_bi_prev = energy::bi(energy::prev(nowm));
+                std::string c2;
+                if (!std::isnan(energy::pv)) c2 = "PV " + energy::kw(energy::pv) + " kW";
+                if (!std::isnan(energy::load)) c2 += (c2.empty() ? "" : "  ·  ") + std::string("DOM ") + energy::kw(energy::load) + " kW";
+                ctx = c2;
+                const int hn = energy::hint_now(nowm);
+                if (hn == 1) { badge = "NADWYŻKA"; badge_lvl = 3; }
+                else if (hn == 2) { badge = "DUŻY POBÓR"; badge_lvl = 4; }
+              }
+            } else {
+              has_arc = true;
+              const float val = (kind == 16) ? energy::pv : energy::load;
+              const float mx = (kind == 16) ? energy::pv_max : energy::load_max;
+              if (!stl && !std::isnan(val)) { hero = energy::kw(val); pct = energy::frac(val, mx) * 100.0f; }
+              if (stl) ctx = "BRAK DANYCH";
+              else if (kind == 16) ctx = std::isnan(energy::pv_today) ? std::string("PANELE") : "DZIŚ " + energy::kw(energy::pv_today) + " kWh";
+              else if (!std::isnan(energy::load) && energy::load > 0.05f && !std::isnan(energy::pv)) {
+                int share = (int) lroundf(fminf(energy::pv, energy::load) / energy::load * 100.0f);
+                snprintf(buf, sizeof(buf), "Z PANELI %d %%", share); ctx = buf;
+              } else ctx = "DOM";
+              unavailable = stl;
+            }
+            if (kind == 15) unavailable = stl;
           } else if (kind == 14) {                               // wywóz śmieci: data względna, data, przypomnienie
             const int64_t now = cal::now();
             const int ymd = id(ent_raw)[e], d = waste::days_to(ymd, now);
@@ -699,6 +738,17 @@ script:
                 parts.push_back(fc::rain_summary(cal::now(), true));
               }
               if (links && parts.empty()) parts.push_back(links_ok == links ? "POŁĄCZONO" : "BRAK POŁĄCZENIA");
+              if (g == energy::grp) {                           // energia: podpowiedź albo kierunek i moc
+                parts.clear();
+                const uint32_t nowm = millis();
+                const float nt = energy::net();
+                const int hn = energy::hint_now(nowm);
+                if (energy::stale(nowm)) parts.push_back("BRAK DANYCH");
+                else if (hn == 1) parts.push_back("NADWYŻKA " + energy::kw(-nt) + " kW");
+                else if (hn == 2) parts.push_back("DUŻY POBÓR " + energy::kw(nt) + " kW");
+                else if (fabsf(nt) < 0.05f) parts.push_back("BILANS ZEROWY");
+                else parts.push_back((nt > 0 ? "POBÓR " : "ODDAWANIE ") + energy::kw(fabsf(nt)) + " kW");
+              }
               if (wymd) {                                       // wywóz: przypomnienie albo najbliższy termin
                 std::string r = (g == waste::grp) ? waste_reminder(14) : std::string();   // status grupy: f_name 22, krótsza lista
                 parts.push_back(r.empty() ? waste::rel(wd, wymd) + ": " + waste::join(wnames, 14) : r);
@@ -908,7 +958,7 @@ script:
           // --- Pigułka ---
           if (badge.empty()) lv_obj_add_flag(id(pill), LV_OBJ_FLAG_HIDDEN);
           else {
-            lv_color_t pc = badge_lvl == 1 ? C_WARN : (badge_lvl == 2 ? C_ERR : (badge_lvl == 3 ? C_ACC_HI : C_T2));
+            lv_color_t pc = badge_lvl == 1 ? C_WARN : (badge_lvl == 2 ? C_ERR : (badge_lvl == 3 ? C_ACC_HI : (badge_lvl == 4 ? lv_color_hex(${c_import}) : C_T2)));
             lv_color_t pb = badge_lvl == 0 ? C_IDLE : lv_color_mix(pc, BLACK, 56);
             lv_label_set_text(id(pill_lbl), (std::string(alert_glyph(badge_lvl == 1 || badge_lvl == 2 ? badge_lvl : 0)) + badge).c_str());
             lv_obj_set_style_text_color(id(pill_lbl), pc, 0);
@@ -954,6 +1004,7 @@ script:
             cn.c_off = ${c_offscale};
             if (ring_mode == 6) { cn.fn = choice_n; cn.fnow = choice_sel; }
             if (ring_mode == 7) cn.dot = hue_dot;
+            if (ring_mode == 8) { cn.bi = en_bi; cn.bi_prev = en_bi_prev; cn.c_neg = ${c_import}; }
             if (ring_mode == 5) {
               cn.fn = fcc.fn; cn.c_tick = fcc.c_tick; cn.c_fill = fcc.c_fill; cn.fnow = fcn_pos[0];
               if (cn.fnow >= 0 && fcc.fcol[cn.fnow] && !fc::thermal) fcc.fcol[cn.fnow] = fcc.c_fill;   // "teraz": pełny akcent
@@ -1177,6 +1228,8 @@ script:
               if (al > u.alert) { u.alert = al; u.alert_group = i; }
             }
             u.ha_online = online; u.wifi_ok = id(wifi_ok); u.saver = false;
+            u.bi = (ring_mode == 8) ? en_bi : NAN;
+            u.energy_hint = energy::hint_now(millis());
             ui_state_publish();
           }
 # Podpis czujnika ("N MIN TEMU") odświeżany, gdy czujnik jest na ekranie

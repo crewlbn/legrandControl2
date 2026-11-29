@@ -71,6 +71,9 @@ font:
       - "\U000F1510"  # grass (odpady zielone)
       - "\U000F04B9"  # sofa (gabaryty)
       - "\U000F0405"  # pine-tree (choinki)
+      - "\U000F0D3E"  # transmission-tower (energia: sieć)
+      - "\U000F0A72"  # solar-power (produkcja)
+      - "\U000F1903"  # home-lightning-bolt (zużycie)
       - "\U000F0079"  # battery
       - "\U000F12A1"  # battery-low
       - "\U000F0083"  # battery-alert
@@ -139,6 +142,7 @@ font:
     size: 64
     bpp: 4
     glyphs:
+      - "\U000F140B"  # lightning-bolt (grupa ENERGIA)
       - "\U000F0A79"  # trash-can (grupa ŚMIECI)
       - "\U000F0904"  # power-sleep (grupa WYGASZACZ)
       - "\U000F1253"  # lightbulb-group

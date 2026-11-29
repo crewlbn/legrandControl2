@@ -1,0 +1,8 @@
+# Produkcja dziś (kWh, licznik zerowany o północy) w podpisie pozycji PRODUKCJA.
+sensor:
+  - platform: homeassistant
+    id: ha_energy_pv_today
+    entity_id: ${pv_today}
+    internal: true
+    on_value:
+      - lambda: 'energy::pv_today = x;'

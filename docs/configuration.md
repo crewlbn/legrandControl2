@@ -37,7 +37,7 @@ packages:
 * Dodanie pozycji: nowa linia w `items:`. Zmiana kolejności: przeniesienie linii (także do innej grupy) albo całego bloku grupy.
 * Limity: 16 grup, 12 pozycji w grupie. Przekroczenie: błąd `[xmb]` w logu przy starcie, nadmiarowe pozycje są pomijane.
 * Ta sama encja HA w dwóch miejscach: jednej z pozycji dodaj `key: <unikalny_klucz>` (wewnętrzne id liczy się z id encji, np. `light.stol` → `light_stol`).
-* Grupy specjalne (zamiast `group.yaml`): `saver_group.yaml` (WYGASZACZ, bez `items`), `calendar.yaml` (KALENDARZ, pozycje = wydarzenia, bez `items`), `waste_group.yaml` (ŚMIECI, `items` = frakcje `waste.yaml`). Opis: [features.md](features.md).
+* Grupy specjalne (zamiast `group.yaml`): `saver_group.yaml` (WYGASZACZ, bez `items`), `calendar.yaml` (KALENDARZ, pozycje = wydarzenia, bez `items`), `waste_group.yaml` (ŚMIECI, `items` = frakcje `waste.yaml`), `energy_group.yaml` (ENERGIA, bez `items`: pozycje SIEĆ, PRODUKCJA, ZUŻYCIE). Opis: [features.md](features.md).
 * `saver.yaml` (wygaszacz: encje temperatury) dołącza się raz, poza grupami.
 * Ikony: kody Material Design Icons; każdy użyty kod musi być na liście `glyphs` odpowiedniego fontu w `legrandcontrol2/ui_base.yaml` (`f_icon` mała ikona, `f_icon_xl` duża ikona stanu, `f_icon_l` ikona grupy).
 
@@ -67,6 +67,7 @@ Grupy:
 | `saver_group.yaml` | `name`, `icon` |
 | `calendar.yaml` | `name`, `icon`, `entities` (po przecinku), `hours`, `max` (≤ 12), `rel_hours` |
 | `waste_group.yaml` | `name`, `icon`, `items`, `today_until` (domyślnie 8), `wake_hour` (domyślnie 18) |
+| `energy_group.yaml` | `name`, `icon`, `grid_import`, `grid_export` (moc w kW), opcjonalnie `pv`, `load`, `pv_today` (kWh dziś), `import_max`, `export_max`, `pv_max`, `load_max` (kW na końcu łuku, domyślnie 5 / 5 / 6 / 5), `surplus_kw` (1.5), `import_warn_kw` (2), `hyst_kw` (0.3), `trend_min` (5), `stale_min` (15) |
 | `saver.yaml` (nie grupa) | `temp_in_entity`, `temp_in_attribute`, `temp_out_entity` |
 
 ## Napisy: nazwa, pomieszczenie, podpis

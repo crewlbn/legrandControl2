@@ -25,7 +25,7 @@ sensor:
     on_value:
       - lambda: |-
           const int E = xi(id(e_${ key | default(entity | replace(".", "_")) }));
-          if (!(x == id(ent_val)[E])) id(ent_ts)[E] = millis() | 1;   // czas ostatniej zmiany (podpis "N MIN TEMU")
+          if (!(x == id(ent_val)[E])) id(ent_ts)[E] = millis() ? millis() : 1;   // czas ostatniej zmiany (podpis "N MIN TEMU")
           id(ent_val)[E] = x;
           id(ent_state)[E] = std::isnan(x) ? -1 : 0;
           id(ent_alert)[E] = std::isnan(x) ? 0 : ((x < ${err_lo}) ? 2 : ((x < ${warn_lo}) ? 1 : 0));

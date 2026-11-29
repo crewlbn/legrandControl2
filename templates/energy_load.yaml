@@ -1,0 +1,20 @@
+# Pozycja ZUŻYCIE grupy energii (dołączana, gdy podano load).
+packages:
+  - esphome:
+      on_boot:
+        - priority: 600
+          then:
+            - lambda: |-
+                const int E = xmb_item(); id(e_energy_load) = E; if (E < 0) return;
+                id(ent_kind)[E] = 17; id(ent_state)[E] = 0; id(ent_flag)[E] = 0; id(ent_alert)[E] = 0;
+                id(ent_val)[E] = NAN; id(ent_aux)[E] = NAN; id(ent_aux2)[E] = NAN; id(ent_dec)[E] = 1;
+                id(ent_raw)[E] = 0; id(ent_name)[E] = "ZUŻYCIE"; id(ent_icon)[E] = "\U000F1903"; id(ent_cap)[E] = "DOM";
+                id(ent_room)[E] = "";
+sensor:
+  - platform: homeassistant
+    id: ha_energy_load
+    entity_id: ${load}
+    internal: true
+    on_value:
+      - lambda: 'energy::load = x;'
+      - script.execute: ui_render

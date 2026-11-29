@@ -64,6 +64,8 @@ struct UiState {
   float dot = NAN;               // termostat: temperatura zadana 0-100 na skali (pct = aktualna)
   int choice_n = 0, choice_sel = -1;
   uint32_t preview = 0;          // kolor akcentu: podgląd odcienia
+  float bi = NAN;                // energia (ring_mode 8): bilans -1 (oddawanie) .. 1 (pobór)
+  int energy_hint = 0;           // 0 brak, 1 NADWYŻKA, 2 DUŻY POBÓR (także na wygaszaczu)
   // pierścień nawigacji (układ zoom): kąty od góry zgodnie z ruchem wskazówek (jak diody LED)
   static const int MAXA = 32;
   float focus_a = NAN;           // segment z fokusem (albo luka "powrót do grup")

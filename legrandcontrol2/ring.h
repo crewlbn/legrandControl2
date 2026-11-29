@@ -73,6 +73,10 @@ struct Content {
   uint32_t c_tick = 0;
   int fnow = -1;             // pozycja "teraz" (bieżąca godzina / dziś): wyróżniona; tryb 6: wybrana opcja
   // tryb 6: wybór jednej z fn opcji (fn odcinków od góry zgodnie z ruchem wskazówek, wybrany w c_fill)
+  // tryb 8: łuk dwukierunkowy (energia): zero u góry, bi < 0 w prawo (c_fill), bi > 0 w lewo (c_neg), -1..1 = 135 st.;
+  //         bi_prev = kreska trendu, NAN bi = brak danych (sam tor)
+  float bi = NAN, bi_prev = NAN;
+  uint32_t c_neg = 0;
   // tryb 7: koło barw (odcień 0 u góry), znacznik na odcieniu dot (0-360); sat / val jak hsv() poniżej
 };
 // Kolor z odcienia (0-360) przy stałym nasyceniu i jasności (kolor akcentu, koło barw).
@@ -350,6 +354,21 @@ inline void draw_content(const Target &t, float cx, float cy) {
     const float step = 360.0f / n, gap = 6.0f;
     for (int k = 0; k < n; k++)
       band(t, cx, cy, rr, w, 270.0f + k * step + gap / 2.0f, step - gap, k == C.fnow ? C.c_fill : C.c_track, 255);
+  } else if (C.mode == 8) {                                       // energia: tor 270 st. jak skala wartości, zero u góry
+    band(t, cx, cy, rr, w, 45.0f, 90.0f, C.c_off, 255);
+    band(t, cx, cy, rr, w, 135.0f, 270.0f, C.c_track, 255);
+    if (!std::isnan(C.bi)) {
+      const float b = C.bi < -1 ? -1 : (C.bi > 1 ? 1 : C.bi);
+      if (b > 0.002f) band(t, cx, cy, rr, w, 270.0f - b * 135.0f, b * 135.0f, C.c_neg, 255);        // pobór: w lewo
+      else if (b < -0.002f) band(t, cx, cy, rr, w, 270.0f, -b * 135.0f, C.c_fill, 255);            // oddawanie: w prawo
+      band(t, cx, cy, rr + 1, w + 2, 270.0f - 0.6f, 1.2f, 0x46505F, 255);                        // zero
+      if (!std::isnan(C.bi_prev)) {                                                              // trend: bilans sprzed kilku minut
+        const float bp = C.bi_prev < -1 ? -1 : (C.bi_prev > 1 ? 1 : C.bi_prev);
+        const float a = 270.0f - bp * 135.0f;
+        band(t, cx, cy, rr + 3, w + 6, a - 1.4f, 2.8f, 0x000000, 255);
+        band(t, cx, cy, rr + 2, w + 4, a - 0.6f, 1.2f, 0x8A94A6, 255);
+      }
+    }
   } else if (C.mode == 7) {                                       // koło barw: 72 odcinki po 5 stopni (z zakładką, bez szwów)
     for (int k = 0; k < 72; k++) band(t, cx, cy, rr, w, 270.0f + k * 5.0f - 2.5f, 5.6f, hsv(k * 5.0f), 255);
     if (!std::isnan(C.dot)) {                                     // znacznik wybranego odcienia
@@ -567,10 +586,12 @@ inline void set_content(const Content &n) {
   Content &o = C;
   bool look = (o.mode != n.mode || o.width != n.width || o.c_fill != n.c_fill || o.c_track != n.c_track ||
                o.c_off != n.c_off || o.fill != n.fill || o.fn != n.fn || o.c_tick != n.c_tick || o.fnow != n.fnow ||
-               memcmp(o.fcol, n.fcol, sizeof(o.fcol)) != 0 || memcmp(o.fbar, n.fbar, sizeof(o.fbar)) != 0);
+               memcmp(o.fcol, n.fcol, sizeof(o.fcol)) != 0 || memcmp(o.fbar, n.fbar, sizeof(o.fbar)) != 0 ||
+               (n.mode == 8 && (o.c_neg != n.c_neg || std::isnan(o.bi) != std::isnan(n.bi) || std::isnan(o.bi_prev) != std::isnan(n.bi_prev) ||
+                                fabsf(o.bi - n.bi) > 0.001f || fabsf(o.bi_prev - n.bi_prev) > 0.001f)));
   if (look) {
     int w = o.width > n.width ? o.width : n.width;
-    bool f5 = (o.mode == 5 || n.mode == 5);
+    bool f5 = (o.mode == 5 || n.mode == 5 || o.mode == 8 || n.mode == 8);   // prognoza, energia: kreski poza pasmem
     o = n;
     if (f5) invalidate_content(0, 360, 34, content_r + 10);   // podziałka sięga r + 8
     else invalidate_content(0, 360, w + 4);

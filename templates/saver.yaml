@@ -235,6 +235,7 @@ script:
           id(saver_al_crit) = crit;
           id(saver_al_cnt) = cnt;
           ui_state.saver_alert = best;
+          ui_state.energy_hint = energy::hint_now(millis());
           if (id(saver_on)) ui_state.saver = true;
           ui_state.saver_dark = id(saver_dark);
   # Treść wygaszacza (co sekundę; LVGL przerysowuje tylko zmienione etykiety)
@@ -276,6 +277,11 @@ script:
           } else if (!(info = waste_reminder()).empty()) {          // przypomnienie o wywozie śmieci (kolor akcentu)
             const uint32_t acc = accent_rgb_now();
             ic = lv_color_hex(acc ? acc : ${c_accent});
+          } else if (energy::hint_now(millis())) {                   // energia: nadwyżka (akcent) / duży pobór (koral)
+            const float nt = energy::net();
+            const uint32_t acc = accent_rgb_now();
+            if (energy::hint_now(millis()) == 1) { info = "NADWYŻKA " + energy::kw(-nt) + " kW"; ic = lv_color_hex(acc ? acc : ${c_accent}); }
+            else { info = "DUŻY POBÓR " + energy::kw(nt) + " kW"; ic = lv_color_hex(${c_import}); }
           } else if (now && !cal::evs.empty()) {
             const cal::Ev &ev = cal::evs[0];
             int64_t dt = ev.start - now;

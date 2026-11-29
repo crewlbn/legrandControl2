@@ -1,6 +1,6 @@
 # Grupy i pozycje urządzenia, w kolejności na pierścieniu (od góry, zgodnie z ruchem wskazówek zegara).
 # Grupa: templates/group.yaml z name, icon (MDI, lista f_icon_l), role; pozycje w items: packages: (max 12).
-# Grupy specjalne: saver_group.yaml (WYGASZACZ, bez items), calendar.yaml (bez items), waste_group.yaml (items = frakcje).
+# Grupy specjalne: saver_group.yaml (WYGASZACZ, bez items), calendar.yaml (bez items), waste_group.yaml (items = frakcje), energy_group.yaml (ENERGIA, bez items).
 # Pozycja: templates/<rodzaj>.yaml z entity (encja HA) i opcjonalnie:
 #   title    nazwa (pominięta = friendly_name z HA, bez pomieszczenia, wielkie litery)
 #   room     pomieszczenie (pominięte = obszar z HA, "-" = nie pokazuj); caption = napis nad zamiast typu urządzenia
@@ -60,6 +60,24 @@ packages:
           - !include { file: ../../templates/forecast.yaml, vars: { entity: weather.dom } }   # trzy pozycje: temperatura, opady, następne dni
           - !include { file: ../../templates/sensor.yaml, vars: { title: NA ZEWNĄTRZ, entity: sensor.temperatura_zewnetrzna, unit: "°C", dec: "1", icon: "\U000F050F", warn_lo: "-100000", err_lo: "-100000" } }
           - !include { file: ../../templates/sensor.yaml, vars: { title: DESZCZ, entity: sensor.opad, unit: mm, dec: "1", icon: "\U000F0597", warn_lo: "-100000", err_lo: "-100000" } }
+
+  - !include
+    file: ../../templates/energy_group.yaml
+    vars:
+      name: ENERGIA
+      icon: "\U000F140B"
+      grid_import: sensor.pobor_z_sieci_moc       # moc poboru z sieci (kW)
+      grid_export: sensor.oddawanie_do_sieci_moc       # moc oddawania do sieci (kW)
+      pv: sensor.panele_moc                # opcjonalnie: moc paneli (pozycja PRODUKCJA)
+      load: sensor.dom_moc              # opcjonalnie: moc zużycia domu (pozycja ZUŻYCIE)
+      pv_today: sensor.panele_energia_dzis          # opcjonalnie: produkcja dziś (kWh, zerowana o północy)
+      import_max: "5"         # kW na końcu łuku (skala pierwiastkowa)
+      export_max: "5"
+      pv_max: "6"
+      surplus_kw: "1.5"       # NADWYŻKA od tej mocy oddawania
+      import_warn_kw: "2"     # DUŻY POBÓR od tej mocy poboru
+      trend_min: "5"          # kreska trendu: bilans sprzed N minut
+      stale_min: "15"         # bez nowych danych przez N minut = BRAK DANYCH
 
   - !include { file: ../../templates/calendar.yaml, vars: { name: KALENDARZ, icon: "\U000F00ED", entities: "calendar.rodzina", hours: "168", max: "12", rel_hours: "3" } }
 

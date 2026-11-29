@@ -14,7 +14,7 @@ esphome run sdl_sim.yaml                          # symulator (grupy z devices/e
 | Plik | Zawartość |
 |---|---|
 | [docs/configuration.md](docs/configuration.md) | urządzenia, `groups.yaml`, szablony pozycji i grup, napisy, parametry układu zoom |
-| [docs/features.md](docs/features.md) | wywóz śmieci, kalendarz, prognoza, kolor akcentu, wygaszacz, alarmy, pierścień LED, ustawienia w HA |
+| [docs/features.md](docs/features.md) | energia, wywóz śmieci, kalendarz, prognoza, kolor akcentu, wygaszacz, alarmy, pierścień LED, ustawienia w HA |
 | [docs/ui.md](docs/ui.md) | obsługa interfejsu: poziomy, pierścienie, edycja |
 | [docs/hardware.md](docs/hardware.md) | schemat połączeń, kalibracja pierścienia LED |
 | [docs/build.md](docs/build.md) | `secrets.yaml`, wgrywanie, Home Assistant, OTA, symulator |
@@ -36,7 +36,7 @@ LegrandControl2/
 │   ├── nav.yaml                    # stan encji, nawigacja, render ekranu
 │   ├── ui_hooks.h                  # rejestracja grup i pozycji, haki pakietów, stan UI
 │   ├── ring.h                      # pierścienie układu zoom (własne rysowanie i animacja)
-│   ├── calendar.h, forecast.h, waste.h, accent.h
+│   ├── calendar.h, forecast.h, waste.h, energy.h, accent.h
 │   ├── meta.yaml                   # nazwy i pomieszczenia z HA
 │   ├── theme.yaml, grid.yaml       # kolory, siatka pionowa
 │   ├── layout_zoom.yaml            # układ zoom (domyślny); layout_dual.yaml, layout_single.yaml: WIP/POC

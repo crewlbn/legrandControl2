@@ -11,6 +11,7 @@
 #      wybór z 2 opcji = połowa pierścienia; w edycji: wartość jako wypełnienie 7 diod (270°, dół = poza skalą),
 #      termostat: wypełnienie = aktualna, biała dioda = zadana, kolor akcentu: cały pierścień w wybranym odcieniu
 #   3. fokus (poziom grup i encji): jasny punkt pod segmentem z fokusem (między diodami dzielony proporcjonalnie)
+#      energia (SIEĆ): od góry w lewo (pobór, koral) / w prawo (oddawanie, akcent); tło: nadwyżka jaśniej, duży pobór koral
 #   4. alarmy: dioda pod segmentem z alarmem oddycha (UWAGA amber co 3 s, AWARIA crimson co 1,6 s);
 #      na wygaszaczu cały pierścień oddycha kolorem alarmu (jak pierścień alarmu na ekranie wygaszacza)
 # Wygaszacz: tło ciemniejsze, ekran zgaszony: tło jeszcze ciemniejsze (nigdy całkiem zgaszone), alarmy bez zmian.
@@ -80,14 +81,28 @@ light:
               over(px[k0], rgb(c, l * w0));
               over(px[k1], rgb(c, l * w1));
             };
+            // tło: energia zabarwia je (nadwyżka: akcent jaśniej, duży pobór: koral)
+            const uint32_t BGC = (u.energy_hint == 2) ? ${c_import} : ACC;
+            const float BGK = (u.energy_hint == 1) ? 2.0f : 1.0f;
             if (u.saver) {
-              const float bg = u.saver_dark ? L_BG_DARK : L_BG_SAVER;
-              for (int k = 0; k < 8; k++) px[k] = rgb(ACC, bg);
+              const float bg = (u.saver_dark ? L_BG_DARK : L_BG_SAVER) * BGK;
+              for (int k = 0; k < 8; k++) px[k] = rgb(BGC, bg);
               if (u.saver_alert > 0) for (int k = 0; k < 8; k++) over(px[k], rgb(acol(u.saver_alert), breath(u.saver_alert)));
             } else {
-              for (int k = 0; k < 8; k++) px[k] = rgb(ACC, L_BG);
+              for (int k = 0; k < 8; k++) px[k] = rgb(BGC, L_BG * BGK);
               if (u.level >= 1 && !u.back) {
                 switch (u.ring_mode) {
+                  case 8:                                                                      // energia: od góry w lewo (pobór) / w prawo (oddawanie)
+                    if (!std::isnan(u.bi)) {
+                      const float f = fminf(fabsf(u.bi), 1.0f) * 3.0f;                         // 135 st. = 3 diody
+                      const uint32_t c = u.bi > 0 ? ${c_import} : ACC;
+                      for (int j = 0; j < 3; j++) {
+                        float l = fminf(fmaxf(f - j, 0.0f), 1.0f);
+                        if (l > 0) over(px[u.bi > 0 ? (7 - j + 8) % 8 : (1 + j)], rgb(c, L_FILL * l));
+                      }
+                      over(px[0], rgb(0xF1F5F9, 0.25f));                                       // zero u góry
+                    }
+                    break;
                   case 2: for (int k = 0; k < 8; k++) over(px[k], rgb(ACC, L_ON)); break;      // włączona / otwarta
                   case 4: for (int k = 0; k < 8; k++) over(px[k], rgb(ACC, L_MOVE)); break;    // w ruchu
                   case 6:                                                                      // wybór: odcinki jak na ekranie
