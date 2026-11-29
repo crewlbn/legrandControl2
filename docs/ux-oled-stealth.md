@@ -20,13 +20,13 @@
 - Alert encji jest oznaczony kolorem segmentu i pigułką, bez dodatkowych kropek.
 
 ## Aktualizacja: układy pierścieni (`dual`, `single` = WIP/POC), role kolorów, powrót do grup
-- **Trzy układy** (`single`, `dual`, `zoom`) wybierane substytucją `layout` (w `sdl_sim.yaml` i `devices/<nazwa>/device.yaml`, albo `esphome -s layout single ...`):
+- **Trzy układy** (`single`, `dual`, `zoom`) wybierane substytucją `layout` (w `devices/<nazwa>.yaml`, albo `esphome -s layout single ...`):
   - `dual`: pierścień zewnętrzny R=178 = grupy (do 16), wewnętrzny R=167 = encje, łuk wartości R=148 (8 px, edycja 14 px). Strefa treści R~134.
   - `single`: jeden pierścień encji (R=178), pager kresek i chip z nazwą grupy na górze (do 8 grup). Strefa treści R~142.
   Geometria jest w `legrandcontrol2/layout_dual.yaml` i `layout_single.yaml`.
 - **Poziom przewijania (dual):** poziom 0 = jasny pierścień grup, przygaszony pierścień encji; poziom 1 odwrotnie; edycja = oba przygaszone, łuk wartości jasny.
 - **Alert grupy (dual):** segment grupy ma kolor najgorszego alertu w grupie (crimson > amber). Offline HA koloruje wszystkie segmenty amber.
-- **Role kolorów:** `role: light|cover|heat|cool|energy|system` w `group.yaml`, kolory w `theme.yaml` (`c_role_*`). Akcent ekranu = kolor roli bieżącej grupy. Amber i crimson tylko dla alertów.
+- **Role kolorów:** `role: light|cover|heat|cool|energy|system` w grupie, kolory w `theme.yaml` (`c_role_*`). Akcent ekranu = kolor roli bieżącej grupy. Amber i crimson tylko dla alertów.
 - **Powrót do grup:** `cur_item = -1`, segment 12° na godzinie 12:00 pierścienia encji (20° zarezerwowane, encje dzielą 340°). Cykl ma N+1 pozycji. OK na nim wraca na poziom 0, nic nie wysyła do HA. Długie przytrzymanie / ESC działają jak wcześniej.
 
 ## Układ `zoom` (jeden pierścień, animowany)

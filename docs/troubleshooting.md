@@ -2,7 +2,7 @@
 
 * **Odwrotny kierunek obrotu enkodera:** Zamień miejscami numery pinów `pin_a` i `pin_b` w pliku `legrandcontrol2/hardware.yaml`.
 * **Odwrócone lub przekłamane kolory ekranu:** Zmień wartości `invert_colors` (`true` / `false`) lub `color_order` (`bgr` / `rgb`) w odpowiednim pliku `legrandcontrol2/display/*.yaml`.
-* **Brak polskich znaków lub ikon (prostokąty):** znak musi być na liście `glyphs` w `legrandcontrol2/ui_base.yaml` (ikony MDI: kod `\U000Fxxxx`).
+* **Brak polskich znaków lub ikon (prostokąty):** znak musi być na liście `glyphs` w `legrandcontrol2/ui_base.yaml` (tekst). Ikony z konfiguracji (`mdi:`) są dołączane automatycznie.
 * **Enkoder przeskakuje o kilka pozycji na jeden ząbek:** log `[enc]` pokazuje impulsy na zdarzenie. Suma na jeden ząbek powinna wynosić 1; jeśli nie, zmień `resolution` w `hardware.yaml` (1, 2 lub 4) albo `enc_counts_per_step`.
 * **OK nie wchodzi w encję:** sprawdź log `[enter]`. Typowe powody: brak połączenia z HA, encja nie istnieje w HA (brak wartości) albo encja jest tylko do odczytu.
 * **Stany są widoczne, ale OK nic nie zmienia w HA:** w logu urządzenia po OK jest linia `[ha] wysylam <akcja> -> <encja>`.
@@ -12,5 +12,5 @@
 * **Kalendarz pokazuje `BRAK WYDARZEŃ` albo prognoza `WCZYTYWANIE`:** log `[cal]` (`calendar.family: N wydarzen`) i `[fc]` (`prognoza godzinowa: 13 punktow`). Błąd akcji = brak zgody na akcje HA albo zła encja.
 * **Animacja szarpie lub widać rozdarcie obrazu:** włącz `zoom_perf: "1"` (log `[zoom]`). Wartości odniesienia są w `docs/ux-oled-stealth.md`. Duże znaczenie mają `data_rate` ekranu (80 MHz dla BOE), `buffer_size` LVGL (25%) i `ring_direct: "1"`. Rozdarcie przy długich klatkach to brak synchronizacji z ekranem (linia TE niepodłączona); im krótsza klatka, tym mniej widoczne.
 
-* **Błąd `xmb` w logu przy starcie** (`za dużo grup`, `za dużo pozycji`, `pozycja poza grupą`): limit to 16 grup i 12 pozycji w grupie, pozycje muszą być w `items:` swojej grupy ([configuration.md](configuration.md)).
-* **Błąd kompilacji `ID ... redefined`:** ta sama encja jest w `groups.yaml` dwa razy; dodaj do jednej z pozycji `key: <unikalny_klucz>`.
+* **Błąd konfiguracji `legrandcontrol`:** walidacja ESPHome wskazuje miejsce w pliku (np. zły rodzaj encji, nieznana ikona `mdi:`, encja dwa razy na pierścieniu, więcej niż 16 grup / 12 pozycji).
+* **Device Builder nie pobiera repozytorium:** sprawdź adres `url`, `ref` (tag lub gałąź) i dostęp HA do serwera git ([device-builder.md](device-builder.md)).

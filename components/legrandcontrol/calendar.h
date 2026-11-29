@@ -25,7 +25,7 @@ inline bool loaded = false;      // pierwsza odpowiedź z HA dotarła
 inline int page = 0;             // strona szczegółów (obrót w szczegółach przewija strony)
 inline int pages = 1;
 inline int64_t fake_now = 0;     // symulator: stały "teraz" (0 = użyj zegara)
-inline int64_t (*now_fn)() = nullptr;   // ustawiane przez templates/calendar.yaml (zegar z HA)
+inline int64_t (*now_fn)() = nullptr;   // ustawiane przez legrandcontrol2/nav.yaml (zegar z HA)
 inline int64_t now() { return fake_now ? fake_now : (now_fn ? now_fn() : 0); }
 
 // ---------- tekst ----------
@@ -172,7 +172,7 @@ inline std::string day_label(int64_t t, int64_t now) {
 
 // ---------- dane z HA ----------
 // Odpowiedź calendar.get_events: {"calendar.x": {"events": [{start, end, summary, description, location}]}}.
-// Pętlę po JSON robi lambda w templates/calendar.yaml (tam jest ArduinoJson); tu zbieramy i sortujemy.
+// Pętlę po JSON robi lambda w legrandcontrol2/calendar.yaml (tam jest ArduinoJson); tu zbieramy i sortujemy.
 inline std::vector<Ev> pending;
 inline void begin() { pending.clear(); }
 inline void add(const char *start, const char *end, const char *summary, const char *desc, const char *loc) {

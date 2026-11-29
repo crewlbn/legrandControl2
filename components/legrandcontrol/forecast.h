@@ -1,5 +1,5 @@
 // Prognoza pogody z encji weather.* (Home Assistant, akcja weather.get_forecasts: hourly i daily).
-// Dane trafiają tu z templates/forecast.yaml; tu są struktury, ikony, nazwy warunków i podsumowania.
+// Dane trafiają tu z legrandcontrol2/forecast.yaml i komponentu; tu są struktury, ikony, nazwy warunków i podsumowania.
 #pragma once
 #include <cmath>
 #include <cstdio>

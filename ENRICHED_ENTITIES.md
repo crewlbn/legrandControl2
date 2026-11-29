@@ -1,6 +1,6 @@
 # Encje Home Assistant
 
-Lista: `devices/<nazwa>/groups.yaml` (wzór: `devices/example/groups.yaml`, z niego korzysta symulator). Encje z prawdziwego HA podane przez użytkownika.
+Lista: `devices/<nazwa>.yaml` (wzór: `devices/example.yaml`). Encje z prawdziwego HA podane przez użytkownika.
 
 | Grupa | Encja HA | Szablon | Nazwa na ekranie | Do sprawdzenia |
 |---|---|---|---|---|
@@ -30,4 +30,4 @@ Lista: `devices/<nazwa>/groups.yaml` (wzór: `devices/example/groups.yaml`, z ni
 - `calendar.*`: akcja `calendar.get_events` (odpowiedź: `start`, `end`, `summary`, `description`, `location`).
 
 ## Symulator
-`sdl_sim.yaml` wpisuje wartości według rodzaju encji (nie łączy się z HA). Klawisze: `D` offline HA, `N` NAN na bieżącej encji, `A` alarmy (przeszkoda na pierwszej bramie, okno na pierwszym termostacie).
+`legrandcontrol2/platform_sim.yaml` wpisuje wartości według rodzaju encji (nie łączy się z HA). Klawisze: `D` offline HA, `N` NAN na bieżącej encji, `A` alarmy (przeszkoda na pierwszej bramie, okno na pierwszym termostacie).

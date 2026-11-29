@@ -4,16 +4,18 @@ Konfiguracja **ESPHome** z interfejsem **LVGL** dla bezdotykowego kontrolera obr
 
 ## Szybki start
 ```bash
-cp -r devices/example devices/salon               # nowe urządzenie (folder poza repozytorium)
-# edytuj devices/salon/device.yaml (nazwy) i devices/salon/groups.yaml (grupy i encje)
-esphome run devices/salon/device.yaml             # kompilacja i wgranie
-esphome run sdl_sim.yaml                          # symulator (grupy z devices/example)
+cp devices/example.yaml devices/salon.yaml        # nowe urządzenie (plik poza repozytorium)
+# edytuj devices/salon.yaml: nazwy, ekran, grupy i pozycje (legrandcontrol: groups)
+esphome run devices/salon.yaml                    # kompilacja i wgranie
+esphome -s platform sim run devices/salon.yaml    # symulator (macOS, SDL2)
 ```
+ESPHome Device Builder (bez kopii repozytorium): [docs/device-builder.md](docs/device-builder.md).
 
 ## Dokumentacja
 | Plik | Zawartość |
 |---|---|
-| [docs/configuration.md](docs/configuration.md) | urządzenia, `groups.yaml`, szablony pozycji i grup, napisy, parametry układu zoom |
+| [docs/configuration.md](docs/configuration.md) | plik urządzenia, grupy i pozycje (`legrandcontrol:`), napisy, parametry układu zoom |
+| [docs/device-builder.md](docs/device-builder.md) | ESPHome Device Builder: silnik i komponent z repozytorium |
 | [docs/features.md](docs/features.md) | energia, wywóz śmieci, kalendarz, prognoza, kolor akcentu, wygaszacz, alarmy, pierścień LED, ustawienia w HA |
 | [docs/ui.md](docs/ui.md) | obsługa interfejsu: poziomy, pierścienie, edycja |
 | [docs/hardware.md](docs/hardware.md) | schemat połączeń, kalibracja pierścienia LED |
@@ -24,25 +26,24 @@ esphome run sdl_sim.yaml                          # symulator (grupy z devices/e
 ## Struktura plików
 ```text
 LegrandControl2/
-├── devices/
-│   └── example/                    # wzór urządzenia (device.yaml, groups.yaml); inne urządzenia poza repozytorium
-├── templates/                      # szablony grup i pozycji (docs/configuration.md)
+├── legrandcontrol.yaml             # wejście dla Device Builder: komponent z repozytorium + silnik
+├── components/legrandcontrol/      # komponent: schemat grup i pozycji, stany i akcje HA, rejestr pozycji,
+│                                   #   kalendarz, prognoza, wywóz śmieci, energia (C++)
+├── devices/example.yaml            # wzór urządzenia; inne pliki w devices/ poza repozytorium
 ├── legrandcontrol2/
-│   ├── base.yaml                   # wspólna konfiguracja urządzenia (ESP32, Wi-Fi, API, OTA, pakiety UI)
-│   ├── secrets.yaml                # Wi-Fi, wspólne dla urządzeń (poza repozytorium)
-│   ├── display/                    # ekrany: boe180.yaml, gc9b72.yaml, sdl_sim.yaml (symulator)
-│   ├── hardware.yaml               # enkoder, przycisk, Wi-Fi (ESP32); hardware_sdl.yaml: klawiatura symulatora
+│   ├── engine.yaml                 # silnik: wspólne pakiety ekranu i nawigacji
+│   ├── platform_esp32.yaml         # ESP32 (Wi-Fi, API, OTA, ekran, enkoder, pierścień LED, nazwy z HA)
+│   ├── platform_sim.yaml           # symulator: host, okno SDL, klawiatura, mocki encji
+│   ├── secrets.yaml                # Wi-Fi, wspólne dla urządzeń lokalnych (poza repozytorium)
+│   ├── display/                    # boe180.yaml, gc9b72.yaml, sdl_sim.yaml
+│   ├── nav.yaml                    # nawigacja, render ekranu
+│   ├── saver.yaml, settings.yaml   # wygaszacz, ustawienia (kolor akcentu, kolory prognozy)
+│   ├── calendar.yaml, forecast.yaml  # pobieranie wydarzeń i prognozy z HA
 │   ├── led_ring.yaml               # pierścień LED (led_ring_cfg.yaml: jasność)
-│   ├── nav.yaml                    # stan encji, nawigacja, render ekranu
-│   ├── ui_hooks.h                  # rejestracja grup i pozycji, haki pakietów, stan UI
-│   ├── ring.h                      # pierścienie układu zoom (własne rysowanie i animacja)
-│   ├── calendar.h, forecast.h, waste.h, energy.h, accent.h
-│   ├── meta.yaml                   # nazwy i pomieszczenia z HA
+│   ├── ring.h, ui_hooks.h, accent.h
 │   ├── theme.yaml, grid.yaml       # kolory, siatka pionowa
 │   ├── layout_zoom.yaml            # układ zoom (domyślny); layout_dual.yaml, layout_single.yaml: WIP/POC
-│   ├── ui_base.yaml                # czcionki i ikony
-│   └── ui_xmb.yaml                 # widżety LVGL ekranu głównego
+│   └── ui_base.yaml, ui_xmb.yaml   # czcionki, widżety LVGL
 ├── fonts/                          # Nunito, Material Design Icons
-├── docs/                           # dokumentacja; docs/ha/: skrypt Home Assistant
-└── sdl_sim.yaml                    # symulator macOS (SDL2) z mockami encji
+└── docs/                           # dokumentacja; docs/ha/: skrypt Home Assistant
 ```

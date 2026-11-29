@@ -36,7 +36,7 @@ struct UiState {
   int alert_n = 0;
   float alert_a[MAXA] = {};      // segmenty z alarmem: kąt i poziom (1 UWAGA, 2 AWARIA)
   uint8_t alert_l[MAXA] = {};
-  // wygaszacz (ustawia templates/saver.yaml): ekran zgaszony, alarm wygaszacza (bez saver_ignore)
+  // wygaszacz (ustawia legrandcontrol2/saver.yaml): ekran zgaszony, alarm wygaszacza (bez saver_ignore)
   bool saver_dark = false;
   int saver_alert = 0;
   uint32_t seq = 0;              // licznik publikacji (wykrywanie zmian)

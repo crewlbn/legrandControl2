@@ -1,4 +1,4 @@
-// Kolor akcentu (templates/accent.yaml): dowolny odcień 0-360 przy stałym nasyceniu i jasności (ring::hsv).
+// Kolor akcentu (legrandcontrol2/settings.yaml): dowolny odcień 0-360 przy stałym nasyceniu i jasności (ring::hsv).
 #pragma once
 #include <cstdint>
 #include <cmath>

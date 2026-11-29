@@ -1,4 +1,4 @@
-// Panel energii (templates/energy_group.yaml): moc z HA (kW), bilans sieci, trend z bufora próbek,
+// Panel energii (grupa type: energy): moc z HA (kW), bilans sieci, trend z bufora próbek,
 // podpowiedź NADWYŻKA / DUŻY POBÓR z histerezą i wykrywanie braku danych (np. inwerter w nocy).
 // Magazyn energii: planowany (battery_power, battery_soc), bez kodu.
 #pragma once

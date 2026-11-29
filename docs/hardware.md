@@ -3,7 +3,7 @@
 > ⚠️ **Ważne:** Piny **GPIO35, GPIO36, GPIO37** są zarezerwowane przez pamięć Octal PSRAM płytki N16R8, a **GPIO19, GPIO20** to linie natywnego USB (`USB_D-` / `USB_D+`). Nie należy ich używać do enkodera ani wyświetlacza.
 
 ### Wariant A: Wyświetlacz 2.1" GC9B72 (magistrala 4-SPI)
-*Wybór: `display: gc9b72` w `devices/<nazwa>/device.yaml`.*
+*Wybór: `display: gc9b72` w `devices/<nazwa>.yaml` (substytucja).*
 
 | Pin wyświetlacza | Pin ESP32-S3 | Funkcja |
 | :--- | :--- | :--- |
@@ -18,7 +18,7 @@
 | **TE** | *(niepodłączony)* | Tearing Effect (nieużywany przez LVGL) |
 
 ### Wariant B: Wyświetlacz 1.8" BOE ST77916 `TI1LG1` (magistrala Quad SPI / QSPI)
-*Wybór: `display: boe180` w `devices/<nazwa>/device.yaml` (domyślnie).*
+*Wybór: `display: boe180` w `devices/<nazwa>.yaml` (substytucja) (domyślnie).*
 
 | Pin wyświetlacza | Pin ESP32-S3 | Funkcja |
 | :--- | :--- | :--- |
@@ -50,7 +50,7 @@
 | **DIN** | `GPIO13` | Dane (`esp32_rmt_led_strip`, `legrandcontrol2/led_ring.yaml`) |
 | **VCC** | `VIN` | Zasilanie |
 | **GND** | `GND` | Masa |
-Diody stoją co 45° (pionowo, poziomo, po skosach). Kalibracja w `devices/<nazwa>/device.yaml`: `led_calib: "1"` zapala diodę nr 0 na biało i nr 1 na zielono; pozycja białej = `led_top` (0-7 od góry), zielona po prawej stronie białej = `led_cw: "1"`, po lewej = `"0"`. Potem `led_calib: "2"`: góra biała, prawo zielone, dół niebieski oznacza poprawne ustawienia; na koniec `"0"`.
+Diody stoją co 45° (pionowo, poziomo, po skosach). Kalibracja w `devices/<nazwa>.yaml` (substytucja): `led_calib: "1"` zapala diodę nr 0 na biało i nr 1 na zielono; pozycja białej = `led_top` (0-7 od góry), zielona po prawej stronie białej = `led_cw: "1"`, po lewej = `"0"`. Potem `led_calib: "2"`: góra biała, prawo zielone, dół niebieski oznacza poprawne ustawienia; na koniec `"0"`.
 *Wskazówka sprzętowa: W przypadku tanich modułów enkoderów (np. KY-040) zaleca się wlutowanie dwóch kondensatorów ceramicznych **100 nF** (oznaczenie **`104`**) pomiędzy `CLK–GND` oraz `DT–GND` w celu sprzętowej filtracji drgań styków.*
 
 Zachowanie pierścienia LED: [features.md](features.md#pierścień-led).

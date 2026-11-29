@@ -843,7 +843,7 @@ lvgl:
             text: ""
             text_font: f_cap
             text_color: ${c_text_3}
-        # Pomieszczenie encji (groups.yaml albo HA): pod paskiem grupy, nad ikoną, najciemniejszy tekst
+        # Pomieszczenie encji (konfiguracja albo HA): pod paskiem grupy, nad ikoną, najciemniejszy tekst
         - label:
             id: lbl_room
             align: CENTER
