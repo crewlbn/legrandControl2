@@ -19,6 +19,15 @@ Po pierwszym starcie dodaj urządzenie w Home Assistant (*Ustawienia → Urządz
 **Wymagane:** w opcjach urządzenia w integracji ESPHome (*Konfiguruj*) włącz **„Zezwalaj urządzeniu na wykonywanie akcji Home Assistant”**. Bez tego ekran pokazuje stany encji, ale przełączanie, edycja, bramy, kalendarz i prognoza nie działają. Trzeba to zrobić dla każdego urządzenia osobno. Kolejne zmiany wgrywasz bezprzewodowo: `esphome run devices/<nazwa>.yaml`.
 Nazwy i pomieszczenia z HA wymagają skryptu `docs/ha/legrandcontrol_meta.yaml` ([configuration.md](configuration.md#napisy-nazwa-pomieszczenie-podpis)).
 
+## Szyfrowanie API
+Bez szyfrowania Device Builder ostrzega „API is enabled without encryption”. Dopisz w pliku urządzenia (łączy się z `api:` silnika):
+```yaml
+api:
+  encryption:
+    key: !secret legrandcontrol2_api_key   # klucz: openssl rand -base64 32 (osobny dla każdego urządzenia)
+```
+Po wgraniu HA poprosi o klucz przy połączeniu z urządzeniem (*Ustawienia → Urządzenia i usługi → ESPHome → Skonfiguruj*).
+
 ## Symulator
 ```bash
 esphome -s platform sim run devices/example.yaml   # wzór

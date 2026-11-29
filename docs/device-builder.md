@@ -37,7 +37,7 @@ external_components:
 packages:
   legrandcontrol: { url: https://<serwer>/<konto>/<repo>.git, ref: v1.1.0, files: [legrandcontrol.yaml] }
 ```
-2. `secrets.yaml` Device Buildera musi mieć `wifi_ssid` i `wifi_password`.
+2. `secrets.yaml` Device Buildera musi mieć `wifi_ssid` i `wifi_password`. Szyfrowanie API (zalecane): blok `api: encryption: key:` w pliku urządzenia ([build.md](build.md#szyfrowanie-api)).
 3. *Install*. Po pierwszym starcie w integracji ESPHome włącz „Zezwalaj urządzeniu na wykonywanie akcji Home Assistant” ([build.md](build.md#home-assistant-i-ota)).
 
 Pełny opis grup i pozycji: [configuration.md](configuration.md). Wzór z komentarzami: [`devices/example.yaml`](../devices/example.yaml) (zamień `external_components` i `packages` na wersję z repozytorium jak wyżej).

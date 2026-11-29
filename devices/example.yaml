@@ -16,6 +16,10 @@ external_components:
 packages:
   engine: !include ../legrandcontrol2/engine.yaml
 
+# api:                                  # szyfrowanie API (zalecane, docs/build.md)
+#   encryption:
+#     key: !secret salon_api_key
+
 legrandcontrol:
   saver:                                # wygaszacz: temperatura w domu i na zewnątrz
     temp_in: climate.salon
