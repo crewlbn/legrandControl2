@@ -17,7 +17,7 @@ Nowe urządzenie:
 3. W `devices/salon/groups.yaml` ustaw grupy i encje (niżej).
 4. `esphome run devices/salon/device.yaml` ([build.md](build.md)).
 
-`secrets.yaml` (Wi-Fi) jest jeden, w głównym folderze, wspólny dla wszystkich urządzeń.
+`legrandcontrol2/secrets.yaml` (Wi-Fi) jest jeden, wspólny dla wszystkich urządzeń ([build.md](build.md)).
 
 ## Grupy i pozycje (`groups.yaml`)
 Kolejność wpisów = kolejność na pierścieniu (pierwsza grupa u góry, dalej zgodnie z ruchem wskazówek zegara) i kolejność pozycji w grupie. Numerów, liczby pozycji ani liczby grup nie wpisuje się: urządzenie liczy je przy starcie. Każda pozycja jest wewnątrz `items:` swojej grupy, więc poziom grupy i poziom encji są rozdzielone wcięciem.

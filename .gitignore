@@ -10,5 +10,3 @@ secrets.yaml
 # Stare położenie konfiguracji (przed devices/)
 /legrandcontrol2.yaml
 /entities/
-# Wspólne secrets.yaml w głównym folderze; legrandcontrol2/secrets.yaml to dowiązanie (ESPHome szuka obok base.yaml)
-!/legrandcontrol2/secrets.yaml

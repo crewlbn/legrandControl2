@@ -1,7 +1,7 @@
 # Kompilacja, wgrywanie i symulator
 
-## Dane sieciowe (`secrets.yaml`)
-Jeden plik w głównym folderze (poza repozytorium), wspólny dla wszystkich urządzeń. `legrandcontrol2/secrets.yaml` to dowiązanie do niego (ESPHome szuka sekretów obok `base.yaml`).
+## Dane sieciowe (`legrandcontrol2/secrets.yaml`)
+Jeden plik, wspólny dla wszystkich urządzeń, poza repozytorium (`.gitignore`). Leży obok `legrandcontrol2/base.yaml`, bo ESPHome szuka sekretów obok pliku, który ich używa, albo obok pliku urządzenia (bez dowiązań, działa też w Windows).
 ```yaml
 wifi_ssid: "Twoja_Nazwa_WiFi"
 wifi_password: "Twoje_Haslo_WiFi"

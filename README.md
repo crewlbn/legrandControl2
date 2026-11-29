@@ -29,6 +29,7 @@ LegrandControl2/
 ├── templates/                      # szablony grup i pozycji (docs/configuration.md)
 ├── legrandcontrol2/
 │   ├── base.yaml                   # wspólna konfiguracja urządzenia (ESP32, Wi-Fi, API, OTA, pakiety UI)
+│   ├── secrets.yaml                # Wi-Fi, wspólne dla urządzeń (poza repozytorium)
 │   ├── display/                    # ekrany: boe180.yaml, gc9b72.yaml, sdl_sim.yaml (symulator)
 │   ├── hardware.yaml               # enkoder, przycisk, Wi-Fi (ESP32); hardware_sdl.yaml: klawiatura symulatora
 │   ├── led_ring.yaml               # pierścień LED (led_ring_cfg.yaml: jasność)
@@ -43,6 +44,5 @@ LegrandControl2/
 │   └── ui_xmb.yaml                 # widżety LVGL ekranu głównego
 ├── fonts/                          # Nunito, Material Design Icons
 ├── docs/                           # dokumentacja; docs/ha/: skrypt Home Assistant
-├── sdl_sim.yaml                    # symulator macOS (SDL2) z mockami encji
-└── secrets.yaml                    # Wi-Fi (poza repozytorium)
+└── sdl_sim.yaml                    # symulator macOS (SDL2) z mockami encji
 ```
