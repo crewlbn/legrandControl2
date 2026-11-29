@@ -715,7 +715,7 @@ lvgl:
             pad_all: 0
             scrollable: false
             scrollbar_mode: "OFF"
-        # Znacznik aktualnej temperatury na łuku termostatu (łuk = temperatura docelowa)
+        # Znacznik temperatury zadanej na łuku termostatu (łuk = temperatura aktualna)
         - obj:
             id: dot_cur
             align: CENTER

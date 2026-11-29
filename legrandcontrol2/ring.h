@@ -63,7 +63,7 @@ struct Content {
   int mode = 0;
   float pct = 0;             // wypełnienie skali 0-100 (tryb 1)
   bool fill = true;          // tryb 1: rysuj wypełnienie
-  float dot = NAN;           // tryb 1: kropka (np. aktualna temperatura), 0-100
+  float dot = NAN;           // tryb 1: kreska (np. temperatura zadana), 0-100
   int width = 10;
   uint32_t c_fill = 0, c_track = 0, c_off = 0;
   // tryb 5: pierścień prognozy (tylko odczyt): łuk temperatur albo słupki opadów; "teraz" grubsze i jaśniejsze
@@ -326,7 +326,7 @@ inline void draw_content(const Target &t, float cx, float cy) {
     band(t, cx, cy, rr, w, 135.0f, 270.0f, C.c_track, 255);      // skala
     float p = C.pct < 0 ? 0 : (C.pct > 100 ? 100 : C.pct);
     if (C.fill && p > 0.05f) band(t, cx, cy, rr, w, 135.0f, p * 2.7f, C.c_fill, 255);
-    if (!std::isnan(C.dot)) {                                       // kreska (np. aktualna temperatura)
+    if (!std::isnan(C.dot)) {                                       // kreska (np. temperatura zadana termostatu)
       float q = C.dot < 0 ? 0 : (C.dot > 100 ? 100 : C.dot);
       float a = 135.0f + q * 2.7f;
       band(t, cx, cy, rr + 4, w + 8, a - 1.9f, 3.8f, 0x000000, 255);   // czarna obwódka

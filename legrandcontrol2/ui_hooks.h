@@ -43,7 +43,7 @@ struct UiState {
   // pierścień treści bieżącej pozycji (jak na ekranie): tryb 0-7 (nav.yaml ring_mode), edycja, kreska, wybór, podgląd koloru
   int ring_mode = 0;
   bool edit = false, back = false;
-  float dot = NAN;               // termostat: aktualna temperatura 0-100 na skali
+  float dot = NAN;               // termostat: temperatura zadana 0-100 na skali (pct = aktualna)
   int choice_n = 0, choice_sel = -1;
   uint32_t preview = 0;          // kolor akcentu: podgląd odcienia
   // pierścień nawigacji (układ zoom): kąty od góry zgodnie z ruchem wskazówek (jak diody LED)

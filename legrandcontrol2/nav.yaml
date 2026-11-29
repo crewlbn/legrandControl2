@@ -384,7 +384,7 @@ script:
           float hue_dot = NAN;                 // tryb 7
           std::string caption;                 // mały napis nad ikoną (pomieszczenie, WI-FI)
           lv_color_t big_col = C_T2;
-          float cur_pct = NAN;   // termostat: aktualna temperatura na łuku (znacznik)
+          float cur_pct = NAN;   // termostat: temperatura zadana na łuku (biała kreska)
           float pct = 0;
           bool unavailable = !back && !CAL && (kind != 6) && (kind != 7) && (kind != 8) && (kind != 9) && (kind != 10) && (kind != 11) && (kind != 12) && (kind != 14) && (!online || st == -1);
           const bool FC = (kind == 8 || kind == 9 || kind == 10);   // prognoza: 8 temperatura, 10 opady (12 h), 9 dni
@@ -467,29 +467,22 @@ script:
             big_col = unavailable ? C_T3 : (st == 0 ? C_T2 : C_ACC);
 
             if (!unavailable && id(ent_flag)[e] == 1) { badge = "PRZESZKODA"; badge_lvl = 2; }
-          } else if (kind == 4) {
+          } else if (kind == 4) {                                // termostat: duża wartość = zadana, łuk = aktualna, biała kreska = zadana
             has_arc = true; unit = "°C";
             float tgt = id(ent_aux)[e];
             if (edit) tgt = id(edit_val);
             icon = (st == 1) ? "\U000F0238" : (st == 2 ? "\U000F0717" : "\U000F0393");
-            float shown = edit ? tgt : v;
-            if (!unavailable && !std::isnan(shown)) { snprintf(buf, sizeof(buf), "%.1f", shown); hero = buf; }
+            if (!unavailable && !std::isnan(tgt)) { snprintf(buf, sizeof(buf), "%.1f", tgt); hero = buf; }
             float span_t = id(ent_max)[e] - id(ent_min)[e];
             if (span_t <= 0) span_t = 1;
-            if (!std::isnan(tgt)) pct = (tgt - id(ent_min)[e]) / span_t * 100.0f;
-            if (!unavailable && !std::isnan(v)) cur_pct = (v - id(ent_min)[e]) / span_t * 100.0f;
+            if (!unavailable && !std::isnan(v)) pct = (v - id(ent_min)[e]) / span_t * 100.0f;
+            if (!std::isnan(tgt)) cur_pct = (tgt - id(ent_min)[e]) / span_t * 100.0f;
             if (!unavailable) {
-              if (edit) {
-                if (!std::isnan(v)) { snprintf(buf, sizeof(buf), "TERAZ %.1f°", v); ctx = buf; }
-                else ctx = "TEMP. DOCELOWA";
-              }
-              else {
-                char t[16] = "--";
-                if (!std::isnan(tgt)) snprintf(t, sizeof(t), "%.1f°", tgt);
-                if (!std::isnan(id(ent_aux2)[e])) snprintf(buf, sizeof(buf), "CEL %s  ·  %.0f%%", t, id(ent_aux2)[e]);   // hero = aktualna
-                else snprintf(buf, sizeof(buf), "CEL %s", t);   // termostat bez czujnika wilgotności
-                ctx = buf;
-              }
+              char t[16] = "--";
+              if (!std::isnan(v)) snprintf(t, sizeof(t), "%.1f°", v);
+              if (!edit && !std::isnan(id(ent_aux2)[e])) snprintf(buf, sizeof(buf), "TERAZ %s  ·  %.0f%%", t, id(ent_aux2)[e]);
+              else snprintf(buf, sizeof(buf), "TERAZ %s", t);
+              ctx = buf;
               if (st == 1) badge = "GRZEJE";
               else if (st == 2) badge = "CHŁODZI";
               else if (st == 3) badge = "WYŁ.";
@@ -984,7 +977,7 @@ script:
               lv_obj_set_style_arc_opa(id(arc_base), (ring_mode == 4) ? LV_OPA_50 : (ring_mode == 2 ? LV_OPA_80 : LV_OPA_COVER), LV_PART_MAIN);
               lv_obj_remove_flag(id(arc_base), LV_OBJ_FLAG_HIDDEN);
             }
-            // Znacznik aktualnej temperatury: kropka na środku grubości łuku wartości
+            // Znacznik temperatury zadanej: kropka na środku grubości łuku wartości (łuk = aktualna)
             if (has_arc && !std::isnan(cur_pct)) {
               if (cur_pct < 0) cur_pct = 0;
               if (cur_pct > 100) cur_pct = 100;

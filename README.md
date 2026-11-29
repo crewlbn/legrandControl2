@@ -62,7 +62,7 @@ Diody stoją co 45° (pionowo, poziomo, po skosach). Kalibracja w `legrandcontro
 * tło: wszystkie diody zawsze słabo w kolorze akcentu (w nocy widać pokrętło); wygaszacz ciemniej, zgaszony ekran jeszcze ciemniej, ale nigdy całkiem;
 * fokus: jasny punkt pod segmentem z fokusem na ekranie (między diodami dzielony proporcjonalnie, płynny przy obrocie); pozycja „powrót do grup” szara;
 * encja włączona / otwarta: cały pierścień jaśniej, w ruchu trochę jaśniej; wybór z 2 opcji: połowa pierścienia;
-* edycja: wartość jako wypełnienie 7 diod (lewy dół → góra → prawy dół, jak łuk 270°), termostat: biała dioda = aktualna temperatura; kolor akcentu: cały pierścień w wybranym odcieniu;
+* edycja: wartość jako wypełnienie 7 diod (lewy dół → góra → prawy dół, jak łuk 270°), termostat: wypełnienie = temperatura aktualna, biała dioda = zadana; kolor akcentu: cały pierścień w wybranym odcieniu;
 * alarmy: dioda pod segmentem z alarmem oddycha cały czas (UWAGA amber co 3 s, AWARIA crimson co 1,6 s); na wygaszaczu oddycha cały pierścień (jak pierścień alarmu wygaszacza), także przy zgaszonym ekranie.
 Jasność pracy: pozycja JASNOŚĆ LED w grupie USTAWIENIA i encja HA `Jasność pierścienia LED` (domyślnie 70%).
 *Wskazówka sprzętowa: W przypadku tanich modułów enkoderów (np. KY-040) zaleca się wlutowanie dwóch kondensatorów ceramicznych **100 nF** (oznaczenie **`104`**) pomiędzy `CLK–GND` oraz `DT–GND` w celu sprzętowej filtracji drgań styków.*
@@ -127,7 +127,7 @@ LegrandControl2/
 | `dimmer.yaml` | `light.*` | `entity` | edycja 0-100%; światło bez ściemniania (wykrywane z `supported_color_modes`) przełącza |
 | `shutter.yaml` | `cover.*` z pozycją | `entity` | edycja 0-100% |
 | `garage.yaml` | `cover.*` (brama, drzwi) | `entity`, `style` (`garage`, `gate`, `door`) | otwórz / zamknij / zatrzymaj |
-| `climate.yaml` | `climate.*` | `entity` | edycja temp. docelowej (krok 0,5°, zakres `min_temp`..`max_temp` z HA). Łuk = temperatura docelowa, biała kreska = aktualna |
+| `climate.yaml` | `climate.*` | `entity` | edycja temp. docelowej (krok 0,5°, zakres `min_temp`..`max_temp` z HA). Duża wartość i biała kreska = temperatura docelowa, łuk i podpis `TERAZ` = aktualna |
 | `sensor.yaml` | `sensor.*` | `entity`, `unit`, `dec`, `icon`, `warn_lo`, `err_lo` | brak (tylko odczyt) |
 | `link_status.yaml` | lokalne API / Wi-Fi | `link: api` lub `wifi` | brak (tylko odczyt). Wi-Fi: ikona siły sygnału, nazwa sieci, adres IP i dBm |
 | `calendar.yaml` | `calendar.*` (jeden lub kilka, po przecinku) | zamiast `group_card`: `grp`, `name`, `icon`, `entities`, `hours`, `max` (≤ 12), `rel_hours` | szczegóły wydarzenia (godziny, miejsce, opis); OK / BACK / obrót = powrót |
@@ -203,7 +203,7 @@ Po pierwszym starcie dodaj urządzenie w Home Assistant (*Ustawienia → Urządz
 ## 5. Obsługa interfejsu (XMB, styl OLED Stealth, układ zoom)
 Jeden ekran. Na krawędzi cienki pierścień nawigacji (segmenty z ostrymi końcami), w środku pierścień treści (pełny okrąg), a w centrum ikona, wartość lub duża ikona stanu, nazwa, mały podpis i opcjonalna pigułka (`GRZEJE`, `OKNO`, `PRZESZKODA`, `OFFLINE`, `EDYCJA`...).
 * **Pierścień treści = czy encją da się sterować.** Encje tylko do odczytu (czujniki, status połączenia, kalendarz) nie mają okręgu. Wyjątek: prognoza ma własny pierścień z odcinków (łuk temperatur, słupki opadów), wyraźnie inny niż ciągły okrąg sterowania.
-  * Wartość (ściemniacz, roleta, termostat): górne 270° to skala z wypełnieniem, dolne 90° jest przyciemnione (poza skalą). Termostat: biała kreska = aktualna temperatura.
+  * Wartość (ściemniacz, roleta, termostat): górne 270° to skala z wypełnieniem, dolne 90° jest przyciemnione (poza skalą). Termostat: duża wartość = temperatura zadana, podpis `TERAZ 21.4°`, łuk = temperatura aktualna, biała kreska = zadana (w edycji przesuwa się kreska).
   * Stan on/off (przełącznik, światło bez ściemniania, brama): cały okrąg zapalony = włączone / otwarte, zgaszony = wyłączone / zamknięte, przygaszony = brama w ruchu lub zatrzymana. Zamiast napisu duża ikona stanu, pod nazwą mały podpis (`WŁ.`, `ZAMKNIĘTA`...).
 * **Poziom 0 (grupy):** pierścień dzieli się na równe segmenty grup, jasny = bieżąca grupa. Środek: ikona grupy nad środkiem, nazwa grupy na środku (jak wartość encji) i status pod nią (`WŁĄCZONE: 2 / 4`, `OTWARTE: 1 / 3`, `WSZYSTKIE ZAMKNIĘTE`, temperatura termostatu i cel, wartość pierwszego czujnika i nadchodzące opady, `DZIŚ: 3 · 14:30` dla kalendarza, `POŁĄCZONO`). Pigułka: `AWARIA`, `UWAGA`, `OFFLINE` albo `GRZEJE`. Obrót zmienia grupę, kliknięcie wchodzi do grupy.
 * **Wejście do grupy:** segment grupy płynnie rośnie na prawie cały obwód i dzieli się na encje, pozostałe grupy zmniejszają się do kropek w luce. Kropki mają kolor alertu swojej grupy (amber / crimson).
