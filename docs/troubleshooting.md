@@ -14,4 +14,4 @@
 
 * **Błąd konfiguracji `legrandcontrol`:** walidacja ESPHome wskazuje miejsce w pliku (np. zły rodzaj encji, nieznana ikona `mdi:`, encja dwa razy na pierścieniu, więcej niż 16 grup / 12 pozycji).
 * **Device Builder nie pobiera repozytorium:** sprawdź adres `url`, `ref` (tag lub gałąź) i dostęp HA do serwera git ([device-builder.md](device-builder.md)).
-* **Aktualizacja do v1.2:** v1.2 zmienia tablicę partycji (16 MB flash). Aktualizacja przez OTA jej nie zmienia, więc pierwsze wgranie v1.2 musi być przez USB. Po nim HA nie łączy się z urządzeniem (błąd klucza szyfrowania), bo ustawienia urządzenia zostały wyczyszczone: usuń urządzenie z HA i dodaj je ponownie ([build.md](build.md#pamięć-flash-i-partycje)).
+* **Aktualizacja do v1.2:** v1.2 zmienia tablicę partycji (16 MB flash). Aktualizacja przez OTA jej nie zmienia, więc pierwsze wgranie v1.2 musi być przez USB. Po nim HA nie łączy się z urządzeniem (błąd klucza szyfrowania), bo ustawienia urządzenia zostały wyczyszczone: zatwierdź w HA propozycję odnowienia klucza (integracja ESPHome), a jeśli jej nie ma, usuń urządzenie z HA i dodaj je ponownie ([build.md](build.md#pamięć-flash-i-partycje)).

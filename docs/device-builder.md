@@ -43,7 +43,7 @@ packages:
 Pełny opis grup i pozycji: [configuration.md](configuration.md). Wzór z komentarzami: [`devices/example.yaml`](../devices/example.yaml) (zamień `external_components` i `packages` na wersję z repozytorium jak wyżej).
 
 ## Aktualizacja
-Zmień wersję w obu miejscach (`@v1.1.0`) i zainstaluj ponownie. **Z v1.1 na v1.2:** pierwsza instalacja tylko przez USB (*Install* z opcją przez USB), bo zmienia się tablica partycji (pełne 16 MB flash); potem usuń urządzenie z HA i dodaj ponownie ([build.md](build.md#pamięć-flash-i-partycje)). ESPHome pobiera repozytorium raz dziennie (`refresh: 1d`); żeby od razu pobrać zmiany z gałęzi, dodaj `refresh: 0s` (w pełnej formie obu wpisów).
+Zmień wersję w obu miejscach (`@v1.1.0`) i zainstaluj ponownie. **Z v1.1 na v1.2:** pierwsza instalacja tylko przez USB (*Install* z opcją przez USB), bo zmienia się tablica partycji (pełne 16 MB flash); potem zatwierdź w HA odnowienie klucza szyfrowania ([build.md](build.md#pamięć-flash-i-partycje)). ESPHome pobiera repozytorium raz dziennie (`refresh: 1d`); żeby od razu pobrać zmiany z gałęzi, dodaj `refresh: 0s` (w pełnej formie obu wpisów).
 
 ## Wymagania
 * ESPHome 2026.10 lub nowszy (sprawdzone: 2026.10.2, 2026.11.1).
