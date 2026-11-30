@@ -1,0 +1,138 @@
+# SPIKE v1.2 (tymczasowy): online_image + JPEG 360x360 w LVGL, HTTP i HTTPS z tokenem.
+# Dołączany tylko przez devices/spike_image.yaml. Wymaga substytucji spike_http, spike_https i sekretu spike_auth.
+# Wynik w logu (tag "spike"): czas pobrania+dekodowania, wolna pamięć wewnętrzna i PSRAM.
+globals:
+  - id: spike_t0
+    type: uint32_t
+    initial_value: "0"
+  - id: spike_state          # 0 bezczynny, 1 pobieranie, 2 gotowe, 3 błąd
+    type: int
+    initial_value: "0"
+  - id: spike_msg            # wynik odsyłany na serwer testowy (GET ${spike_http}/log?...)
+    type: std::string
+
+image:
+  - platform: online_image
+    id: spike_img
+    url: "http://127.0.0.1/none.jpg"
+    format: JPEG
+    type: RGB565
+    resize: 360x360
+    request_headers:
+      Authorization: !secret spike_auth   # "Bearer <token>" w legrandcontrol2/secrets.yaml
+    on_download_finished:
+      - lambda: |-
+          id(spike_state) = 2;
+          char b[120];
+          snprintf(b, sizeof b, "ok_ms=%u_int=%u_big=%u_psram=%u", (unsigned) (millis() - id(spike_t0)),
+                   (unsigned) heap_caps_get_free_size(MALLOC_CAP_INTERNAL), (unsigned) heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL),
+                   (unsigned) heap_caps_get_free_size(MALLOC_CAP_SPIRAM));
+          id(spike_msg) += b;
+          ESP_LOGI("spike", "OK %u ms (cached=%d) int=%u big=%u psram=%u", (unsigned) (millis() - id(spike_t0)), (int) cached,
+                   (unsigned) heap_caps_get_free_size(MALLOC_CAP_INTERNAL), (unsigned) heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL),
+                   (unsigned) heap_caps_get_free_size(MALLOC_CAP_SPIRAM));
+    on_error:
+      - lambda: |-
+          id(spike_state) = 3;
+          id(spike_msg) += "err_ms=" + to_string(millis() - id(spike_t0));
+          ESP_LOGW("spike", "BLAD po %u ms", (unsigned) (millis() - id(spike_t0)));
+
+lvgl:
+  top_layer:
+    widgets:
+      - image:
+          id: spike_view
+          src: spike_img
+          align: CENTER
+          hidden: true
+
+script:
+  - id: spike_one
+    mode: queued
+    max_runs: 12
+    parameters:
+      url: string
+    then:
+      - lambda: |-
+          id(spike_state) = 1;
+          {
+            char b[120];
+            snprintf(b, sizeof b, "_start_int=%u_big=%u_psram=%u_", (unsigned) heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
+                     (unsigned) heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL), (unsigned) heap_caps_get_free_size(MALLOC_CAP_SPIRAM));
+            id(spike_msg) = url.substr(0, 5) + "_" + url.substr(url.rfind('/') + 1) + b;
+          }
+          ESP_LOGI("spike", "START %s int=%u big=%u psram=%u", url.c_str(),
+                   (unsigned) heap_caps_get_free_size(MALLOC_CAP_INTERNAL), (unsigned) heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL),
+                   (unsigned) heap_caps_get_free_size(MALLOC_CAP_SPIRAM));
+          id(spike_t0) = millis();
+      - online_image.set_url:
+          id: spike_img
+          url: !lambda 'return url + "?n=" + to_string(millis());'
+      - wait_until:
+          condition:
+            lambda: 'return id(spike_state) != 1;'
+          timeout: 30s
+      - if:
+          condition:
+            lambda: 'return id(spike_state) == 2;'
+          then:
+            - lvgl.image.update:
+                id: spike_view
+                src: spike_img
+            - lvgl.widget.show: spike_view
+            - delay: 4s
+            - lvgl.widget.hide: spike_view
+      - online_image.release: spike_img
+      - delay: 500ms
+      - lambda: |-
+          char b[100];
+          snprintf(b, sizeof b, "_rel_int=%u_big=%u_psram=%u", (unsigned) heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
+                   (unsigned) heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL), (unsigned) heap_caps_get_free_size(MALLOC_CAP_SPIRAM));
+          id(spike_msg) += b;
+          ESP_LOGI("spike", "%s", id(spike_msg).c_str());
+      - http_request.get:
+          url: !lambda 'return std::string("${spike_http}/log?") + id(spike_msg);'
+          capture_response: false
+  - id: spike_run
+    mode: single
+    then:
+      - lambda: 'ESP_LOGI("spike", "=== SERIA: http 18KB x2, http 55KB x2, https 18KB x2, https 55KB x2, brak pliku (404) x1 ===");'
+      - script.execute: { id: spike_one, url: "${spike_http}/1.jpg" }
+      - script.wait: spike_one
+      - script.execute: { id: spike_one, url: "${spike_http}/2.jpg" }
+      - script.wait: spike_one
+      - script.execute: { id: spike_one, url: "${spike_http}/4.jpg" }
+      - script.wait: spike_one
+      - script.execute: { id: spike_one, url: "${spike_http}/4.jpg" }
+      - script.wait: spike_one
+      - script.execute: { id: spike_one, url: "${spike_https}/1.jpg" }
+      - script.wait: spike_one
+      - script.execute: { id: spike_one, url: "${spike_https}/3.jpg" }
+      - script.wait: spike_one
+      - script.execute: { id: spike_one, url: "${spike_https}/4.jpg" }
+      - script.wait: spike_one
+      - script.execute: { id: spike_one, url: "${spike_https}/4.jpg" }
+      - script.wait: spike_one
+      - script.execute: { id: spike_one, url: "${spike_https}/missing.jpg" }
+      - script.wait: spike_one
+      - lambda: 'ESP_LOGI("spike", "=== KONIEC SERII ===");'
+
+button:
+  - platform: template
+    name: "Spike: test obrazu"
+    on_press:
+      - script.execute: spike_run
+
+interval:
+  - interval: 1s
+    startup_delay: 0s
+    then:
+      - if:
+          condition:
+            lambda: |-
+              static bool done = false;
+              if (done || millis() < 45000 || api::global_api_server == nullptr || !api::global_api_server->is_connected()) return false;
+              done = true;
+              return true;
+          then:
+            - script.execute: spike_run

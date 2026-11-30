@@ -119,7 +119,9 @@ pomniejszonej kopii. Ramki przeskaluj z powrotem do rozdzielczości oryginału.
   - SAN zawiera host z `PUBLIC_BASE_URL` (adres IP jako `IP:`, nazwa jako `DNS:`) oraz
     `DNS:camera-ai-detector`, bo serwis publikujący woła `/cameras` i `/trigger` po nazwie
     usługi w sieci Docker (z weryfikacją certyfikatu względem tego samego CA);
-  - klucz ECDSA P-256 (szybszy uścisk TLS na ESP32) albo RSA 2048;
+  - klucz **RSA 2048** (także CA). ESP32-S3 ma sprzętowe RSA, a nie ma ECC: zmierzony uścisk
+    TLS na kontrolerze to ok. 230 ms dla RSA 2048 i ok. 660 ms dla ECDSA P-256, a przez ten
+    czas ekran kontrolera stoi;
   - serwer wysyła cały łańcuch (certyfikat + pośrednie CA).
   Bez tych zmiennych serwis działa po HTTP jak dziś, a `/health` pokazuje `tls: false`.
   Token jest wymagany w obu trybach: TLS szyfruje i potwierdza tożsamość serwera,
@@ -130,6 +132,10 @@ pomniejszonej kopii. Ramki przeskaluj z powrotem do rozdzielczości oryginału.
 - Przechowywanie na wolumenie Dockera (przeżywa restart kontenera). Zachowaj każde
   zdarzenie, które jest w **ostatnich 3 danej kamery** albo w **ostatnich `RECENT_SLOTS`
   ze wszystkich kamer** (sekcja 3). Pozostałe usuwaj przy zapisie nowego.
+- **Sieć:** kontroler sam łączy się z detektorem. Jeśli są w różnych VLAN-ach, zapora musi
+  przepuszczać `kontroler → detektor:5050/TCP` (np. MikroTik:
+  `add action=accept chain=forward src-address=<kontroler> dst-address=<detektor> protocol=tcp dst-port=5050`
+  przed regułami blokującymi).
 - Nowa zmienna `PUBLIC_BASE_URL`, np. `https://10.50.0.41:5050`: adres detektora osiągalny
   z sieci kontrolera, używany do budowy `url_base`. Bez niej `/health` zgłasza brak
   konfiguracji, a publikacja do MQTT jest pomijana.

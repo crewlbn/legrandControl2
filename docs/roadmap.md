@@ -20,6 +20,29 @@ i 2026.11; stary klucz `online_image:` znika w 2027.1) + JPEG 360×360 z detekto
 `Authorization`, obok obecnych buforów i fontów w PSRAM. Mierzymy: wolną pamięć, czas pobrania
 i dekodowania, brak konfliktu z wypychaniem kafelków ringu, przyrost flash po dodaniu `http_request`.
 
+**Wyniki spike'a** (ESP32-S3 N16R8, ESPHome 2026.11.1, serwer w innym VLAN-ie, 30.11.2026)
+
+| Wariant | Blokada pętli przy połączeniu | 18 KB | 55 KB |
+|---|---|---|---|
+| HTTP | ~25 ms | 225–280 ms | 410–500 ms |
+| HTTPS, ECDSA P-256 | ~660 ms | ~885 ms | ~1035 ms |
+| HTTPS, RSA 2048 | ~231 ms | ~452 ms | ~615 ms |
+
+- Czas obejmuje połączenie, pobranie i dekodowanie do bufora 360×360 RGB565. Samo pobieranie
+  i dekodowanie nie blokuje pętli; blokuje nawiązanie połączenia (i uścisk TLS).
+- Pamięć: bufor obrazu ok. 280 KB PSRAM, wraca po `online_image.release`. TLS chwilowo zajmuje
+  ok. 31 KB pamięci wewnętrznej (wolne ok. 47 KB w trakcie). Bez wycieków po 40+ pobraniach.
+- Flash: +165 KB (`http_request`, mbedTLS, JPEGDEC), partycja aplikacji zajęta w 82%.
+- Detektor niedostępny: każda próba blokuje pętlę na `http_request.timeout` (domyślnie 4,5 s).
+- Wnioski do implementacji:
+  - certyfikat detektora RSA 2048 (kontrakt zaktualizowany);
+  - `http_request: timeout` krótki (ok. 1,5 s w LAN), żeby awaria detektora nie zamrażała UI;
+  - połączenie startuje, gdy ekran pokazuje już stan pobierania (alert/podgląd narysowany),
+    więc ~230 ms blokady przypada na moment bez animacji;
+  - jeśli to nie wystarczy: własny pobierający task FreeRTOS w komponencie zamiast `online_image`.
+- Potwierdzone wzrokowo (plansza testowa): kolory i rampa szarości poprawne, obraz wyśrodkowany,
+  brak artefaktów po ukryciu obrazu.
+
 **Pobieranie obrazów**
 - Jeden bufor obrazu 360×360 RGB565 (ok. 253 KB PSRAM), wspólny dla podglądu w grupie i alertu.
   Bufor jest zwalniany (`online_image.release`) po zamknięciu podglądu.
