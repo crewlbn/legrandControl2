@@ -4,6 +4,7 @@ esphome:
   friendly_name: ${friendly_name}
 esp32:
   board: esp32-s3-devkitc-1
+  flash_size: 16MB      # N16R8: cały flash (partycje aplikacji ok. 7,9 MB); zmiana partycji wymaga wgrania przez USB
   framework:
     type: esp-idf
 psram:

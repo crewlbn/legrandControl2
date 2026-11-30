@@ -32,7 +32,8 @@ i dekodowania, brak konfliktu z wypychaniem kafelków ringu, przyrost flash po d
   i dekodowanie nie blokuje pętli; blokuje nawiązanie połączenia (i uścisk TLS).
 - Pamięć: bufor obrazu ok. 280 KB PSRAM, wraca po `online_image.release`. TLS chwilowo zajmuje
   ok. 31 KB pamięci wewnętrznej (wolne ok. 47 KB w trakcie). Bez wycieków po 40+ pobraniach.
-- Flash: +165 KB (`http_request`, mbedTLS, JPEGDEC), partycja aplikacji zajęta w 82%.
+- Flash: +165 KB (`http_request`, mbedTLS, JPEGDEC). Przy domyślnych partycjach 4 MB zajętość
+  rosła do 82%; v1.2 ustawia `flash_size: 16MB` (partycje po ok. 7,9 MB, jednorazowo wgranie przez USB).
 - Detektor niedostępny: każda próba blokuje pętlę na `http_request.timeout` (domyślnie 4,5 s).
 - Wnioski do implementacji:
   - certyfikat detektora RSA 2048 (kontrakt zaktualizowany);
