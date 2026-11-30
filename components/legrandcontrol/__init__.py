@@ -8,7 +8,8 @@ from pathlib import Path
 
 import esphome.codegen as cg
 import esphome.config_validation as cv
-from esphome.components import font, number, switch
+import esphome.final_validate as fv
+from esphome.components import font, number, switch, runtime_image
 from esphome.const import CONF_ID
 
 CODEOWNERS = ["@brandon"]
@@ -22,9 +23,9 @@ MDI_TTF = Path(__file__).resolve().parents[2] / "fonts" / "materialdesignicons-w
 
 # rodzaje pozycji (ent_kind w nav.yaml)
 K_TOGGLE, K_DIMMER, K_SHUTTER, K_GARAGE, K_CLIMATE, K_SENSOR = 0, 1, 2, 3, 4, 5
-K_FORECAST, K_WASTE = 8, 14
+K_FORECAST, K_WASTE, K_DETECT = 8, 14, 18
 # rodzaje grup (C++: LegrandControl::add_group)
-G_NORMAL, G_CALENDAR, G_SAVER, G_WASTE, G_ENERGY, G_SETTINGS = 0, 1, 2, 3, 4, 5
+G_NORMAL, G_CALENDAR, G_SAVER, G_WASTE, G_ENERGY, G_SETTINGS, G_DETECTION = 0, 1, 2, 3, 4, 5, 6
 ROLES = ["light", "cover", "heat", "cool", "energy", "system"]
 
 _MDI = None
@@ -136,6 +137,47 @@ WASTE_ITEM = cv.Schema(
     }
 )
 
+# detekcja: ikony klas COCO (pozycja w grupie, podgląd), kolory domyślne pierścienia / pigułki / LED
+DET_ICONS = {
+    0: "mdi:account", 1: "mdi:bicycle", 2: "mdi:car", 3: "mdi:motorbike", 5: "mdi:bus", 7: "mdi:truck",
+    15: "mdi:cat", 16: "mdi:dog",
+}
+DET_ICON_OTHER, DET_ICON_FRAME, DET_ICON_EMPTY, DET_ICON_ERROR = (
+    "mdi:shape-outline", "mdi:image-outline", "mdi:cctv-off", "mdi:image-off-outline",
+)
+DET_COLORS = {0: 0xEF4444, 2: 0xF59E0B, 3: 0xF59E0B, 5: 0xF59E0B, 7: 0xF59E0B}
+DET_MARKER = "det_draw"    # skrypt z legrandcontrol2/detection_enabled.yaml (pakiet detekcji)
+
+
+def det_colors(value):
+    """{klasa COCO: "#RRGGBB"} (klasa -1 = cały kadr)."""
+    if not isinstance(value, dict):
+        raise cv.Invalid('kolory: np. { 0: "#EF4444", 2: "#F59E0B" }')
+    out = {}
+    for k, v in value.items():
+        try:
+            cls = int(k)
+        except (TypeError, ValueError) as err:
+            raise cv.Invalid(f"klasa COCO jako liczba (np. 0 = osoba), jest {k}") from err
+        if cls < -1 or cls > 200:
+            raise cv.Invalid(f"klasa COCO {cls} poza zakresem")
+        c = rgb_color(v)
+        if c <= 2:
+            raise cv.Invalid("kolor #RRGGBB")
+        out[cls] = c
+    return out
+
+
+def validate_detection(value):
+    if value["recent"] + len(value["cameras"]) < 1:
+        raise cv.Invalid("grupa detection: recent > 0 albo co najmniej jedna kamera w cameras")
+    if value["recent"] + len(value["cameras"]) > 12:
+        raise cv.Invalid("grupa detection: recent + cameras najwyżej 12 pozycji")
+    if len(set(value["cameras"])) != len(value["cameras"]):
+        raise cv.Invalid("grupa detection: kamera w cameras dwa razy")
+    return value
+
+
 GROUP_TYPES = {
     "group": cv.Schema(
         {
@@ -196,6 +238,21 @@ GROUP_TYPES = {
             cv.Optional("icon", default="mdi:cog"): mdi_icon,
         }
     ),
+    "detection": cv.All(
+        cv.Schema(
+            {
+                cv.Optional("name", default="DETEKCJA"): cv.string,
+                cv.Optional("icon", default="mdi:cctv"): mdi_icon,
+                cv.Optional("recent", default=5): cv.int_range(0, 10),
+                cv.Optional("cameras", default=[]): cv.ensure_list(domain_entity("sensor")),
+                cv.Optional("image_token", default=""): cv.string,
+                cv.Optional("image_ca"): cv.file_,
+                cv.Optional("alert_timeout", default="60s"): cv.positive_time_period_milliseconds,
+                cv.Optional("colors", default={}): det_colors,
+            }
+        ),
+        validate_detection,
+    ),
 }
 
 
@@ -220,10 +277,11 @@ def validate_config(config):
                 seen[ent] = True
     if sum(1 for g in config["groups"] if g["_type"] == "calendar") > 1:
         raise cv.Invalid("obecnie jedna grupa kalendarza na urządzenie")
-    if sum(1 for g in config["groups"] if g["_type"] in ("waste", "energy", "settings", "saver") ) != len(
-        {g["_type"] for g in config["groups"] if g["_type"] in ("waste", "energy", "settings", "saver")}
+    single = ("waste", "energy", "settings", "saver", "detection")
+    if sum(1 for g in config["groups"] if g["_type"] in single) != len(
+        {g["_type"] for g in config["groups"] if g["_type"] in single}
     ):
-        raise cv.Invalid("grupy saver, waste, energy i settings mogą wystąpić najwyżej raz")
+        raise cv.Invalid("grupy saver, waste, energy, settings i detection mogą wystąpić najwyżej raz")
     return config
 
 
@@ -253,6 +311,21 @@ CONFIG_SCHEMA = cv.All(
     ).extend(cv.COMPONENT_SCHEMA),
     validate_config,
 )
+
+
+def _final_validate(config):
+    if not any(g["_type"] == "detection" for g in config["groups"]):
+        return config
+    scripts = fv.full_config.get().get("script", [])
+    if not any(str(s.get(CONF_ID)) == DET_MARKER for s in scripts):
+        raise cv.Invalid(
+            "grupa detection wymaga pakietu detekcji: w pliku urządzenia ustaw substitutions: detection: enabled "
+            "(docs/configuration.md#detekcja-z-kamer)"
+        )
+    return config
+
+
+FINAL_VALIDATE_SCHEMA = _final_validate
 
 
 def _u8(cp):
@@ -344,6 +417,25 @@ async def to_code(config):
             )
         elif t == "settings":
             cg.add(var.add_group(G_SETTINGS, g["name"], _u8(g["icon"]), ROLES.index("system")))
+        elif t == "detection":
+            cg.add(var.add_group(G_DETECTION, g["name"], _u8(g["icon"]), ROLES.index("system")))
+            cg.add(var.set_detection(g["image_token"], g["alert_timeout"].total_milliseconds, g["recent"]))
+            cg.add_define("USE_LC_DETECTION")
+            runtime_image.IMAGE_FORMATS["JPEG"].actions()   # biblioteka JPEGDEC (wersja zgodna z ESPHome)
+            if "image_ca" in g:
+                cg.add(var.set_det_ca(Path(g["image_ca"]).read_text(encoding="utf-8")))
+            for cls, c in {**DET_COLORS, **g["colors"]}.items():
+                cg.add(var.add_det_color(cls, c))
+            for cls, name in DET_ICONS.items():
+                cp = mdi_icon(name)
+                ic_state.add(cp)
+                cg.add(var.add_det_icon(cls, _u8(cp)))
+            extra = [mdi_icon(n) for n in (DET_ICON_OTHER, DET_ICON_FRAME, DET_ICON_EMPTY, DET_ICON_ERROR)]
+            ic_state.update(extra)
+            cg.add(var.set_det_icons(*[_u8(cp) for cp in extra]))
+            slots = [(f"sensor.detekcja_ostatnia_{k}", "slot") for k in range(1, g["recent"] + 1)]
+            for ent, extra_kind in slots + [(c, "pin") for c in g["cameras"]]:
+                cg.add(var.add_item(K_DETECT, ent, "", "", "", "", "", extra_kind, "", 0, -1e9, -1e9, True, 0))
 
     cg.add(
         var.set_settings_entities(

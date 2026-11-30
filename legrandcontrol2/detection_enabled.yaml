@@ -1,0 +1,220 @@
+# Detekcja z kamer (substytucja detection: enabled): pobieranie wycinków z detektora, strona podglądu i alertu,
+# akcja API show_detection. Dane i logika: components/legrandcontrol/detection.h. Kontrakt: docs/detector-contract.md.
+# HTTPS z lokalnym CA: opcja image_ca grupy detection (plik PEM obok pliku urządzenia).
+# Obrazy pobiera i dekoduje komponent w osobnym zadaniu (esp_http_client + JPEGDEC), więc sieć nie blokuje ekranu.
+# http_request: tylko dołącza klienta HTTP i TLS ESP-IDF do kompilacji (pakiet nie wysyła nim żądań).
+http_request:
+
+api:
+  actions:
+    # Alert z automatyzacji HA (docs/configuration.md#detekcja-z-kamer); timeout 0 = alert_timeout z konfiguracji
+    - action: show_detection
+      variables:
+        camera: string
+        event_time: string    # "time" jest zarezerwowane w ESPHome
+        count: int
+        classes: string
+        labels: string
+        confidences: string
+        url_base: string
+        timeout: int
+      then:
+        - lambda: 'det::show_alert(camera, event_time, count, classes, labels, confidences, url_base, timeout);'
+
+esphome:
+  includes:
+    - det_view.h
+  on_boot:
+    - priority: 800
+      then:
+        - lambda: |-
+            det::image_fn = [](int buf) { detv::attach(id(det_box)); detv::show(buf); };
+            detv::ring_r = ${ent_ring_d} / 2.0f; detv::gap = ${ring_gap}; detv::w_idle = ${ring_w}; detv::w_focus = ${ring_w_focus};
+            det::show_fn = [](bool open) { if (open) id(det_page_open).execute(); else id(det_page_close).execute(); };
+            det::render_fn = []() { id(det_draw).execute(); };
+
+interval:
+  - interval: 1s
+    then:
+      - lambda: |-
+          det::tick();
+          if (det::active()) id(last_input_ms) = millis();   // otwarty podgląd nie uruchamia wygaszacza
+
+script:
+  - id: det_page_open
+    then:
+      - lambda: |-
+          if (saver_active()) saver_wake_now();
+          ring::S.paused = true;
+      - lvgl.page.show:
+          id: page_det
+          animation: NONE
+  - id: det_page_close
+    then:
+      - lambda: |-
+          ui_state.det_rgb = 0;
+          ring::S.paused = false;
+      - lvgl.page.show:          # on_load strony głównej: ui_render
+          id: page_main
+          animation: NONE
+  - id: det_draw
+    mode: restart
+    then:
+      - lambda: |-
+          // Tylko zmienione elementy: pełne przerysowanie ekranu (obraz + pierścień) wyłącznie przy zmianie obiektu / obrazu.
+          const det::View &V = det::V;
+          const det::Rec &r = V.rec;
+          static uint32_t gen = 0;
+          if (V.gen != gen) { gen = V.gen; detv::shown = nullptr; }   // nowe zdarzenie: bez obrazu poprzedniego
+          const int n = std::max(1, std::min(r.count, 8));
+          const uint32_t ACC = accent_rgb_now() ? accent_rgb_now() : ${c_accent};
+          const uint32_t cc = det::color_of(det::cls_at(r, V.idx)), cur = cc ? cc : ACC;
+          auto text = [](lv_obj_t *o, const std::string &t) { if (strcmp(lv_label_get_text(o), t.c_str()) != 0) lv_label_set_text(o, t.c_str()); };
+          auto hide = [](lv_obj_t *o, bool h) { if (lv_obj_has_flag(o, LV_OBJ_FLAG_HIDDEN) != h) ui_hide(o, h); };
+          // góra: pigułka ALERT (tylko alert), kamera i godzina
+          std::string top = det::upper(r.camera);
+          if (r.ts) top += (top.empty() ? "" : " · ") + cal::hhmm(r.ts);
+          text(id(det_top), top);
+          hide(id(det_pill), !V.alert);
+          if (V.alert && lv_color_to_u32(lv_obj_get_style_bg_color(id(det_pill), LV_PART_MAIN)) != lv_color_to_u32(lv_color_hex(cur)))
+            lv_obj_set_style_bg_color(id(det_pill), lv_color_hex(cur), 0);
+          // dół: klasa i pewność bieżącego obiektu
+          const std::string lab = det::upper(det::label_at(r, V.idx));
+          text(id(det_cls), lab.empty() ? std::string("OBIEKT") : lab);
+          const int cf = det::conf_at(r, V.idx);
+          text(id(det_conf), cf >= 0 ? std::to_string(cf) + "%" : std::string());
+          hide(id(det_conf), cf < 0);
+          // obraz (poprzedni zostaje do załadowania następnego), segmenty pozycji, obwódka: det_view.h
+          detv::Look lk;
+          lk.n = n; lk.idx = V.idx;
+          lk.focus = V.alert ? cur : ACC;
+          lk.idle = ${c_text_3};
+          lk.image = detv::shown != nullptr && V.img != 2;
+          detv::attach(id(det_box));
+          detv::set(lk);
+          hide(id(det_box), false);
+          hide(id(det_spin), V.img != 0);
+          hide(id(det_err_icon), V.img != 2);
+          hide(id(det_err_lbl), V.img != 2);
+          if (V.img == 2) text(id(det_err_icon), det::icon_error);
+          // pierścień LED: alert oddycha kolorem bieżącej klasy
+          const uint32_t led = V.alert ? cur : 0;
+          if (ui_state.det_rgb != led) { ui_state.det_rgb = led; ui_state_publish(); }
+
+lvgl:
+  pages:
+    - id: page_det
+      bg_color: ${c_bg}
+      scrollable: false
+      scrollbar_mode: "OFF"
+      pad_all: 0
+      border_width: 0
+      widgets:
+        - obj:                   # obraz (lv_image tworzony przy pierwszym pobraniu, bufor w komponencie)
+            id: det_box
+            align: CENTER
+            width: 360
+            height: 360
+            bg_opa: TRANSP
+            border_width: 0
+            pad_all: 0
+            radius: 0
+            scrollable: false
+            scrollbar_mode: "OFF"
+        - spinner:               # pobieranie: mały, na środku (animacja przerysowuje tylko ten obszar)
+            id: det_spin
+            align: CENTER
+            width: 56
+            height: 56
+            spin_time: 1000ms
+            arc_length: 90deg
+            arc_width: 6
+            bg_color: ${c_bg}
+            bg_opa: 60%
+            radius: 999
+            arc_color: ${c_track}
+            arc_rounded: false
+            indicator:
+              arc_width: 6
+              arc_color: ${c_accent}
+              arc_rounded: false
+        - label:
+            id: det_err_icon
+            align: CENTER
+            y: -10
+            text: ""
+            text_font: f_icon_xl
+            text_color: ${c_text_3}
+            hidden: true
+        - label:
+            id: det_err_lbl
+            align: CENTER
+            y: 46
+            text: "OBRAZ NIEDOSTĘPNY"
+            text_font: f_cap
+            text_color: ${c_text_2}
+            hidden: true
+        - obj:
+            id: det_pill
+            align: CENTER
+            y: -126
+            width: SIZE_CONTENT
+            height: SIZE_CONTENT
+            radius: 999
+            bg_color: ${c_err}
+            border_width: 0
+            pad_left: 12
+            pad_right: 12
+            pad_top: 2
+            pad_bottom: 2
+            scrollable: false
+            scrollbar_mode: "OFF"
+            hidden: true
+            widgets:
+              - label:
+                  align: CENTER
+                  text: "ALERT"
+                  text_font: f_cap_b
+                  text_color: ${c_bg}
+        - label:
+            id: det_top
+            align: CENTER
+            y: -100
+            text: ""
+            text_font: f_cap
+            text_color: ${c_text_2}
+            bg_color: ${c_bg}
+            bg_opa: 70%
+            radius: 999
+            pad_left: 10
+            pad_right: 10
+            pad_top: 2
+            pad_bottom: 2
+        - label:
+            id: det_cls
+            align: CENTER
+            y: ${g_r4}
+            text: ""
+            text_font: f_name
+            text_color: ${c_text}
+            bg_color: ${c_bg}
+            bg_opa: 70%
+            radius: 999
+            pad_left: 12
+            pad_right: 12
+            pad_top: 2
+            pad_bottom: 2
+        - label:
+            id: det_conf
+            align: CENTER
+            y: ${g_r5}
+            text: ""
+            text_font: f_cap
+            text_color: ${c_text_2}
+            bg_color: ${c_bg}
+            bg_opa: 70%
+            radius: 999
+            pad_left: 10
+            pad_right: 10
+            pad_top: 1
+            pad_bottom: 1

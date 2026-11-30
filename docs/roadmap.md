@@ -44,21 +44,17 @@ i dekodowania, brak konfliktu z wypychaniem kafelków ringu, przyrost flash po d
 - Potwierdzone wzrokowo (plansza testowa): kolory i rampa szarości poprawne, obraz wyśrodkowany,
   brak artefaktów po ukryciu obrazu.
 
-**Pobieranie obrazów**
-- Jeden bufor obrazu 360×360 RGB565 (ok. 253 KB PSRAM), wspólny dla podglądu w grupie i alertu.
-  Bufor jest zwalniany (`online_image.release`) po zamknięciu podglądu.
-- Adres obrazu: `{url_base}/{n}.jpg`, nagłówek `Authorization: Bearer <token>`.
+**Pobieranie obrazów** (zrobione)
+- Pierwsza wersja z `online_image` blokowała ekran przy każdym połączeniu (~240 ms HTTPS,
+  1,5 s przy niedostępnym detektorze). Obecnie obrazy pobiera i dekoduje osobne zadanie FreeRTOS
+  w komponencie (`esp_http_client`, JPEGDEC), do dwóch buforów 360×360 RGB565 w PSRAM; pętla główna
+  tylko podmienia bufor. Szybki obrót: pobierany jest tylko ostatni wybrany obiekt.
+- Adres obrazu: `{url_base}/{n}.jpg`, nagłówek `Authorization: Bearer <image_token>`.
   Token jest w sekretach ESPHome kontrolera, nigdy w HA.
-- HTTPS z lokalnym CA: `http_request` w pliku urządzenia z `verify_ssl: true` i
-  `ca_certificate_path` (plik PEM obok pliku urządzenia w katalogu Device Buildera).
-  Certyfikat CA jest wkompilowany w firmware i sprawdza go ESP32, więc magazyn certyfikatów
-  kontenera Device Buildera nie ma tu znaczenia. Spike sprawdza: zużycie RAM przez mbedTLS,
-  czas uścisku TLS i to, czy weryfikacja dat certyfikatu działa dopiero po synchronizacji
-  czasu z HA (przed nią alert nie powinien się pojawić, bo nie ma połączenia z HA).
-- Obraz n+1 jest pobierany dopiero po obrocie pokrętła (bez wstępnego pobierania). Jeśli spike
-  pokaże, że przełączanie jest za wolne, włączamy `double_buffer`.
-- Stany: ładowanie (pierścień postępu z `on_download_progress`), błąd (401/404/timeout:
-  ikona i „obraz niedostępny”, etykiety zdarzenia nadal widoczne).
+- HTTPS z lokalnym CA: opcja grupy `image_ca` (plik PEM obok pliku urządzenia, wkompilowany
+  w firmware; sprawdza go ESP32, więc magazyn certyfikatów kontenera Device Buildera nie ma znaczenia).
+- Obraz, obwódka i segmenty pozycji rysowane jednym zdarzeniem rysowania (`legrandcontrol2/det_view.h`,
+  rasteryzator pierścienia) zamiast łuków LVGL; napisy aktualizowane tylko przy zmianie.
 
 **Wygląd podglądu i alertu** (obraz na cały ekran, nakładki nasze)
 - Góra: pigułka `ALERT` (tylko alert), pod nią kamera i godzina, np. „PODJAZD · 21:14”.
@@ -67,7 +63,9 @@ i dekodowania, brak konfliktu z wypychaniem kafelków ringu, przyrost flash po d
 - Pozycja obiektu (2 z 3): segmenty pierścienia zewnętrznego, tak jak segmenty grup w menu.
   Przy `count = 1` jeden pełny pierścień.
 - Nakładki na półprzezroczystym czarnym tle, żeby były czytelne na jasnym obrazie.
-- Pobieranie: łuk wartości (R 158) jako postęp, etykiety zdarzenia widoczne od razu.
+- Pobieranie: mały spinner na środku (ESPHome 2026.10 nie zgłasza postępu pobierania), poprzedni
+  obraz zostaje do załadowania następnego, etykiety zdarzenia widoczne od razu.
+- Ciemna obwódka pod segmentami od krawędzi ekranu (16 px, 75%): zostaje do decyzji po testach.
 - Błąd: ikona „brak obrazu”, napis `OBRAZ NIEDOSTĘPNY`, etykiety zostają; przyczyna w logu.
 
 **Grupa `detection`**
@@ -103,60 +101,9 @@ i dekodowania, brak konfliktu z wypychaniem kafelków ringu, przyrost flash po d
 - Warunki (uzbrojenie „na zewnątrz”, ktoś w domu, które kamery, które klasy) są w automatyzacji HA,
   nie w urządzeniu. Kontroler nie ma własnego filtra klas. Przełącznik uzbrojenia może być zwykłym `toggle` na `input_boolean`.
 
-Szkic konfiguracji:
-
-```yaml
-http_request:                         # HTTPS do detektora, CA z lokalnej sieci
-  verify_ssl: true
-  ca_certificate_path: lokalne-ca.pem
-
-legrandcontrol:
-  groups:
-    - detection:
-        name: DETEKCJA
-        icon: mdi:cctv
-        image_token: !secret camai_image_token
-        recent: 5                     # sensor.detekcja_ostatnia_1..5 (0 = bez slotów)
-        cameras:                      # opcjonalnie: kamery przypięte na stałe, po slotach
-          - sensor.detekcja_podjazd
-          - sensor.detekcja_altana
-        alert_timeout: 60s            # 0s = do zamknięcia ręcznego
-        colors:                       # opcjonalnie, klasa COCO → kolor ringu
-          0: "#EF4444"                # osoba
-          2: "#F59E0B"                # samochód
-          16: "#10B981"               # pies
-```
-
-Automatyzacja HA (jedna dla wszystkich kamer):
-
-```yaml
-- alias: Detekcja na ekran kontrolera
-  mode: queued
-  triggers:
-    - trigger: state
-      entity_id: sensor.detekcja_ostatnia_1
-  conditions:
-    - "{{ trigger.from_state is not none and trigger.to_state.attributes.event_id != trigger.from_state.attributes.event_id }}"
-    - "{{ trigger.to_state.attributes.camera_key in ['podjazd', 'taras', 'altana'] }}"
-    - "{{ trigger.to_state.attributes.classes.split('|') | select('in', ['0', '2']) | list | count > 0 }}"
-    - condition: state
-      entity_id: input_boolean.uzbroj_zewnatrz
-      state: "on"
-    - condition: numeric_state
-      entity_id: zone.home
-      above: 0
-  actions:
-    - action: esphome.legrandcontrol2_show_detection
-      data:
-        camera: "{{ trigger.to_state.attributes.camera }}"
-        time: "{{ trigger.to_state.attributes.time }}"
-        count: "{{ trigger.to_state.attributes.count }}"
-        classes: "{{ trigger.to_state.attributes.classes }}"
-        labels: "{{ trigger.to_state.attributes.labels }}"
-        confidences: "{{ trigger.to_state.attributes.confidences }}"
-        url_base: "{{ trigger.to_state.attributes.url_base }}"
-        timeout: 120                  # opcjonalnie, nadpisuje alert_timeout
-```
+Konfiguracja i automatyzacja HA: [configuration.md](configuration.md#detekcja-z-kamer). Parametr akcji z czasem
+zdarzenia nazywa się `event_time` (`time` jest w ESPHome zarezerwowane); wszystkie parametry akcji są w HA wymagane
+(`timeout: 0` = `alert_timeout`).
 
 ## v1.3: proste typy elementów
 
@@ -174,6 +121,9 @@ Oparte na istniejących widżetach.
 Przekrojowo: jednolity stan „niedostępne” dla wszystkich typów.
 
 ## Później
+
+- Detekcja, płynniejsze przełączanie obiektów: przy otwarciu zdarzenia pobierać od razu wszystkie
+  obiekty do osobnych buforów (8 × 253 KB PSRAM), obrót tylko przełącza gotowe obrazy.
 
 - Przypięta kamera w grupie DETEKCJA: świeży kadr na żądanie (`button.detekcja_<kamera>_analizuj`).
   Wymaga osobnego gestu.

@@ -20,6 +20,7 @@
 #include "esphome/components/legrandcontrol/forecast.h"
 #include "esphome/components/legrandcontrol/waste.h"
 #include "esphome/components/legrandcontrol/energy.h"
+#include "esphome/components/legrandcontrol/detection.h"
 
 namespace xmb {
 // Haki ustawiane przez nav.yaml (kolory ról z theme.yaml, przejście do pozycji) i komponent (akcje OK / edycji).
@@ -36,7 +37,7 @@ namespace legrandcontrol {
 
 static const char *const TAG = "legrandcontrol";
 
-enum GroupKind { G_NORMAL = 0, G_CALENDAR, G_SAVER, G_WASTE, G_ENERGY, G_SETTINGS };
+enum GroupKind { G_NORMAL = 0, G_CALENDAR, G_SAVER, G_WASTE, G_ENERGY, G_SETTINGS, G_DETECTION };
 
 struct Entry {
   bool group;
@@ -81,8 +82,16 @@ class LegrandControl : public Component {
     n_saver_min_ = smin; n_saver_bright_ = sbright; n_saver_off_ = soff; n_accent_ = accent; n_led_ = led; s_fc_ = fc;
   }
   void add_icon_fallback(font::Font *base, font::Font *extra) { fallbacks_.push_back({base, extra}); }
+  void set_detection(const char *token, uint32_t timeout_ms, int slots) { det::token = token; det::timeout_ms = timeout_ms; det::nslots = slots; }
+  void set_det_ca(const char *pem) { det::ca_pem = pem; }
+  void add_det_color(int cls, uint32_t rgb) { det::colors.push_back({cls, rgb}); }
+  void add_det_icon(int cls, const char *icon) { det::icons.push_back({cls, icon}); }
+  void set_det_icons(const char *other, const char *frame, const char *empty, const char *error) {
+    det::icon_other = other; det::icon_frame = frame; det::icon_empty = empty; det::icon_error = error;
+  }
 
   void setup() override;
+  void loop() override { det::poll(); }
   void primary(int e);
   void send(int e, float v);
 
@@ -265,6 +274,29 @@ inline void LegrandControl::reg_item_(const Entry &en) {
       });
       break;
     }
+    case 18: {                                     // detekcja: slot "ostatnie detekcje" albo kamera przypięta
+      ent_room[e] = ""; ent_meta_lock[e] = 3; ent_cap[e] = "";
+      const int ri = (int) det::recs.size();
+      det::recs.emplace_back();
+      ent_raw[e] = ri;
+      if (det::first_e < 0) det::first_e = e;
+      if (en.extra == "pin") {                      // sensor.detekcja_podjazd -> PODJAZD
+        std::string h = ent.substr(ent.find('.') + 1);
+        if (h.rfind("detekcja_", 0) == 0) h = h.substr(9);
+        for (auto &c : h) c = (c == '_') ? ' ' : (char) toupper((unsigned char) c);
+        det::recs[ri].hint = h;
+      }
+      auto upd = []() { det::remap(); render(); };
+      sub_(ent, nullptr, [ri, upd](const std::string &x) { det::recs[ri].time = x; det::recs[ri].ts = det::parse_iso(x); upd(); });
+      sub_(ent, "camera", [ri, upd](const std::string &x) { det::recs[ri].camera = x; upd(); });
+      sub_(ent, "event_id", [ri](const std::string &x) { det::recs[ri].event_id = x; });
+      sub_(ent, "count", [ri, upd](const std::string &x) { det::recs[ri].count = atoi(x.c_str()); upd(); });
+      sub_(ent, "classes", [ri, upd](const std::string &x) { det::recs[ri].classes = x; upd(); });
+      sub_(ent, "labels", [ri, upd](const std::string &x) { det::recs[ri].labels = x; upd(); });
+      sub_(ent, "confidences", [ri](const std::string &x) { det::recs[ri].confs = x; });
+      sub_(ent, "url_base", [ri, upd](const std::string &x) { det::recs[ri].url_base = (x == "None") ? std::string() : x; upd(); });
+      break;
+    }
     case 14:
       ent_room[e] = ""; ent_meta_lock[e] = 3; ent_cap[e] = "WYWÓZ"; ent_rgb[e] = en.color;
       sub_(ent, nullptr, [e](const std::string &x) { ent_raw[e] = waste::parse_ymd(x); ent_state[e] = ent_raw[e] ? 0 : -1; render(); });
@@ -291,6 +323,7 @@ inline void LegrandControl::register_all_() {
       }
       case G_CALENDAR: group_kind[g] = 1; group_sizes[g] = 1; cal_group = g; break;
       case G_WASTE: waste::grp = g; break;
+      case G_DETECTION: det::grp = g; break;
       case G_ENERGY: {
         energy::grp = g;
         int e = reg_local_(15, "SIEĆ", "SIEĆ", "\U000F0D3E");
@@ -333,6 +366,7 @@ inline void LegrandControl::register_all_() {
     }
   }
   finish();
+  det::remap();                                      // detekcja: pozycje według danych (puste sloty ukryte)
   ESP_LOGI(TAG, "grupy: %d", group_count);
 }
 

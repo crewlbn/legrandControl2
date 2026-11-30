@@ -4,6 +4,7 @@
 #include <cmath>
 #include "lvgl.h"
 #include "esphome/components/legrandcontrol/registry.h"   // MAX_ITEMS, MAX_GROUPS, xmb::, xi()
+#include "esphome/components/legrandcontrol/detection.h"  // det:: (podgląd i alert detekcji przejmują pokrętło)
 #include <string>
 #include <cctype>
 // Znak poziomu alarmu (przed napisem w f_cap_b): 1 = trójkąt (UWAGA), 2 = ośmiokąt (AWARIA).
@@ -40,6 +41,8 @@ struct UiState {
   // wygaszacz (ustawia legrandcontrol2/saver.yaml): ekran zgaszony, alarm wygaszacza (bez saver_ignore)
   bool saver_dark = false;
   int saver_alert = 0;
+  // detekcja (legrandcontrol2/detection_on.yaml): alert na ekranie, kolor klasy bieżącego obiektu (0 = brak alertu)
+  uint32_t det_rgb = 0;
   uint32_t seq = 0;              // licznik publikacji (wykrywanie zmian)
 };
 inline UiState ui_state;

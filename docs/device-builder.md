@@ -45,6 +45,9 @@ Pełny opis grup i pozycji: [configuration.md](configuration.md). Wzór z koment
 ## Aktualizacja
 Zmień wersję w obu miejscach (`@v1.1.0`) i zainstaluj ponownie. **Z v1.1 na v1.2:** pierwsza instalacja tylko przez USB (*Install* z opcją przez USB), bo zmienia się tablica partycji (pełne 16 MB flash); potem zatwierdź w HA odnowienie klucza szyfrowania ([build.md](build.md#pamięć-flash-i-partycje)). ESPHome pobiera repozytorium raz dziennie (`refresh: 1d`); żeby od razu pobrać zmiany z gałęzi, dodaj `refresh: 0s` (w pełnej formie obu wpisów).
 
+## Detekcja z kamer
+`detection: enabled` w substytucjach i grupa `type: detection` ([configuration.md](configuration.md#detekcja-z-kamer)). Plik CA detektora (`image_ca`) i token (`image_token: !secret ...`) leżą w katalogu konfiguracji Device Buildera obok pliku urządzenia.
+
 ## Wymagania
 * ESPHome 2026.10 lub nowszy (sprawdzone: 2026.10.2, 2026.11.1).
 * Device Builder musi mieć dostęp do repozytorium (serwer git z certyfikatem, któremu ufa HA).

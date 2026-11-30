@@ -4,6 +4,7 @@ substitutions:
   platform: esp32        # esp32 | sim (symulator: esphome -s platform sim run ...)
   display: boe180        # boe180 (1.8" BOE ST77916, QSPI) | gc9b72 (2.1" GC9B72, SPI)
   layout: zoom           # zoom | dual, single (WIP/POC)
+  detection: none        # none | enabled (grupa detection: wycinki z detektora kamer, alert; +165 KB flash)
 packages:
   platform: !include platform_${platform}.yaml
   theme: !include theme.yaml
@@ -17,3 +18,4 @@ packages:
   saver: !include saver.yaml
   calendar: !include calendar.yaml
   forecast: !include forecast.yaml
+  detection: !include detection_${detection}.yaml

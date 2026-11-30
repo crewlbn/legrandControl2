@@ -84,7 +84,9 @@ light:
             // tło: energia zabarwia je (nadwyżka: akcent jaśniej, duży pobór: koral)
             const uint32_t BGC = (u.energy_hint == 2) ? ${c_import} : ACC;
             const float BGK = (u.energy_hint == 1) ? 2.0f : 1.0f;
-            if (u.saver) {
+            if (u.det_rgb) {                                                                   // alert detekcji: cały pierścień oddycha kolorem klasy
+              for (int k = 0; k < 8; k++) px[k] = rgb(u.det_rgb, breath(2));
+            } else if (u.saver) {
               const float bg = (u.saver_dark ? L_BG_DARK : L_BG_SAVER) * BGK;
               for (int k = 0; k < 8; k++) px[k] = rgb(BGC, bg);
               if (u.saver_alert > 0) for (int k = 0; k < 8; k++) over(px[k], rgb(acol(u.saver_alert), breath(u.saver_alert)));

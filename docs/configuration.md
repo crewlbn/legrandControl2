@@ -11,6 +11,7 @@ Jeden plik na urządzenie: substytucje (nazwy, ekran, pierścień LED), silnik i
 | `layout` | `zoom` | `zoom`; `dual`, `single` = WIP/POC |
 | `led_top`, `led_cw`, `led_calib` | `0`, `1`, `0` | pierścień LED: dioda na godzinie 12, kierunek numeracji, kalibracja ([hardware.md](hardware.md)) |
 | `platform` | `esp32` | `sim` = symulator (`esphome -s platform sim run devices/<nazwa>.yaml`) |
+| `detection` | `none` | `enabled` = grupa `detection` (obrazy z detektora kamer, alert; ok. +170 KB flash) ([detekcja](#detekcja-z-kamer)) |
 
 ## `legrandcontrol:`
 ```yaml
@@ -44,6 +45,7 @@ Pole `type` (domyślnie `group`):
 | `waste` | `name`, `icon`, `today_until` (8), `wake_hour` (18), `items`: `fraction` (`sensor.*`), `title`, `icon`, `color` (`#RRGGBB` albo `empty`) | frakcje ([features.md](features.md#wywóz-śmieci)) |
 | `energy` | `name`, `icon`, `grid_import`, `grid_export` (moc w kW), opcjonalnie `pv`, `load`, `pv_today` (kWh dziś), `import_max`, `export_max`, `pv_max`, `load_max`, `surplus_kw` (1.5), `import_warn_kw` (2), `hysteresis_kw` (0.3), `trend_min` (5), `stale_min` (15) | SIEĆ, PRODUKCJA, ZUŻYCIE ([features.md](features.md#energia)) |
 | `settings` | `name` (USTAWIENIA), `icon` | łączność HA i Wi-Fi, wygaszacz, kolor akcentu, kolory prognozy, jasność LED |
+| `detection` | `name` (DETEKCJA), `icon` (`mdi:cctv`), `recent` (5), `cameras`, `image_token`, `image_ca`, `alert_timeout` (60s), `colors` | ostatnie detekcje i kamery przypięte ([detekcja](#detekcja-z-kamer)) |
 
 Grupy `saver`, `calendar`, `waste`, `energy` i `settings` mogą wystąpić najwyżej raz.
 
@@ -59,6 +61,60 @@ Rodzaj = klucz z encją. Wspólne pola: `title`, `room`, `caption`, `saver_ignor
 | `climate` | `climate.*` | `window` (`binary_sensor.*`: pigułka OKNO) | edycja temperatury zadanej (krok 0,5°, zakres z HA) |
 | `sensor` | `sensor.*` | `unit`, `dec` (1), `icon` (`mdi:thermometer`), `warn_below`, `alarm_below` | tylko odczyt |
 | `forecast` | `weather.*` | – | trzy pozycje: temperatura i opady 12 h, następne dni |
+
+## Detekcja z kamer
+Obrazy wykrytych obiektów z detektora kamer ([kontrakt detektora](detector-contract.md)): grupa DETEKCJA i alert na ekranie. Wymaga `detection: enabled` w substytucjach (bez tego walidacja zgłasza błąd).
+```yaml
+substitutions:
+  detection: enabled
+legrandcontrol:
+  groups:
+    - type: detection
+      image_token: !secret detektor_token   # IMAGE_TOKEN detektora (nagłówek Authorization)
+      image_ca: detektor-ca.pem             # HTTPS z lokalnym CA: plik PEM obok pliku urządzenia
+      recent: 5                             # sensor.detekcja_ostatnia_1..5 (0 = bez slotów)
+      cameras:                              # opcjonalnie: kamery przypięte na stałe (po slotach)
+        - sensor.detekcja_podjazd
+      alert_timeout: 60s                    # 0s = alert zamykany tylko ręcznie
+      colors:                               # opcjonalnie: klasa COCO -> kolor pierścienia, pigułki ALERT i LED
+        0: "#EF4444"                        # osoba (domyślnie); pojazdy 2, 3, 5, 7: #F59E0B; reszta: akcent
+        16: "#10B981"                       # pies
+```
+* Pozycje: sloty `sensor.detekcja_ostatnia_N` (najnowsze zdarzenia ze wszystkich kamer; pusty slot jest ukryty), potem kamery z `cameras` (zawsze widoczne, bez zdarzenia: BRAK DETEKCJI). Encje tworzy detektor przez MQTT discovery.
+* OK na pozycji: podgląd zdarzenia. Obrót przełącza obiekty (osoby pierwsze), OK albo powrót zamyka.
+* Alert: akcja `esphome.<device_name>_show_detection` z automatyzacji HA; wszystkie pola są wymagane (`timeout: 0` = `alert_timeout`). Alert przykrywa menu i wygaszacz; obrót przełącza obiekty i przedłuża alert, OK albo powrót zamyka.
+* `image_ca` bez HTTPS niepotrzebne; HTTPS bez `image_ca`: certyfikat sprawdzany pakietem publicznych CA ESP-IDF.
+* Sieć: kontroler sam łączy się z detektorem; między VLAN-ami potrzebna reguła zapory `kontroler -> detektor:5050/TCP`.
+
+Automatyzacja HA (jedna dla wszystkich kamer; warunki i filtr klas po stronie HA):
+```yaml
+- alias: Detekcja na ekran kontrolera
+  mode: queued
+  triggers:
+    - trigger: state
+      entity_id: sensor.detekcja_ostatnia_1
+  conditions:
+    - "{{ trigger.from_state is not none and trigger.to_state.attributes.event_id != trigger.from_state.attributes.event_id }}"
+    - "{{ trigger.to_state.attributes.camera_key in ['podjazd', 'taras', 'altana'] }}"
+    - "{{ trigger.to_state.attributes.classes.split('|') | select('in', ['0', '2']) | list | count > 0 }}"
+    - condition: state
+      entity_id: input_boolean.uzbroj_zewnatrz
+      state: "on"
+    - condition: numeric_state
+      entity_id: zone.home
+      above: 0
+  actions:
+    - action: esphome.legrandcontrol2_show_detection
+      data:
+        camera: "{{ trigger.to_state.attributes.camera }}"
+        event_time: "{{ trigger.to_state.attributes.time }}"
+        count: "{{ trigger.to_state.attributes.count }}"
+        classes: "{{ trigger.to_state.attributes.classes }}"
+        labels: "{{ trigger.to_state.attributes.labels }}"
+        confidences: "{{ trigger.to_state.attributes.confidences }}"
+        url_base: "{{ trigger.to_state.attributes.url_base }}"
+        timeout: 0
+```
 
 ## Napisy: nazwa, pomieszczenie, podpis
 **Napis nad nazwą** (para z nazwą grupy nad wartością): pomieszczenie; gdy brak albo takie samo jak nazwa: typ urządzenia (ŚWIATŁO, PRZEŁĄCZNIK, ROLETA, BRAMA / GARAŻ / DRZWI, TERMOSTAT, CZUJNIK) albo `caption`; pozycje USTAWIENIA mają kategorię w `caption` (ŁĄCZNOŚĆ, WYGASZACZ, EKRAN, PROGNOZA, PIERŚCIEŃ LED). Podpis pod nazwą jest zawsze: stan słowem (`WŁĄCZONE`, `OTWARTA`), dla czujnika czas od ostatniej zmiany wartości w HA (`TERAZ`, `3 MIN TEMU`, odświeżany co 30 s), dla ustawień znaczenie minimum (`0 = NIGDY`).

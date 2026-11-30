@@ -17,6 +17,12 @@ Grupa ENERGIA (`type: energy`) pokazuje stan bieżący z sensorów mocy w HA (kW
 * **Magazyn energii:** planowany (`battery_power`, `battery_soc`), jeszcze bez obsługi.
 
 
+## Detekcja z kamer
+Grupa DETEKCJA ([konfiguracja](configuration.md#detekcja-z-kamer)): pozycja pokazuje ikonę klasy pierwszego obiektu, kamerę, etykiety (`osoba, samochód`), czas względny i liczbę obiektów. OK otwiera podgląd na osobnej stronie: wycinek obiektu na cały ekran, u góry kamera i godzina, u dołu klasa i pewność, segmenty pierścienia = pozycja obiektu (na ciemnej obwódce od krawędzi ekranu).
+* Alert (akcja HA `show_detection`): pigułka ALERT, bieżący segment, pigułka i pierścień LED (oddech) w kolorze klasy bieżącego obiektu; zamyka się po `alert_timeout`, OK albo powrotem.
+* Obrazy pobiera i dekoduje osobne zadanie (ESP-IDF `esp_http_client`, JPEGDEC; dwa bufory 360 x 360 w PSRAM): sieć i niedostępny detektor nie blokują ekranu. Przy szybkim obrocie pobierany jest tylko ostatni wybrany obiekt, poprzedni obraz zostaje do załadowania następnego (mały spinner na środku).
+* Błąd (401, 404, brak połączenia, błąd TLS): `OBRAZ NIEDOSTĘPNY`, etykiety zostają; przyczyna w logu `[det]`.
+
 ## Kalendarz
 (`type: calendar`) to cała grupa: urządzenie co 5 minut wywołuje `calendar.get_events` (zakres `hours` od teraz) i składa wydarzenia ze wszystkich podanych kalendarzy w jedną listę po czasie. Każde wydarzenie to jedna pozycja w grupie (liczba pozycji zmienia się sama, max 12). Ekran wydarzenia: dzień u góry (`DZIŚ` w kolorze akcentu, `JUTRO`, `PN 16.03`), pod nim czas: względny dla najbliższych (`ZA 25 MIN`, do `rel_hours` godzin), dalej godzina (`15:40`), trwające `DO 10:10` z pigułką `TERAZ`, całodniowe `CAŁY DZIEŃ`; niżej tytuł (skrócony). OK = szczegóły: dzień i godziny w napisie nad (akcent), w ramce pełny tytuł, miejsce i opis (4 linie na stronę); obrót przewija strony; wejście sygnalizują jaśniejszy segment pierścienia, przygaszona nazwa grupy i pigułka w akcencie (`SZCZEGÓŁY` albo strona `1 / 3`), jak przy edycji; OK lub BACK zamyka. Brak wydarzeń: `BRAK WYDARZEŃ`. Emoji i znaki spoza czcionek są pomijane. Czas z HA (`time: homeassistant`, Europe/Warsaw). Wymaga zgody na akcje HA ([build.md](build.md)); błąd widać w logu `[cal]`. Obecnie jedna grupa kalendarza na urządzenie.
 

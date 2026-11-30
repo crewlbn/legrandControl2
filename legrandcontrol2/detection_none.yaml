@@ -1,0 +1,4 @@
+# Detekcja z kamer wyłączona (substytucja detection: none, domyślnie): bez http_request, TLS i dekodera JPEG.
+# Włączenie: detection: enabled (legrandcontrol2/detection_enabled.yaml).
+substitutions:
+  detection_pkg: none

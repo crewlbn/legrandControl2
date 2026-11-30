@@ -71,6 +71,7 @@ script:
       - lambda: |-
           if (saver_active()) { saver_wake_now(); return; }
           id(last_input_ms) = millis();
+          if (det::input(3, dir)) return;                  // podgląd / alert detekcji: następny obiekt
           if (id(nav_level) == 2) return;
           id(cur_group) = (id(cur_group) + dir + std::max(1, xmb::group_count)) % std::max(1, xmb::group_count);
           id(cur_item) = 0;
@@ -82,6 +83,7 @@ script:
       - lambda: |-
           if (saver_active()) { saver_wake_now(); return; }
           id(last_input_ms) = millis();
+          if (det::input(3, dir)) return;                  // podgląd / alert detekcji: następny obiekt
           if (id(nav_level) == 2) return;
           int n = xmb::group_sizes[id(cur_group)];
           if (n <= 0) return;
@@ -106,6 +108,7 @@ script:
           acc -= steps * ${enc_counts_per_step};
           ESP_LOGD("enc", "impulsy %+d -> kroki %+d (reszta %d), poziom %d", diff, steps, acc, id(nav_level));
           if (steps == 0) return;
+          if (det::input(0, steps)) return;                // podgląd / alert detekcji: obrót = obiekty
           if (id(nav_level) == 2) {
             if (xmb::group_kind[id(cur_group)] == 1) { cal::page += steps > 0 ? 1 : -1; id(ui_render).execute(); return; }   // kalendarz: strony szczegółów
             id(edit_adjust).execute(steps); return;
@@ -149,6 +152,7 @@ script:
       - lambda: |-
           if (saver_active()) { saver_wake_now(); return; }
           id(last_input_ms) = millis();
+          if (det::input(1, 0)) return;                    // podgląd / alert detekcji: OK zamyka
           if (id(nav_level) == 0 && xmb::group_kind[id(cur_group)] == 2) { if (saver_start_fn) saver_start_fn(); return; }   // grupa WYGASZACZ
           if (id(nav_level) == 1 && id(cur_item) < 0) { id(nav_level) = 0; id(cur_item) = 0; return; }   // powrót do grup
           if (id(nav_level) >= 1 && xmb::group_kind[id(cur_group)] == 1) {                      // kalendarz: szczegóły wydarzenia
@@ -161,7 +165,7 @@ script:
           if (id(nav_level) == 0) {
             if (xmb::group_sizes[id(cur_group)] > 0) id(nav_level) = 1;
           } else if (id(nav_level) == 1) {
-            if (!id(ha_online) && k != 6 && k != 7 && k != 11 && k != 12 && k != 14) { ESP_LOGW("enter", "'%s': brak połączenia z HA, OK ignorowane", xmb::ent_name[e].c_str()); return; }
+            if (!id(ha_online) && k != 6 && k != 7 && k != 11 && k != 12 && k != 14 && k != 18) { ESP_LOGW("enter", "'%s': brak połączenia z HA, OK ignorowane", xmb::ent_name[e].c_str()); return; }
             if (k == 1 && xmb::ent_flag[e] == 1) {               // światło bez ściemniania: przełącz
               ESP_LOGD("enter", "'%s': przełącz", xmb::ent_name[e].c_str());
               id(act_primary).execute();
@@ -172,6 +176,8 @@ script:
               id(edit_val) = v;
               id(nav_level) = 2;
               ESP_LOGD("enter", "'%s': edycja, wartość %.1f", xmb::ent_name[e].c_str(), v);
+            } else if (k == 18) {                                // detekcja: podgląd obiektów zdarzenia
+              det::open_item(e);
             } else if (k == 14) {                                // wywóz śmieci: wystawione / cofnij
               if (waste_toggle_fn) waste_toggle_fn(xmb::ent_raw[e]);
             } else if (k == 0 || k == 3 || k == 12) {
@@ -191,6 +197,7 @@ script:
       - lambda: |-
           if (saver_active()) { saver_wake_now(); return; }
           id(last_input_ms) = millis();
+          if (det::input(2, 0)) return;                    // podgląd / alert detekcji: powrót zamyka
           if (id(nav_level) == 2) { id(nav_level) = 1; id(act_send_debounced).stop(); id(act_send).execute(); }
           else if (id(nav_level) == 1) id(nav_level) = 0;
       - script.execute: ui_render
@@ -296,6 +303,7 @@ script:
     then:
       - lambda: |-
           if (saver_active()) { if (!ui_state.saver) { ui_state.saver = true; ui_state_publish(); } return; }   // wygaszacz: ekran główny się nie zmienia
+          if (det::active()) return;                                  // podgląd / alert detekcji na osobnej stronie
           const int MAXE = MAX_ITEMS;
           const int NSEG = 6;                // układy dual/single (WIP): 6 widżetów segmentów
           const lv_color_t BLACK = lv_color_hex(0x000000);
@@ -608,6 +616,20 @@ script:
               unavailable = stl;
             }
             if (kind == 15) unavailable = stl;
+          } else if (kind == 18) {                               // detekcja: ikona klasy pierwszego obiektu, kamera, etykiety, czas
+            big = true;
+            const det::Rec *r = det::rec_of(e);
+            if (r == nullptr || !det::valid(*r)) {
+              icon = det::icon_empty; big_col = C_T3;
+              name = "BRAK DETEKCJI"; ctx = "--";
+              if (r != nullptr && !r->hint.empty()) caption = r->hint;
+            } else {
+              icon = det::icon_of(det::cls_at(*r, 0)); big_col = C_ACC;
+              caption = r->camera.empty() ? r->hint : det::upper(r->camera);
+              name = det::labels_line(*r);
+              ctx = det::ago(r->ts);
+              if (r->count > 1) { badge = det::count_text(r->count); badge_lvl = 0; }
+            }
           } else if (kind == 14) {                               // wywóz śmieci: data względna, data, przypomnienie
             const int64_t now = cal::now();
             const int ymd = xmb::ent_raw[e], d = waste::days_to(ymd, now);
@@ -749,6 +771,12 @@ script:
                 else parts.push_back((now && cal::day_diff(nx.start, now) != 0 ? cal::day_label(nx.start, now) + " " : std::string("")) + cal::hhmm(nx.start));
               }
               worst = online ? 0 : 1;
+            }
+            if (g == det::grp && online) {                    // detekcja: ostatnie zdarzenie
+              parts.clear();
+              const det::Rec *r = det::newest();
+              if (r == nullptr) parts.push_back("BRAK DETEKCJI");
+              else { parts.push_back(r->camera.empty() ? r->hint : det::upper(r->camera)); parts.push_back(det::ago(r->ts)); }
             }
             if (xmb::group_kind[g] == 2) { parts.clear(); parts.push_back("NACIŚNIJ POKRĘTŁO"); worst = 0; links = n; }   // akcja: bez OFFLINE
             for (size_t i = 0; i < parts.size() && i < 2; i++) gstat += (i ? "  ·  " : "") + parts[i];

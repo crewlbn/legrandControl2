@@ -57,6 +57,7 @@ struct State {
   uint32_t anim_t0 = 0, ticks = 0, refr_t0 = 0, rend_t0 = 0, refr_us = 0, rend_us = 0, refr_n = 0;
   uint32_t cb_us = 0, wait_us = 0, cb_n = 0, clip_px = 0, inv_n = 0, fl_t0 = 0, fl_us = 0, fl_n = 0, fl_px = 0, tile_us = 0, tile_n = 0, tile_px = 0, push_n = 0;
   bool anim_pending = false;
+  bool paused = false;       // inna strona LVGL na ekranie (podgląd detekcji): bez wysyłania kafelków prosto do ekranu
   int pending_dur = 0;
   uint32_t stage_t0 = 0, stage_ms = 0;   // czekanie na odświeżenie LVGL przed startem animacji   // pomiar: czas w draw_cb, czekanie na LVGL, wywołania, piksele obszarów
 };
@@ -577,7 +578,7 @@ inline void push_tiles(Mask m) {
 
 // Zmiana pierścienia nawigacji: kafelki prosto do ekranu, a bez wyświetlacza przez LVGL.
 inline void refresh(Mask m) {
-  if (m == 0 || S.obj == nullptr) return;
+  if (m == 0 || S.obj == nullptr || S.paused) return;
   if (disp != nullptr) push_tiles(m);
   else invalidate(m);
 }
